@@ -85,6 +85,8 @@ CORS_ALLOW_CREDENTIALS = False
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': [
         'rest_framework_simplejwt.authentication.JWTAuthentication',
+        # Modo cookie HttpOnly opcional: solo actúa sin cabecera Authorization y exige CSRF.
+        'users.cookie_authentication.CookieJWTAuthentication',
         'rest_framework.authentication.SessionAuthentication', # Habilita la protección CSRF
     ],
     'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
