@@ -339,7 +339,21 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npm run test:browser
-
+    
+  web-gateway:
+    name: Gateway web (nginx, modo cookie)
+    needs: [detect-changes]
+    if: needs.detect-changes.outputs.frontend == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Instalar nginx
+        run: |
+          command -v nginx || (sudo apt-get update && sudo apt-get install -y --no-install-recommends nginx)
+      - name: Probar gateway del mismo origen
+        run: NGINX_BIN="$(command -v nginx)" python3 scripts/ci/test_web_gateway.py
+  
   rag-groq-fast:
     name: Contrato Groq (simulado)
     needs: [detect-changes]
@@ -510,6 +524,7 @@ jobs:
       - compose-contract
       - auth-fast
       - frontend-fast
+      - web-gateway
       - rag-groq-fast
       - studio-eval-fast
       - agents-fast
@@ -526,6 +541,7 @@ jobs:
           COMPOSE_RESULT: ${{ needs.compose-contract.result }}
           AUTH_RESULT: ${{ needs.auth-fast.result }}
           FRONTEND_RESULT: ${{ needs.frontend-fast.result }}
+          GATEWAY_RESULT: ${{ needs.web-gateway.result }}
           RAG_GROQ_RESULT: ${{ needs.rag-groq-fast.result }}
           STUDIO_EVAL_RESULT: ${{ needs.studio-eval-fast.result }}
           AGENTS_RESULT: ${{ needs.agents-fast.result }}
@@ -544,6 +560,7 @@ jobs:
               "compose-contract": os.environ["COMPOSE_RESULT"],
               "auth-fast": os.environ["AUTH_RESULT"],
               "frontend-fast": os.environ["FRONTEND_RESULT"],
+              "web-gateway": os.environ["GATEWAY_RESULT"],
               "rag-groq-fast": os.environ["RAG_GROQ_RESULT"],
               "studio-eval-fast": os.environ["STUDIO_EVAL_RESULT"],
               "agents-fast": os.environ["AGENTS_RESULT"],

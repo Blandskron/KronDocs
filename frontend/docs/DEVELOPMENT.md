@@ -16,7 +16,7 @@ La separación `app → pages → widgets/features → entities/shared` mantiene
 - Los adaptadores HTTP de listado aceptan `signal?: AbortSignal` para cancelar peticiones en vuelo al filtrar o desmontar vistas (`AuditLogsPage`, `SettingsAIPage`, `useAgentExecution`) y normalizan colecciones defensivamente con `Array.isArray`.
 - Conserva el aislamiento por sesión, tenant y generación de solicitud. Los permisos de UI son orientativos: la autorización efectiva pertenece al servidor.
 - Los mensajes y documentos se renderizan como texto; evita HTML sin sanitizar. Las URL de avatar y los downloads conservan su contrato privado.
-- No persistas contraseñas ni claves. El almacenamiento de tokens existente es un límite de la arquitectura actual: migrar a cookies HttpOnly requiere cambios coordinados del backend y queda fuera de este trabajo.
+- No persistas contraseñas ni claves. El modo Bearer guarda tokens en el navegador; el modo cookie HttpOnly descrito abajo es la alternativa opcional y necesita el gateway del mismo origen.
 
 ## Verificación
 
@@ -37,6 +37,55 @@ Las pruebas de navegador usan identidad y documentos sintéticos y contratos HTT
 Los comandos `dev` y `preview` escuchan en `127.0.0.1` de forma predeterminada, conforme al alcance local del proyecto. Playwright sirve `dist/` con `vite preview` en loopback: ejecuta `npm run build` antes de las pruebas de navegador. `npm run format` aplica el formato de código de `src/`.
 
 El job de frontend de CI usa la imagen oficial de Playwright con los navegadores preinstalados. Si cambia la versión de `@playwright/test` en el lockfile, actualiza la etiqueta y el digest de la imagen en el [workflow de CI rápido](../../.github/workflows/ci-fast.yml).
+
+## Modo de sesión cookie HttpOnly
+
+El modo Bearer sigue siendo el predeterminado: la web llama a cada servicio por su puerto (`VITE_*_BASE_URL`) con `Authorization: Bearer`. El modo cookie evita que el JavaScript vea los tokens y para eso todo pasa por el mismo origen de la web, `http://localhost:3000`.
+
+El contenedor `blandskron-frontend` publica un gateway en `/gateway/<servicio>/<ruta>`, definido en [`nginx.conf`](../nginx.conf). Reenvía la ruta y la query sin cambios al servicio interno de Docker:
+
+| Prefijo | Servicio |
+|---|---|
+| `/gateway/auth/` | `auth-service:8001` |
+| `/gateway/rag-chat/` | `rag-document-chat-service` |
+| `/gateway/rag-documents/` | `rag-document-embedding-service` |
+| `/gateway/search/` | `document-search-service` |
+| `/gateway/access/` | `document-access-service` |
+| `/gateway/library/` | `document-library-service` |
+| `/gateway/transfer/` | `document-transfer-service` |
+| `/gateway/export/` | `document-export-service` |
+| `/gateway/drive-import/` | `google-drive-import-service` |
+| `/gateway/conversation/` | `conversation-service` |
+| `/gateway/profile/` | `profile-service` |
+| `/gateway/studio/` | `knowledge-studio-service` (overlay `studio.yml`) |
+| `/gateway/agents/` | `agent-orchestrator-service` (overlay `agents.yml`) |
+
+Reglas del gateway:
+
+- Hacia Auth pasan las cookies tal cual. Auth valida `bd_access_token` y el CSRF ([contrato](../../backend/AuthServices/docs/API.md#modo-cookie-httponly-opcional)).
+- Hacia los demás servicios, si la petición no trae `Authorization` y sí trae `bd_access_token`, el gateway envía `Authorization: Bearer <cookie>` y quita las cookies. Una cabecera `Authorization` explícita nunca se reemplaza, así que el modo Bearer también funciona por el gateway. Los servicios FastAPI no cambian.
+- En `POST`, `PUT`, `PATCH` y `DELETE` autenticados por cookie, `X-CSRFToken` debe ser igual a la cookie `csrftoken`; si falta o no coincide, el gateway responde 403 sin llamar al servicio. La web debe enviar el valor de la cookie `csrftoken`, que no es HttpOnly, y no el `csrf_token` enmascarado del login.
+- Un prefijo desconocido responde 404 y una ruta con segmentos `.` o `..`, también codificados, responde 400. Si un servicio opcional no está levantado, su prefijo responde 502 y el resto sigue funcionando.
+- El cuerpo admite hasta 25 MB (1 MB hacia Auth) y las respuestas no se almacenan en búfer, para que el streaming del chat y de agentes llegue en vivo.
+
+Para probarlo sin cambios en la web, levanta el stack y entra por el gateway:
+
+```powershell
+docker compose -f docker/docker-compose.yml up -d --build --wait auth-service blandskron-frontend
+# Navegador o cliente HTTP con cookies, contra http://localhost:3000:
+# POST /gateway/auth/api/users/session/login/   {"username": "...", "password": "..."}
+# GET  /gateway/auth/api/users/me/
+# POST /gateway/auth/api/users/session/logout/  con X-CSRFToken = cookie csrftoken
+```
+
+`VITE_AUTH_SESSION_MODE=cookie` y el cambio de URLs base hacia `/gateway/...` llegan con el PR de la web; mientras tanto la web sigue en modo Bearer. El servidor de desarrollo de Vite (`npm run dev`) no tiene este gateway: el modo cookie se prueba con el contenedor. Detrás de un proxy TLS, Auth debe reconocer el esquema HTTPS (ver [operación de Auth](../../backend/AuthServices/docs/OPERATIONS.md)) para que la verificación de `Origin` del CSRF no falle. El límite de intentos de login usa `REMOTE_ADDR`; detrás del gateway todos los clientes comparten la dirección del contenedor web.
+
+La prueba del gateway levanta nginx con este mismo archivo y servicios simulados:
+
+```powershell
+$env:NGINX_BIN = (Get-Command nginx).Source
+python scripts/ci/test_web_gateway.py
+```
 
 ## Design System
 
