@@ -18,61 +18,90 @@ function requiredUrl(key: string, fallback: string) {
   return trimTrailingSlash(value);
 }
 
+const authSessionMode =
+  readEnv("VITE_AUTH_SESSION_MODE", "bearer").trim().toLowerCase() === "cookie"
+    ? ("cookie" as const)
+    : ("bearer" as const);
+
+// En modo cookie la web llama a todo por el gateway del mismo origen
+// (frontend/nginx.conf), para que el navegador envíe las cookies HttpOnly.
+// Las URL directas de cada puerto solo aplican al modo Bearer.
+function serviceUrl(key: string, fallback: string, gatewayService: string) {
+  return authSessionMode === "cookie"
+    ? `/gateway/${gatewayService}`
+    : requiredUrl(key, fallback);
+}
+
 export const env = {
   googleClientId: readEnv("VITE_GOOGLE_CLIENT_ID", ""),
   googlePickerApiKey: readEnv("VITE_GOOGLE_PICKER_API_KEY", ""),
   googlePickerAppId:
     readEnv("VITE_GOOGLE_PICKER_APP_ID", "") ||
     readEnv("VITE_GOOGLE_CLIENT_ID", "").split("-")[0],
-  authBaseUrl: requiredUrl("VITE_AUTH_BASE_URL", "http://localhost:8001"),
-  ragChatBaseUrl: requiredUrl(
+  authBaseUrl: serviceUrl(
+    "VITE_AUTH_BASE_URL",
+    "http://localhost:8001",
+    "auth",
+  ),
+  ragChatBaseUrl: serviceUrl(
     "VITE_RAG_CHAT_BASE_URL",
     "http://localhost:8002",
+    "rag-chat",
   ),
-  ragDocumentBaseUrl: requiredUrl(
+  ragDocumentBaseUrl: serviceUrl(
     "VITE_RAG_DOCUMENT_BASE_URL",
     "http://localhost:8003",
+    "rag-documents",
   ),
-  documentSearchBaseUrl: requiredUrl(
+  documentSearchBaseUrl: serviceUrl(
     "VITE_DOCUMENT_SEARCH_BASE_URL",
     "http://localhost:8004",
+    "search",
   ),
-  documentAccessBaseUrl: requiredUrl(
+  documentAccessBaseUrl: serviceUrl(
     "VITE_DOCUMENT_ACCESS_BASE_URL",
     "http://localhost:8005",
+    "access",
   ),
-  documentLibraryBaseUrl: requiredUrl(
+  documentLibraryBaseUrl: serviceUrl(
     "VITE_DOCUMENT_LIBRARY_BASE_URL",
     "http://localhost:8006",
+    "library",
   ),
-  documentTransferBaseUrl: requiredUrl(
+  documentTransferBaseUrl: serviceUrl(
     "VITE_DOCUMENT_TRANSFER_BASE_URL",
     "http://localhost:8007",
+    "transfer",
   ),
-  documentExportBaseUrl: requiredUrl(
+  documentExportBaseUrl: serviceUrl(
     "VITE_DOCUMENT_EXPORT_BASE_URL",
     "http://localhost:8016",
+    "export",
   ),
-  googleDriveImportBaseUrl: requiredUrl(
+  googleDriveImportBaseUrl: serviceUrl(
     "VITE_GOOGLE_DRIVE_IMPORT_BASE_URL",
     "http://localhost:8017",
+    "drive-import",
   ),
-  conversationBaseUrl: requiredUrl(
+  conversationBaseUrl: serviceUrl(
     "VITE_CONVERSATION_BASE_URL",
     "http://localhost:8008",
+    "conversation",
   ),
-  profileBaseUrl: requiredUrl("VITE_PROFILE_BASE_URL", "http://localhost:8015"),
-  knowledgeStudioBaseUrl: requiredUrl(
+  profileBaseUrl: serviceUrl(
+    "VITE_PROFILE_BASE_URL",
+    "http://localhost:8015",
+    "profile",
+  ),
+  knowledgeStudioBaseUrl: serviceUrl(
     "VITE_KNOWLEDGE_STUDIO_BASE_URL",
     "http://localhost:8018",
+    "studio",
   ),
-  agentOrchestratorBaseUrl: requiredUrl(
+  agentOrchestratorBaseUrl: serviceUrl(
     "VITE_AGENT_ORCHESTRATOR_BASE_URL",
     "http://localhost:8019",
+    "agents",
   ),
-  authSessionMode:
-    readEnv("VITE_AUTH_SESSION_MODE", "bearer").trim().toLowerCase() ===
-    "cookie"
-      ? ("cookie" as const)
-      : ("bearer" as const),
+  authSessionMode,
 };
