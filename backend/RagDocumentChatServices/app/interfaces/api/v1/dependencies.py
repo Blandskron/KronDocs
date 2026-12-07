@@ -6,15 +6,23 @@ from app.application.embeddings.use_cases.search_similar_chunks import SearchSim
 from app.config.database import get_session
 from app.config.security import is_superadmin_user, require_authenticated_user
 from app.config.settings import Settings, get_settings
+from app.application.embeddings.ports.embedding_provider import EmbeddingProvider
 from app.infrastructure.ai.embedding_provider_local import LocalEmbeddingProvider
 from app.infrastructure.ai.groq_config_resolver import EffectiveGroqConfig, get_groq_config_resolver
 from app.infrastructure.ai.llm_provider_factory import LLMProviderConfig, build_llm_provider as build_provider_from_config
 from app.infrastructure.ai.llm_provider_groq import GroqLLMProvider
+from app.infrastructure.ai.optional_reranker import OptionalCrossEncoderReranker, SharedEmbeddingHttpClient
 from app.infrastructure.database.repositories.chat_history_repository_pg import ChatHistoryRepositoryPg
 from app.infrastructure.database.repositories.vector_repository_pgvector import VectorRepositoryPgVector
 
 
-def build_embedding_provider() -> LocalEmbeddingProvider:
+def build_embedding_provider(settings: Settings | None = None) -> EmbeddingProvider:
+    if settings is not None and settings.shared_embedding_service_url.strip():
+        return SharedEmbeddingHttpClient(
+            base_url=settings.shared_embedding_service_url.strip(),
+            timeout_seconds=settings.shared_embedding_timeout_seconds,
+            internal_token=settings.shared_embedding_internal_token,
+        )
     return LocalEmbeddingProvider()
 
 
@@ -53,7 +61,7 @@ def get_ask_document_chat(
             detail="No tienes permisos para usar el chat conversacional.",
         )
 
-    embedding_provider = build_embedding_provider()
+    embedding_provider = build_embedding_provider(settings)
     vector_repository = VectorRepositoryPgVector(session, current_user=current_user)
     search_similar_chunks = SearchSimilarChunks(
         embedding_provider=embedding_provider,
@@ -63,8 +71,14 @@ def get_ask_document_chat(
     )
     tenant_id = current_user.get("active_tenant_id")
     active_provider_config = get_groq_config_resolver().resolve_active_provider(session, settings, tenant_id)
+    reranker = OptionalCrossEncoderReranker(
+        enabled=settings.reranker_enabled,
+        onnx_model_path=settings.reranker_onnx_model_path,
+    )
     return AskDocumentChat(
         search_similar_chunks=search_similar_chunks,
         llm_provider=build_llm_provider(settings, effective=active_provider_config),
         chat_history_repository=ChatHistoryRepositoryPg(session, current_user=current_user),
+        reranker=reranker,
+        query_rewrite_enabled=settings.query_rewrite_enabled,
     )

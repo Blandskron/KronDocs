@@ -22,6 +22,19 @@ class LocalEmbeddingProvider:
     def embed_text(self, text: str) -> list[float]:
         return self.embed_batch([text])[0]
 
+    def embed_query(self, text: str) -> list[float]:
+        clean = (text or "").strip()
+        if not clean:
+            raise ValueError("Query text must not be empty.")
+        try:
+            vectors = _load_model().encode(
+                [f"query: {clean}"],
+                normalize_embeddings=True,
+            )
+            return vectors.tolist()[0]
+        except (OSError, RuntimeError, ValueError) as exc:
+            raise ExternalServiceError("No se pudo generar el embedding de consulta local.") from exc
+
     def embed_batch(self, texts: list[str]) -> list[list[float]]:
         if not texts:
             return []

@@ -25,6 +25,7 @@ import json
 import math
 from pathlib import Path
 import re
+import time
 from typing import Any
 import urllib.request
 
@@ -288,14 +289,120 @@ def run_evaluation(
     }
 
 
+def _percentile(values: list[float], p: float) -> float:
+    if not values:
+        return 0.0
+    ordered = sorted(values)
+    idx = min(len(ordered) - 1, max(0, math.ceil((p / 100.0) * len(ordered)) - 1))
+    return round(ordered[idx], 3)
+
+
+def _local_rank_docs_with_scores(corpus_dir: Path, doc_paths: list[str], query: str) -> list[tuple[float, str, str]]:
+    tokens = {t for t in re.findall(r"[a-z0-9áéíóúñ]{3,}", query.lower()) if t not in _STOPWORDS}
+    scored: list[tuple[float, str, str]] = []
+    for rel in doc_paths:
+        path = corpus_dir / rel
+        if not path.is_file():
+            continue
+        raw_content = path.read_text(encoding="utf-8", errors="ignore")
+        content = raw_content.lower()
+        score = sum(1.0 for tok in tokens if tok in content)
+        if score >= 1.0:
+            scored.append((score, rel, raw_content))
+    scored.sort(key=lambda pair: pair[0], reverse=True)
+    return scored
+
+
+def run_reranker_ab_evaluation(
+    *,
+    corpus_dir: Path = DEFAULT_CORPUS_DIR,
+) -> dict[str, Any]:
+    """Synthetic A/B evaluation comparing baseline retrieval vs OptionalCrossEncoderReranker (EVO-016)."""
+    import sys
+
+    chat_root = str(REPO_ROOT / "backend" / "RagDocumentChatServices")
+    if chat_root not in sys.path:
+        sys.path.insert(0, chat_root)
+    from app.domain.embeddings import SearchResult
+    from app.infrastructure.ai.optional_reranker import OptionalCrossEncoderReranker
+
+    gt_path = corpus_dir / "ground_truth.json"
+    gt = json.loads(gt_path.read_text(encoding="utf-8"))
+    all_docs = [rel for paths in gt.get("sets", {}).values() for rel in paths]
+    queries = gt.get("cases") or gt.get("queries") or []
+
+    reranker = OptionalCrossEncoderReranker(enabled=True)
+    baseline_ndcg: list[float] = []
+    reranked_ndcg: list[float] = []
+    latencies_ms: list[float] = []
+
+    for item in queries:
+        q_text = str(item.get("question") or item.get("query") or "")
+        expected_docs = set(
+            item.get("expected_docs") or item.get("expected_documents") or item.get("relevant_docs") or []
+        )
+        if not expected_docs and item.get("expected_doc"):
+            expected_docs = {str(item["expected_doc"])}
+
+        scored = _local_rank_docs_with_scores(corpus_dir, all_docs, q_text)
+        baseline_order = [rel for _, rel, _ in scored]
+        max_score = max((s for s, _, _ in scored), default=1.0) or 1.0
+        candidates = [
+            SearchResult(
+                document_id=rel,
+                chunk_id=f"{rel}#0",
+                chunk_index=0,
+                content=content[:2000],
+                score=round(score / max_score, 6),
+                filename=Path(rel).name,
+            )
+            for score, rel, content in scored[:10]
+        ]
+
+        t0 = time.perf_counter()
+        reranked = reranker.rerank(q_text, candidates, top_k=5)
+        elapsed_ms = (time.perf_counter() - t0) * 1000.0
+        latencies_ms.append(elapsed_ms)
+
+        reranked_order = [c.document_id for c in reranked]
+        baseline_ndcg.append(ndcg_at_k(baseline_order, expected_docs, 5))
+        reranked_ndcg.append(ndcg_at_k(reranked_order, expected_docs, 5))
+
+    def _avg(values: list[float]) -> float:
+        return round(sum(values) / len(values), 4) if values else 0.0
+
+    base_avg = _avg(baseline_ndcg)
+    rerank_avg = _avg(reranked_ndcg)
+    p95_ms = _percentile(latencies_ms, 95)
+    return {
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "mode": "synthetic_ab_reranker",
+        "reranker_backend": reranker.backend_mode,
+        "queries_evaluated": len(queries),
+        "baseline_ndcg_at_5": base_avg,
+        "reranked_ndcg_at_5": rerank_avg,
+        "delta_ndcg_at_5": round(rerank_avg - base_avg, 4),
+        "p95_latency_ms": p95_ms,
+        "latency_budget_ok": p95_ms <= 900.0,
+    }
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Runner de evaluación RAG real (EVO-011).")
     parser.add_argument("--corpus-dir", type=Path, default=DEFAULT_CORPUS_DIR)
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
     parser.add_argument("--chat-url", type=str, default=None)
     parser.add_argument("--token", type=str, default=None)
+    parser.add_argument("--ab-reranker", action="store_true")
     parser.add_argument("--fail-below-thresholds", action="store_true")
     args = parser.parse_args()
+
+    if args.ab_reranker:
+        ab_report = run_reranker_ab_evaluation(corpus_dir=args.corpus_dir)
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(json.dumps(ab_report, indent=2, ensure_ascii=False), encoding="utf-8")
+        print(json.dumps(ab_report, ensure_ascii=False))
+        return 0
 
     report = run_evaluation(corpus_dir=args.corpus_dir, chat_url=args.chat_url, token=args.token)
     args.output.parent.mkdir(parents=True, exist_ok=True)
