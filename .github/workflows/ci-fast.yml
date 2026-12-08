@@ -265,6 +265,7 @@ jobs:
           runtime_sh = Path("frontend/docker-entrypoint.d/20-runtime-config.sh").read_text()
           assert "VITE_KNOWLEDGE_STUDIO_BASE_URL" in runtime_sh
           assert "VITE_AGENT_ORCHESTRATOR_BASE_URL" in runtime_sh
+          assert "VITE_AUTH_SESSION_MODE" in runtime_sh
           PY
 
   auth-fast:

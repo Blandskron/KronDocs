@@ -78,7 +78,25 @@ docker compose -f docker/docker-compose.yml up -d --build --wait auth-service bl
 # POST /gateway/auth/api/users/session/logout/  con X-CSRFToken = cookie csrftoken
 ```
 
-`VITE_AUTH_SESSION_MODE=cookie` y el cambio de URLs base hacia `/gateway/...` llegan con el PR de la web; mientras tanto la web sigue en modo Bearer. El servidor de desarrollo de Vite (`npm run dev`) no tiene este gateway: el modo cookie se prueba con el contenedor. Detrás de un proxy TLS, Auth debe reconocer el esquema HTTPS (ver [operación de Auth](../../backend/AuthServices/docs/OPERATIONS.md)) para que la verificación de `Origin` del CSRF no falle. El límite de intentos de login usa `REMOTE_ADDR`; detrás del gateway todos los clientes comparten la dirección del contenedor web.
+### Activar el modo cookie en la web
+
+Con `VITE_AUTH_SESSION_MODE=cookie` (en `.env` o en el entorno del contenedor; el valor por defecto es `bearer`) la web cambia así:
+
+- Todas las URLs base pasan a ser rutas del gateway en el mismo origen (`/gateway/auth`, `/gateway/library`, etc.) y se ignoran las `VITE_*_BASE_URL`. Así el navegador envía las cookies y no hace falta CORS con credenciales.
+- Login, renovación y logout usan `/api/users/session/login/`, `/session/refresh/` y `/session/logout/`. La web no guarda tokens: en `localStorage` solo queda el usuario, el `sessionId` y `mode: "cookie"`.
+- Las peticiones a servicios van sin `Authorization`, con `credentials: "same-origin"`. En `POST`, `PUT`, `PATCH` y `DELETE` se agrega `X-CSRFToken` con el valor de la cookie `csrftoken`, también en el reintento después de un 401.
+- Al cargar la página la sesión se valida con `/api/users/me/`. Si la cookie de acceso venció se renueva una vez; si la renovación falla, la sesión se cierra en la web.
+- Una sesión Bearer que ya estaba guardada sigue funcionando hasta que se cierra o vence; el siguiente login entra en modo cookie. Si la web vuelve a `bearer`, una sesión cookie guardada se descarta y se pide login otra vez.
+- El registro sigue usando `/api/users/register/`. En modo cookie los tokens del cuerpo se descartan sin guardarse y la sesión se abre con el login por cookie.
+- El inicio con Google todavía no tiene variante cookie en Auth; en este modo responde con un mensaje y no abre sesión.
+- Cambiar de cuenta es cerrar sesión y entrar con otra: la web descarta el estado de la sesión anterior por `sessionId`, usuario y tenant, igual que en Bearer.
+
+```powershell
+$env:VITE_AUTH_SESSION_MODE = "cookie"
+docker compose -f docker/docker-compose.yml up -d --build --wait blandskron-frontend
+```
+
+El servidor de desarrollo de Vite (`npm run dev`) no tiene este gateway: el modo cookie se prueba con el contenedor y con `npm run dev` se trabaja en modo Bearer. Detrás de un proxy TLS, Auth debe reconocer el esquema HTTPS (ver [operación de Auth](../../backend/AuthServices/docs/OPERATIONS.md)) para que la verificación de `Origin` del CSRF no falle. El límite de intentos de login usa `REMOTE_ADDR`; detrás del gateway todos los clientes comparten la dirección del contenedor web.
 
 La prueba del gateway levanta nginx con este mismo archivo y servicios simulados:
 

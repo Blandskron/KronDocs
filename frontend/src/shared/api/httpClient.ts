@@ -1,3 +1,4 @@
+import { isUnsafeMethod, readCsrfToken } from "@/shared/lib/csrf.ts";
 import type { ApiClient, BlobResponse, RequestOptions } from "./types.ts";
 export class ApiError extends Error {
   readonly status: number;
@@ -87,11 +88,26 @@ export async function httpRequest<T = unknown>(
 ): Promise<T> {
   return parseResponse<T>(await safeFetch(baseUrl, path, options));
 }
+// Modo cookie: el navegador envía la cookie HttpOnly y el gateway la convierte
+// en Bearer. La web no ve el token; solo agrega X-CSRFToken en escrituras.
+function cookieRequestInit(fetchOptions: RequestInit, headers: Headers) {
+  if (isUnsafeMethod(fetchOptions.method) && !headers.has("X-CSRFToken")) {
+    const csrfToken = readCsrfToken();
+    if (csrfToken) headers.set("X-CSRFToken", csrfToken);
+  }
+  return {
+    ...fetchOptions,
+    credentials: fetchOptions.credentials ?? ("same-origin" as const),
+    headers,
+  };
+}
+
 export function createAuthorizedClient({
   baseUrl,
   getAccessToken,
   refreshAccessToken,
   onUnauthorized,
+  isCookieSession = () => false,
 }: {
   baseUrl: string;
   getAccessToken: () => string | null | undefined;
@@ -99,19 +115,29 @@ export function createAuthorizedClient({
     rejectedAccess?: string | null,
   ) => Promise<string | null>;
   onUnauthorized?: () => void;
+  isCookieSession?: () => boolean;
 }): ApiClient {
+  function requestInit(
+    fetchOptions: RequestInit,
+    accessToken: string | null | undefined,
+  ): RequestInit {
+    const headers = new Headers(fetchOptions.headers);
+    if (isCookieSession()) return cookieRequestInit(fetchOptions, headers);
+    if (accessToken) headers.set("Authorization", `Bearer ${accessToken}`);
+    return { ...fetchOptions, headers };
+  }
+
   async function authorizedRequest<T = unknown>(
     path: string,
     options: RequestOptions = {},
   ): Promise<T | BlobResponse> {
     const { responseType, ...fetchOptions } = options;
-    const headers = new Headers(options.headers);
     const accessToken = getAccessToken();
-    if (accessToken) headers.set("Authorization", `Bearer ${accessToken}`);
-    const response = await safeFetch(baseUrl, path, {
-      ...fetchOptions,
-      headers,
-    });
+    const response = await safeFetch(
+      baseUrl,
+      path,
+      requestInit(fetchOptions, accessToken),
+    );
     if (response.status === 401) {
       let newAccessToken: string | null = null;
       try {
@@ -120,12 +146,11 @@ export function createAuthorizedClient({
         onUnauthorized?.();
       }
       if (newAccessToken) {
-        const retryHeaders = new Headers(options.headers);
-        retryHeaders.set("Authorization", `Bearer ${newAccessToken}`);
-        const retryResponse = await safeFetch(baseUrl, path, {
-          ...fetchOptions,
-          headers: retryHeaders,
-        });
+        const retryResponse = await safeFetch(
+          baseUrl,
+          path,
+          requestInit(fetchOptions, newAccessToken),
+        );
         if (retryResponse.status !== 401)
           return responseType === "blob"
             ? parseBlobResponse(retryResponse)

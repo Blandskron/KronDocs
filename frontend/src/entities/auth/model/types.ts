@@ -46,10 +46,21 @@ export interface Credentials {
   password: string;
 }
 export type AuthUser = ReturnType<typeof normalizeAuthUser>;
-export interface AuthSession {
+export interface BearerAuthSession {
+  mode?: "bearer";
   sessionId: string;
   access: string;
   refresh: string;
   username: string;
   user: AuthUser;
 }
+// Modo cookie: los tokens viven en cookies HttpOnly; aquí solo hay metadatos.
+export interface CookieAuthSession {
+  mode: "cookie";
+  sessionId: string;
+  username: string;
+  user: AuthUser;
+  access?: undefined;
+  refresh?: undefined;
+}
+export type AuthSession = BearerAuthSession | CookieAuthSession;

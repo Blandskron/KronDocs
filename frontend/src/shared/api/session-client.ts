@@ -3,7 +3,7 @@ import { createAuthorizedClient } from "./httpClient.ts";
 import type { ApiClient, BlobResponse, RequestOptions } from "./types.ts";
 export interface SessionSnapshot {
   key: string | null;
-  auth: { access: string } | null;
+  auth: { access?: string; mode?: "bearer" | "cookie" } | null;
   refreshAccessToken: (
     rejectedAccess?: string | null,
   ) => Promise<string | null>;
@@ -43,6 +43,7 @@ export function createSessionClient(
     onUnauthorized: () => {
       if (current()) readSession().logout();
     },
+    isCookieSession: () => readSession().auth?.mode === "cookie",
   });
   async function scopedRequest<T = unknown>(
     path: string,

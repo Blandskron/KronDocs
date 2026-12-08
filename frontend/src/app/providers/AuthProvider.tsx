@@ -10,7 +10,7 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: PropsWithChildren) {
   const authState = useAuth();
-  const profileSessionKey = authState.auth?.access
+  const profileSessionKey = authState.auth
     ? JSON.stringify([
         authState.auth.sessionId,
         authState.currentUser?.id,
@@ -24,7 +24,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
     const auth = state.readAuthSession();
     const user = auth?.user;
     const key =
-      auth?.access && user
+      auth && user
         ? JSON.stringify([auth.sessionId, user.id, user.activeTenantId])
         : null;
     return { ...state, auth, key };
