@@ -7,9 +7,11 @@ GRANT SELECT (document_id, tenant_id, owner_user_id, owner_area_id, created_by_u
 GRANT SELECT (document_id, assigned_to_user_id, assigned_by_user_id, status)
     ON public.document_assignments TO document_library_runtime;
 GRANT SELECT (chunk_id, document_id) ON public.document_embeddings TO document_library_runtime;
-GRANT SELECT, INSERT, DELETE ON public.document_folders, public.document_folder_items, public.document_favorites
+GRANT SELECT, INSERT, DELETE ON public.document_folders, public.document_folder_items, public.document_favorites,
+    public.document_versions, public.tags, public.document_tags
     TO document_library_runtime;
-GRANT UPDATE (name, metadata, updated_at) ON public.document_folders TO document_library_runtime;
+GRANT UPDATE (name, metadata, visibility, area_id, updated_at) ON public.document_folders TO document_library_runtime;
+GRANT UPDATE (name, color) ON public.tags TO document_library_runtime;
 
 -- Only this non-login owner can acquire document row locks. No generic write helper.
 GRANT SELECT (document_id), UPDATE (document_id) ON public.documents TO document_library_reference_owner;

@@ -8,6 +8,11 @@ from app.interfaces.api.v1.schemas.library_schema import (
     DeleteResponse,
     DocumentMoveRequest,
     DocumentResponse,
+    DocumentTagAttachRequest,
+    DocumentVersionCompareRequest,
+    DocumentVersionCreateRequest,
+    DocumentVersionDiffResponse,
+    DocumentVersionResponse,
     Identifier,
     FolderCreateRequest,
     FolderResponse,
@@ -15,6 +20,8 @@ from app.interfaces.api.v1.schemas.library_schema import (
     MarkerRequest,
     MarkerResponse,
     Page,
+    TagCreateRequest,
+    TagResponse,
 )
 
 router = APIRouter(responses={
@@ -114,16 +121,110 @@ def remove_favorite(document_id: Identifier, use_case: ManageLibrary = Depends(g
     return CountResponse(count=1 if use_case.remove_favorite(document_id) else 0)
 
 
+@router.get("/documents/{document_id}/versions", response_model=list[DocumentVersionResponse])
+def list_document_versions(document_id: Identifier, use_case: ManageLibrary = Depends(get_library_use_case)):
+    return [_version_response(v) for v in use_case.list_document_versions(document_id)]
+
+
+@router.post(
+    "/documents/{document_id}/versions",
+    response_model=DocumentVersionResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+def create_document_version(
+    document_id: Identifier,
+    payload: DocumentVersionCreateRequest,
+    use_case: ManageLibrary = Depends(get_library_use_case),
+):
+    return _version_response(use_case.create_document_version(document_id, payload))
+
+
+@router.post("/documents/{document_id}/versions/compare", response_model=DocumentVersionDiffResponse)
+def compare_document_versions(
+    document_id: Identifier,
+    payload: DocumentVersionCompareRequest,
+    use_case: ManageLibrary = Depends(get_library_use_case),
+):
+    return DocumentVersionDiffResponse(**use_case.compare_document_versions(document_id, payload))
+
+
+@router.get("/tags", response_model=list[TagResponse])
+def list_tags(use_case: ManageLibrary = Depends(get_library_use_case)):
+    return [_tag_response(t) for t in use_case.list_tags()]
+
+
+@router.post("/tags", response_model=TagResponse, status_code=status.HTTP_201_CREATED)
+def create_tag(payload: TagCreateRequest, use_case: ManageLibrary = Depends(get_library_use_case)):
+    return _tag_response(use_case.create_tag(payload))
+
+
+@router.delete("/tags/{tag_id}", response_model=DeleteResponse)
+def delete_tag(tag_id: Identifier, use_case: ManageLibrary = Depends(get_library_use_case)):
+    return DeleteResponse(deleted=use_case.delete_tag(tag_id))
+
+
+@router.get("/documents/{document_id}/tags", response_model=list[TagResponse])
+def list_document_tags(document_id: Identifier, use_case: ManageLibrary = Depends(get_library_use_case)):
+    return [_tag_response(t) for t in use_case.list_document_tags(document_id)]
+
+
+@router.post("/documents/{document_id}/tags", response_model=ActionResponse)
+def attach_document_tag(
+    document_id: Identifier,
+    payload: DocumentTagAttachRequest,
+    use_case: ManageLibrary = Depends(get_library_use_case),
+):
+    if not use_case.attach_tag_to_document(document_id, payload.tag_id):
+        raise HTTPException(status_code=404, detail="Document or tag not found.")
+    return ActionResponse(success=True)
+
+
+@router.delete("/documents/{document_id}/tags/{tag_id}", response_model=DeleteResponse)
+def detach_document_tag(
+    document_id: Identifier,
+    tag_id: Identifier,
+    use_case: ManageLibrary = Depends(get_library_use_case),
+):
+    return DeleteResponse(deleted=use_case.detach_tag_from_document(document_id, tag_id))
+
+
 def _folder_response(folder) -> FolderResponse:
     return FolderResponse(
         folder_id=str(folder.folder_id),
         name=folder.name,
         parent_folder_id=folder.parent_folder_id,
         owner_user_id=folder.owner_user_id,
+        visibility=getattr(folder, "visibility", "private") or "private",
+        area_id=getattr(folder, "area_id", None),
         metadata=folder.metadata_ or {},
         document_count=getattr(folder, "document_count", 0),
         created_at=folder.created_at,
         updated_at=folder.updated_at,
+    )
+
+
+def _version_response(version) -> DocumentVersionResponse:
+    return DocumentVersionResponse(
+        version_id=str(version.version_id),
+        document_id=str(version.document_id),
+        version_number=int(version.version_number),
+        storage_path=version.storage_path,
+        content_sha256=version.content_sha256,
+        size_bytes=int(version.size_bytes or 0),
+        change_summary=version.change_summary or "",
+        created_by_user_id=str(version.created_by_user_id),
+        created_at=version.created_at,
+    )
+
+
+def _tag_response(tag) -> TagResponse:
+    return TagResponse(
+        tag_id=str(tag.tag_id),
+        tenant_id=str(tag.tenant_id),
+        name=tag.name,
+        color=tag.color,
+        created_by_user_id=str(tag.created_by_user_id),
+        created_at=tag.created_at,
     )
 
 

@@ -6,10 +6,22 @@ class ManageLibrary:
         return self._repository.list_folders(parent_folder_id, limit, offset)
 
     def create_folder(self, payload):
-        return self._repository.create_folder(payload.name, payload.parent_folder_id, payload.metadata)
+        return self._repository.create_folder(
+            payload.name,
+            payload.parent_folder_id,
+            payload.metadata,
+            visibility=payload.visibility,
+            area_id=payload.area_id,
+        )
 
     def update_folder(self, folder_id, payload):
-        return self._repository.update_folder(folder_id, payload.name, payload.metadata)
+        return self._repository.update_folder(
+            folder_id,
+            payload.name,
+            payload.metadata,
+            visibility=payload.visibility,
+            area_id=payload.area_id,
+        )
 
     def delete_folder(self, folder_id):
         return self._repository.delete_folder(folder_id)
@@ -40,3 +52,42 @@ class ManageLibrary:
 
     def remove_favorite(self, document_id):
         return self._repository.remove_favorite(document_id)
+
+    def list_document_versions(self, document_id):
+        return self._repository.list_document_versions(document_id)
+
+    def create_document_version(self, document_id, payload):
+        return self._repository.create_document_version(
+            document_id,
+            storage_path=payload.storage_path,
+            content_sha256=payload.content_sha256,
+            size_bytes=payload.size_bytes,
+            change_summary=payload.change_summary,
+        )
+
+    def compare_document_versions(self, document_id, payload):
+        return self._repository.compare_document_versions(
+            document_id,
+            from_version=payload.from_version,
+            to_version=payload.to_version,
+            from_text=payload.from_text,
+            to_text=payload.to_text,
+        )
+
+    def list_tags(self):
+        return self._repository.list_tags()
+
+    def create_tag(self, payload):
+        return self._repository.create_tag(payload.name, payload.color)
+
+    def delete_tag(self, tag_id):
+        return self._repository.delete_tag(tag_id)
+
+    def list_document_tags(self, document_id):
+        return self._repository.list_document_tags(document_id)
+
+    def attach_tag_to_document(self, document_id, tag_id):
+        return self._repository.attach_tag_to_document(document_id, tag_id)
+
+    def detach_tag_from_document(self, document_id, tag_id):
+        return self._repository.detach_tag_from_document(document_id, tag_id)
