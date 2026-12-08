@@ -92,6 +92,26 @@ export interface AgentExpirationAlert {
   quote: string;
 }
 
+export interface AgentFinding {
+  finding_id: string;
+  run_id?: string | null;
+  tenant_id: string;
+  owner_user_id: string;
+  document_id: string;
+  category: "expiration" | "obligation" | "risk" | "discrepancy";
+  severity: "low" | "medium" | "high" | "critical";
+  title: string;
+  summary: string;
+  due_date?: string | null;
+  provenance_quote: string;
+  provenance_chunk_index: number;
+  status: "DETECTED" | "CONFIRMED" | "DISMISSED" | "ACTIONED";
+  reviewed_by_user_id?: string | null;
+  reviewed_at?: string | null;
+  created_at?: string | null;
+  updated_at?: string | null;
+}
+
 export interface AgentRunAnalysis {
   run_id: string;
   facts: {

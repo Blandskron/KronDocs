@@ -111,9 +111,10 @@ class InMemoryFindingsRepository:
         tenant_id: str,
         reviewer_user_id: str,
         decision: str,
+        owner_user_id: str | None = None,
     ) -> dict[str, Any]:
         rec = self._findings.get(finding_id)
-        if not rec or rec["tenant_id"] != tenant_id:
+        if not rec or rec["tenant_id"] != tenant_id or (owner_user_id is not None and rec["owner_user_id"] != owner_user_id):
             raise KeyError("Finding not found.")
         if rec["status"] != "DETECTED":
             raise FindingStateError(f"Finding '{finding_id}' is already in state {rec['status']}.")
@@ -145,9 +146,10 @@ class InMemoryFindingsRepository:
         finding_id: str,
         tenant_id: str,
         actor_user_id: str,
+        owner_user_id: str | None = None,
     ) -> dict[str, Any]:
         rec = self._findings.get(finding_id)
-        if not rec or rec["tenant_id"] != tenant_id:
+        if not rec or rec["tenant_id"] != tenant_id or (owner_user_id is not None and rec["owner_user_id"] != owner_user_id):
             raise KeyError("Finding not found.")
         if rec["status"] != "CONFIRMED":
             raise FindingStateError(
@@ -237,10 +239,164 @@ class PostgresFindingsRepository:
         return {
             "finding_id": finding_id,
             "tenant_id": tenant_id,
+            "owner_user_id": owner_user_id,
             "document_id": document_id,
             "category": category,
             "severity": severity,
             "title": title.strip()[:200],
+            "summary": summary.strip()[:1000],
             "provenance_quote": verified_quote,
+            "provenance_chunk_index": max(0, int(provenance_chunk_index)),
             "status": "DETECTED",
         }
+
+    def list_findings(
+        self,
+        *,
+        tenant_id: str,
+        owner_user_id: str,
+        status: str | None = None,
+    ) -> list[dict[str, Any]]:
+        query = """
+            SELECT finding_id, run_id, tenant_id, owner_user_id, document_id,
+                   category, severity, title, summary, due_date,
+                   provenance_quote, provenance_chunk_index, status,
+                   reviewed_by_user_id, reviewed_at, created_at, updated_at
+            FROM agents.agent_findings
+            WHERE tenant_id = :tenant_id AND owner_user_id = :owner_user_id
+        """
+        params: dict[str, Any] = {"tenant_id": tenant_id, "owner_user_id": owner_user_id}
+        if status is not None:
+            query += " AND status = :status"
+            params["status"] = status
+        query += " ORDER BY created_at DESC"
+        rows = self._session.execute(text(query), params).mappings().all()
+        return [dict(r) for r in rows]
+
+    def review_finding(
+        self,
+        *,
+        finding_id: str,
+        tenant_id: str,
+        reviewer_user_id: str,
+        decision: str,
+        owner_user_id: str | None = None,
+    ) -> dict[str, Any]:
+        normalized = decision.strip().lower()
+        if normalized == "confirm":
+            new_status = "CONFIRMED"
+        elif normalized == "dismiss":
+            new_status = "DISMISSED"
+        else:
+            raise ValueError("Decision must be 'confirm' or 'dismiss'.")
+
+        owner_filter = " AND owner_user_id = :owner_user_id" if owner_user_id is not None else ""
+        params: dict[str, Any] = {"finding_id": finding_id, "tenant_id": tenant_id}
+        if owner_user_id is not None:
+            params["owner_user_id"] = owner_user_id
+
+        row = self._session.execute(
+            text(
+                f"""
+                SELECT finding_id, run_id, status
+                FROM agents.agent_findings
+                WHERE finding_id = :finding_id AND tenant_id = :tenant_id{owner_filter}
+                """
+            ),
+            params,
+        ).mappings().first()
+        if row is None:
+            raise KeyError("Finding not found.")
+        if row["status"] != "DETECTED":
+            raise FindingStateError(f"Finding '{finding_id}' is already in state {row['status']}.")
+
+        updated = self._session.execute(
+            text(
+                f"""
+                UPDATE agents.agent_findings
+                SET status = :new_status,
+                    reviewed_by_user_id = :reviewer_user_id,
+                    reviewed_at = NOW(),
+                    updated_at = NOW()
+                WHERE finding_id = :finding_id AND tenant_id = :tenant_id{owner_filter}
+                  AND status = 'DETECTED'
+                RETURNING finding_id, run_id, tenant_id, owner_user_id, document_id,
+                          category, severity, title, summary, due_date,
+                          provenance_quote, provenance_chunk_index, status,
+                          reviewed_by_user_id, reviewed_at, created_at, updated_at
+                """
+            ),
+            {**params, "new_status": new_status, "reviewer_user_id": reviewer_user_id},
+        ).mappings().first()
+        if updated is None:
+            self._session.rollback()
+            raise FindingStateError(f"Finding '{finding_id}' could not transition from DETECTED.")
+        self._session.commit()
+        if self._audit is not None:
+            self._audit.record(
+                event_type=f"agent.finding.{new_status.lower()}",
+                tenant_id=tenant_id,
+                actor_user_id=reviewer_user_id,
+                run_id=row.get("run_id") or finding_id,
+                metadata={"finding_id": finding_id, "status": new_status},
+            )
+        return dict(updated)
+
+    def mark_actioned(
+        self,
+        *,
+        finding_id: str,
+        tenant_id: str,
+        actor_user_id: str,
+        owner_user_id: str | None = None,
+    ) -> dict[str, Any]:
+        owner_filter = " AND owner_user_id = :owner_user_id" if owner_user_id is not None else ""
+        params: dict[str, Any] = {"finding_id": finding_id, "tenant_id": tenant_id}
+        if owner_user_id is not None:
+            params["owner_user_id"] = owner_user_id
+
+        row = self._session.execute(
+            text(
+                f"""
+                SELECT finding_id, run_id, status
+                FROM agents.agent_findings
+                WHERE finding_id = :finding_id AND tenant_id = :tenant_id{owner_filter}
+                """
+            ),
+            params,
+        ).mappings().first()
+        if row is None:
+            raise KeyError("Finding not found.")
+        if row["status"] != "CONFIRMED":
+            raise FindingStateError(
+                f"Cannot promote finding '{finding_id}' from state {row['status']}; human confirmation (CONFIRMED) is mandatory."
+            )
+
+        updated = self._session.execute(
+            text(
+                f"""
+                UPDATE agents.agent_findings
+                SET status = 'ACTIONED', updated_at = NOW()
+                WHERE finding_id = :finding_id AND tenant_id = :tenant_id{owner_filter}
+                  AND status = 'CONFIRMED'
+                RETURNING finding_id, run_id, tenant_id, owner_user_id, document_id,
+                          category, severity, title, summary, due_date,
+                          provenance_quote, provenance_chunk_index, status,
+                          reviewed_by_user_id, reviewed_at, created_at, updated_at
+                """
+            ),
+            params,
+        ).mappings().first()
+        if updated is None:
+            self._session.rollback()
+            raise FindingStateError(f"Finding '{finding_id}' requires CONFIRMED state before ACTIONED.")
+        self._session.commit()
+        if self._audit is not None:
+            self._audit.record(
+                event_type="agent.finding.actioned",
+                tenant_id=tenant_id,
+                actor_user_id=actor_user_id,
+                run_id=row.get("run_id") or finding_id,
+                metadata={"finding_id": finding_id, "status": "ACTIONED"},
+            )
+        return dict(updated)
