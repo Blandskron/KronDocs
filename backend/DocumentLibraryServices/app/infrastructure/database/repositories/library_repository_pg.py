@@ -8,6 +8,13 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.config.security import is_superadmin_user, tenant_ids_for_role, tenant_memberships, user_groups, user_id
+from app.domain.versioning_and_tags import (
+    compute_version_diff,
+    max_versions_per_document,
+    normalize_tag_name,
+    validate_folder_visibility,
+    validate_tag_color,
+)
 from app.shared.errors import ConflictError, NotFoundError, ValidationError
 from app.infrastructure.database.models import (
     DocumentEmbeddingModel,
@@ -16,6 +23,9 @@ from app.infrastructure.database.models import (
     DocumentFolderItemModel,
     DocumentFolderModel,
     DocumentModel,
+    DocumentTagModel,
+    DocumentVersionModel,
+    TagModel,
 )
 
 
@@ -39,7 +49,7 @@ class LibraryRepositoryPg:
             self._session.query(DocumentFolderModel, func.coalesce(visible_counts.c.document_count, 0))
             .outerjoin(visible_counts, visible_counts.c.folder_id == DocumentFolderModel.folder_id)
             .filter(
-                DocumentFolderModel.owner_user_id == self._owner_user_id,
+                self._visible_folder_clause(),
                 DocumentFolderModel.parent_folder_id == parent_folder_id,
             )
             .order_by(DocumentFolderModel.name.asc(), DocumentFolderModel.folder_id.asc())
@@ -52,28 +62,70 @@ class LibraryRepositoryPg:
             folders.append(folder)
         return {"items": folders, "limit": limit, "offset": offset, "has_more": len(rows) > limit}
 
-    def create_folder(self, name: str, parent_folder_id: str | None = None, metadata: dict | None = None) -> DocumentFolderModel | None:
+    def create_folder(
+        self,
+        name: str,
+        parent_folder_id: str | None = None,
+        metadata: dict | None = None,
+        visibility: str = "private",
+        area_id: str | None = None,
+    ) -> DocumentFolderModel | None:
         if parent_folder_id is not None and self._folder(parent_folder_id) is None:
             return None
+        try:
+            clean_visibility, clean_area_id = validate_folder_visibility(visibility, area_id)
+        except ValueError as exc:
+            raise ValidationError(str(exc)) from exc
+        folder_metadata = dict(metadata or {})
+        if clean_visibility != "private":
+            tenant_id = self._active_tenant_id()
+            if not tenant_id:
+                raise ValidationError("Shared folders require an active tenant context.")
+            folder_metadata["tenant_id"] = tenant_id
         folder = DocumentFolderModel(
             name=name.strip(),
             parent_folder_id=parent_folder_id,
             owner_user_id=self._owner_user_id,
-            metadata_=metadata or {},
+            visibility=clean_visibility,
+            area_id=clean_area_id,
+            metadata_=folder_metadata,
         )
         self._session.add(folder)
         self._commit_folder()
         self._session.refresh(folder)
         return folder
 
-    def update_folder(self, folder_id: str, name: str | None = None, metadata: dict | None = None) -> DocumentFolderModel | None:
+    def update_folder(
+        self,
+        folder_id: str,
+        name: str | None = None,
+        metadata: dict | None = None,
+        visibility: str | None = None,
+        area_id: str | None = None,
+    ) -> DocumentFolderModel | None:
         folder = self._folder(folder_id)
         if folder is None:
             return None
         if name is not None:
             folder.name = name.strip()
         if metadata is not None:
-            folder.metadata_ = metadata
+            folder.metadata_ = dict(metadata)
+        if visibility is not None or area_id is not None:
+            target_visibility = visibility if visibility is not None else folder.visibility
+            target_area_id = area_id if area_id is not None else folder.area_id
+            try:
+                clean_visibility, clean_area_id = validate_folder_visibility(target_visibility, target_area_id)
+            except ValueError as exc:
+                raise ValidationError(str(exc)) from exc
+            folder.visibility = clean_visibility
+            folder.area_id = clean_area_id
+            if clean_visibility != "private":
+                tenant_id = self._active_tenant_id()
+                if not tenant_id:
+                    raise ValidationError("Shared folders require an active tenant context.")
+                updated_meta = dict(folder.metadata_ or {})
+                updated_meta["tenant_id"] = tenant_id
+                folder.metadata_ = updated_meta
         self._commit_folder()
         self._session.refresh(folder)
         return folder
@@ -205,6 +257,244 @@ class LibraryRepositoryPg:
                 DocumentFavoriteModel.document_id == document_id,
                 DocumentFavoriteModel.owner_user_id == self._owner_user_id,
             ).returning(DocumentFavoriteModel.document_id)).scalar_one_or_none() is not None
+
+    def list_document_versions(self, document_id: str) -> list[DocumentVersionModel]:
+        if self._accessible_documents_query().filter(DocumentModel.document_id == document_id).first() is None:
+            raise NotFoundError("Document not found.")
+        return (
+            self._session.query(DocumentVersionModel)
+            .filter(DocumentVersionModel.document_id == document_id)
+            .order_by(DocumentVersionModel.version_number.desc())
+            .all()
+        )
+
+    def create_document_version(
+        self,
+        document_id: str,
+        *,
+        storage_path: str,
+        content_sha256: str | None = None,
+        size_bytes: int = 0,
+        change_summary: str = "",
+    ) -> DocumentVersionModel:
+        with self._write_transaction():
+            self._lock_document_organization(document_id)
+            if not self._lock_document(document_id):
+                raise NotFoundError("Document not found.")
+            current_max = (
+                self._session.query(func.coalesce(func.max(DocumentVersionModel.version_number), 0))
+                .filter(DocumentVersionModel.document_id == document_id)
+                .scalar()
+            )
+            next_number = int(current_max or 0) + 1
+            version = DocumentVersionModel(
+                document_id=document_id,
+                version_number=next_number,
+                storage_path=storage_path.strip(),
+                content_sha256=(content_sha256 or "").strip() or None,
+                size_bytes=max(0, int(size_bytes)),
+                change_summary=(change_summary or "").strip(),
+                created_by_user_id=self._owner_user_id,
+            )
+            self._session.add(version)
+            self._session.flush()
+            limit = max_versions_per_document()
+            excess = (
+                self._session.query(DocumentVersionModel.version_id)
+                .filter(DocumentVersionModel.document_id == document_id)
+                .order_by(DocumentVersionModel.version_number.desc())
+                .offset(limit)
+                .all()
+            )
+            if excess:
+                old_ids = [row[0] for row in excess]
+                self._session.execute(delete(DocumentVersionModel).where(DocumentVersionModel.version_id.in_(old_ids)))
+        self._session.refresh(version)
+        return version
+
+    def compare_document_versions(
+        self,
+        document_id: str,
+        *,
+        from_version: int,
+        to_version: int,
+        from_text: str | None = None,
+        to_text: str | None = None,
+    ) -> dict:
+        if self._accessible_documents_query().filter(DocumentModel.document_id == document_id).first() is None:
+            raise NotFoundError("Document not found.")
+        rows = (
+            self._session.query(DocumentVersionModel)
+            .filter(
+                DocumentVersionModel.document_id == document_id,
+                DocumentVersionModel.version_number.in_([from_version, to_version]),
+            )
+            .all()
+        )
+        by_num = {row.version_number: row for row in rows}
+        v_from = by_num.get(from_version)
+        v_to = by_num.get(to_version)
+        if v_from is None or v_to is None:
+            raise NotFoundError("Requested document version not found.")
+
+        def _fallback_snapshot(v: DocumentVersionModel) -> str:
+            return (
+                f"storage_path: {v.storage_path}\n"
+                f"content_sha256: {v.content_sha256 or ''}\n"
+                f"size_bytes: {v.size_bytes}\n"
+                f"change_summary: {v.change_summary}"
+            )
+
+        diff = compute_version_diff(
+            from_text if from_text is not None else _fallback_snapshot(v_from),
+            to_text if to_text is not None else _fallback_snapshot(v_to),
+            from_label=f"v{from_version}",
+            to_label=f"v{to_version}",
+        )
+        return {
+            "document_id": document_id,
+            "from_version": from_version,
+            "to_version": to_version,
+            "added_lines": diff.added_lines,
+            "removed_lines": diff.removed_lines,
+            "unified_diff": diff.unified_diff,
+            "identical": diff.identical,
+        }
+
+    def list_tags(self) -> list[TagModel]:
+        tenant_id = self._active_tenant_id()
+        if not tenant_id:
+            return []
+        return (
+            self._session.query(TagModel)
+            .filter(TagModel.tenant_id == tenant_id)
+            .order_by(TagModel.name.asc(), TagModel.tag_id.asc())
+            .all()
+        )
+
+    def create_tag(self, name: str, color: str = "slate") -> TagModel:
+        tenant_id = self._active_tenant_id()
+        if not tenant_id:
+            raise ValidationError("Active tenant context is required to create tags.")
+        try:
+            clean_name = normalize_tag_name(name)
+            clean_color = validate_tag_color(color)
+        except ValueError as exc:
+            raise ValidationError(str(exc)) from exc
+        tag = TagModel(
+            tenant_id=tenant_id,
+            name=clean_name,
+            color=clean_color,
+            created_by_user_id=self._owner_user_id,
+        )
+        self._session.add(tag)
+        try:
+            self._session.commit()
+        except IntegrityError as exc:
+            self._session.rollback()
+            raise ConflictError("Tag name already exists in this tenant.") from exc
+        except Exception:
+            self._session.rollback()
+            raise
+        self._session.refresh(tag)
+        return tag
+
+    def delete_tag(self, tag_id: str) -> bool:
+        tenant_id = self._active_tenant_id()
+        if not tenant_id:
+            return False
+        with self._write_transaction():
+            return (
+                self._session.execute(
+                    delete(TagModel)
+                    .where(TagModel.tag_id == tag_id, TagModel.tenant_id == tenant_id)
+                    .returning(TagModel.tag_id)
+                ).scalar_one_or_none()
+                is not None
+            )
+
+    def list_document_tags(self, document_id: str) -> list[TagModel]:
+        if self._accessible_documents_query().filter(DocumentModel.document_id == document_id).first() is None:
+            raise NotFoundError("Document not found.")
+        return (
+            self._session.query(TagModel)
+            .join(DocumentTagModel, DocumentTagModel.tag_id == TagModel.tag_id)
+            .filter(DocumentTagModel.document_id == document_id)
+            .order_by(TagModel.name.asc())
+            .all()
+        )
+
+    def attach_tag_to_document(self, document_id: str, tag_id: str) -> bool:
+        tenant_id = self._active_tenant_id()
+        if not tenant_id:
+            return False
+        with self._write_transaction():
+            self._lock_document_organization(document_id)
+            if not self._lock_document(document_id):
+                return False
+            tag = (
+                self._session.query(TagModel)
+                .filter(TagModel.tag_id == tag_id, TagModel.tenant_id == tenant_id)
+                .first()
+            )
+            if tag is None:
+                return False
+            self._session.execute(
+                insert(DocumentTagModel)
+                .values(document_id=document_id, tag_id=tag_id, tagged_by_user_id=self._owner_user_id)
+                .on_conflict_do_nothing(index_elements=["document_id", "tag_id"])
+            )
+            return True
+
+    def detach_tag_from_document(self, document_id: str, tag_id: str) -> bool:
+        tenant_id = self._active_tenant_id()
+        if not tenant_id:
+            return False
+        with self._write_transaction():
+            self._lock_document_organization(document_id)
+            if not self._lock_document(document_id, require_access=False):
+                return False
+            tag_exists = (
+                self._session.query(TagModel.tag_id)
+                .filter(TagModel.tag_id == tag_id, TagModel.tenant_id == tenant_id)
+                .first()
+            )
+            if tag_exists is None:
+                return False
+            return (
+                self._session.execute(
+                    delete(DocumentTagModel)
+                    .where(DocumentTagModel.document_id == document_id, DocumentTagModel.tag_id == tag_id)
+                    .returning(DocumentTagModel.tag_id)
+                ).scalar_one_or_none()
+                is not None
+            )
+
+    def _active_tenant_id(self) -> str | None:
+        raw = self._current_user.get("active_tenant_id")
+        if raw:
+            return str(raw)
+        memberships = tenant_memberships(self._current_user)
+        if memberships and memberships[0].get("tenant_id"):
+            return str(memberships[0]["tenant_id"])
+        return None
+
+    def _visible_folder_clause(self):
+        clauses = [DocumentFolderModel.owner_user_id == self._owner_user_id]
+        tenant_id = self._active_tenant_id()
+        if tenant_id:
+            folder_tenant = DocumentFolderModel.metadata_["tenant_id"].astext
+            clauses.append(
+                (DocumentFolderModel.visibility == "company") & (folder_tenant == tenant_id)
+            )
+            groups = user_groups(self._current_user)
+            if groups:
+                clauses.append(
+                    (DocumentFolderModel.visibility == "area")
+                    & (folder_tenant == tenant_id)
+                    & DocumentFolderModel.area_id.in_(groups)
+                )
+        return or_(*clauses)
 
     @contextmanager
     def _write_transaction(self):

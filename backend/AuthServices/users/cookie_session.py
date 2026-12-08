@@ -8,15 +8,14 @@ from rest_framework.exceptions import Throttled
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from rest_framework_simplejwt.authentication import JWTAuthentication
 from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from .audit_logs import record_audit_log
+from .cookie_names import ACCESS_COOKIE_NAME, REFRESH_COOKIE_NAME
 from .login_protection import audit_auth_event, login_retry_after
 from .serializers import CurrentClaimsRefreshSerializer, MyTokenObtainPairSerializer
-
-ACCESS_COOKIE_NAME = "bd_access_token"
-REFRESH_COOKIE_NAME = "bd_refresh_token"
 
 
 def _cookie_flags() -> dict:
@@ -40,6 +39,9 @@ class CookieSessionResponseSerializer(serializers.Serializer):
 
 
 class CookieSessionLoginView(APIView):
+    # No dependen del usuario actual: la cookie de acceso (vieja o sin CSRF) no debe bloquearlas.
+    # JWTAuthentication se conserva para que los errores sigan respondiendo 401 con WWW-Authenticate.
+    authentication_classes = [JWTAuthentication]
     permission_classes = [AllowAny]
 
     @extend_schema(
@@ -92,6 +94,9 @@ class CookieSessionLoginView(APIView):
 
 
 class CookieSessionRefreshView(APIView):
+    # No dependen del usuario actual: la cookie de acceso (vieja o sin CSRF) no debe bloquearlas.
+    # JWTAuthentication se conserva para que los errores sigan respondiendo 401 con WWW-Authenticate.
+    authentication_classes = [JWTAuthentication]
     permission_classes = [AllowAny]
 
     @extend_schema(

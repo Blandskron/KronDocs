@@ -50,14 +50,16 @@ export function parseSseBuffer(buffer: string): {
 export interface StreamAgentRunOptions {
   baseUrl: string;
   runId: string;
-  accessToken: string;
+  /** Sin token (modo cookie) la petición va con la cookie de sesión. */
+  accessToken?: string | null;
   signal?: AbortSignal;
   fetchImpl?: typeof fetch;
   onEvent: (event: AgentStreamEvent) => void;
 }
 
 /**
- * Streams SSE events from GET /api/v1/agents/runs/{runId}/stream using Authorization: Bearer.
+ * Streams SSE events from GET /api/v1/agents/runs/{runId}/stream using Authorization: Bearer,
+ * or the session cookie through the same-origin gateway when no token is given.
  */
 export async function streamAgentRunEvents({
   baseUrl,
@@ -68,12 +70,12 @@ export async function streamAgentRunEvents({
   onEvent,
 }: StreamAgentRunOptions): Promise<void> {
   const url = `${baseUrl.replace(/\/+$/, "")}/api/v1/agents/runs/${encodeURIComponent(runId)}/stream`;
+  const headers: Record<string, string> = { Accept: "text/event-stream" };
+  if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
   const response = await fetchImpl(url, {
     method: "GET",
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-      Accept: "text/event-stream",
-    },
+    headers,
+    credentials: accessToken ? undefined : "same-origin",
     signal,
   });
 

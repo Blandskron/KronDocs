@@ -9,21 +9,38 @@ export function CreateFolderDialog({
   onClose,
   error,
 }: {
-  onCreate: (name: string) => Promise<boolean>;
+  onCreate: (
+    name: string,
+    options?: {
+      visibility?: "private" | "area" | "company";
+      areaId?: string | null;
+    },
+  ) => Promise<boolean>;
   onClose: () => void;
   error: string;
 }) {
   const [name, setName] = useState("");
+  const [visibility, setVisibility] = useState<"private" | "area" | "company">(
+    "private",
+  );
+  const [areaId, setAreaId] = useState("");
   const [busy, setBusy] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const pending = useRef(false);
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (pending.current || !name.trim()) return;
+    if (visibility === "area" && !areaId.trim()) return;
     pending.current = true;
     setBusy(true);
     try {
-      if (await onCreate(name.trim())) onClose();
+      if (
+        await onCreate(name.trim(), {
+          visibility,
+          areaId: visibility === "area" ? areaId.trim() : null,
+        })
+      )
+        onClose();
     } finally {
       pending.current = false;
       setBusy(false);
@@ -57,13 +74,39 @@ export function CreateFolderDialog({
             required
           />
         </label>
+        <label>
+          Visibilidad
+          <select
+            value={visibility}
+            onChange={(event) =>
+              setVisibility(
+                event.target.value as "private" | "area" | "company",
+              )
+            }
+          >
+            <option value="private">Privada</option>
+            <option value="area">Compartida por área</option>
+            <option value="company">Compartida por empresa</option>
+          </select>
+        </label>
+        {visibility === "area" && (
+          <label>
+            ID de área
+            <input
+              value={areaId}
+              onChange={(event) => setAreaId(event.target.value)}
+              maxLength={128}
+              required
+            />
+          </label>
+        )}
         <footer>
           <Button onClick={onClose}>Cancelar</Button>
           <Button
             type="submit"
             variant="primary"
             busy={busy}
-            disabled={!name.trim()}
+            disabled={!name.trim() || (visibility === "area" && !areaId.trim())}
           >
             {busy ? "Creando…" : "Crear"}
           </Button>

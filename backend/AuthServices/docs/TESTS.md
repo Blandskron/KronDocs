@@ -23,7 +23,7 @@ docker compose -f docker/docker-compose.yml exec -T auth-service python manage.p
 Get-Content -Raw scripts/database/auth/verify_roles.sql | docker compose -f docker/docker-compose.yml exec -T postgres psql -U postgres -d documents_db -v ON_ERROR_STOP=1
 ```
 
-La prueba SQL revierte la tabla de verificación del rol de migración y comprueba que el rol web carece de DDL permanente y de acceso directo a documentos. CI también ejecuta la prueba sobre una instalación nueva. La validación final de OpenAPI terminó sin errores ni avisos; `makemigrations --check --dry-run`, ejecutado como `auth_migrate`, no detectó cambios pendientes. La suite Auth actual suma 40 pruebas.
+La prueba SQL revierte la tabla de verificación del rol de migración y comprueba que el rol web carece de DDL permanente y de acceso directo a documentos. CI también ejecuta la prueba sobre una instalación nueva. La validación final de OpenAPI terminó sin errores ni avisos; `makemigrations --check --dry-run`, ejecutado como `auth_migrate`, no detectó cambios pendientes. La suite Auth (`users core`) suma 75 pruebas, incluidas las 11 de `users/test_cookie_authentication.py` para el modo cookie: `/me` y logout con cookie, CSRF ausente, incorrecto o de otro origen, cookie inválida, refresh sin CSRF y flujo Bearer sin cambios.
 
 ## Dependencias e imagen
 

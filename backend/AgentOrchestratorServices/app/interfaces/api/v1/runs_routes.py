@@ -36,6 +36,11 @@ from app.infrastructure.database.checkpointer import (
     InMemoryCheckpointer,
     PostgresAgentCheckpointer,
 )
+from app.infrastructure.database.findings_repository import (
+    FindingStateError,
+    InMemoryFindingsRepository,
+    PostgresFindingsRepository,
+)
 from app.infrastructure.database.runs_repository import (
     ApprovalConflictError,
     InMemoryRunsRepository,
@@ -66,6 +71,7 @@ _fallback_repo = InMemoryRunsRepository()
 _fallback_checkpointer = InMemoryCheckpointer()
 _fallback_quota = TenantQuotaService()
 _fallback_audit = AuditLogger()
+_fallback_findings = InMemoryFindingsRepository(audit_logger=_fallback_audit)
 _metrics_collector = AgentMetricsCollector()
 _rate_limiter = AgentRateLimiter()
 _concurrency_guard = TenantConcurrencyGuard()
@@ -87,6 +93,19 @@ class ResumeApprovalRequest(BaseModel):
     approval_id: str = Field(min_length=3, max_length=64)
     decision: str = Field(pattern="^(approve|reject)$")
     comment: str = Field(default="", max_length=500)
+
+
+class ReviewFindingRequest(BaseModel):
+    decision: str = Field(pattern="^(confirm|dismiss)$")
+
+
+def _get_findings_repository():
+    db_url = (os.environ.get("DATABASE_URL") or "").strip()
+    if db_url:
+        factory = _get_session_factory(db_url)
+        session = factory()
+        return PostgresFindingsRepository(session, audit_logger=AuditLogger(session=session))
+    return _fallback_findings
 
 
 def _require_agents_enabled() -> None:
@@ -471,12 +490,93 @@ def analyze_agent_run(
     expirations = detect_expirations(sources)
     comparison = compare_contract_clauses(sources)
     risks = assess_document_risks(comparison=comparison, expirations=expirations)
+
+    findings_repo = _get_findings_repository()
+    tenant_id = str(user["active_tenant_id"])
+    owner_user_id = str(user["user_id"])
+    persisted_findings: list[dict[str, Any]] = []
+    source_texts = {
+        str(s.get("document_id") or ""): str(s.get("excerpt") or s.get("content") or "")
+        for s in sources
+        if isinstance(s, dict)
+    }
+
+    exp_items = expirations.get("alerts") if isinstance(expirations, dict) else (expirations if isinstance(expirations, list) else [])
+    for exp in exp_items or []:
+        if not isinstance(exp, dict):
+            continue
+        doc_id = str(exp.get("document_id") or (run.get("document_ids") or ["unknown"])[0])
+        quote = str(exp.get("quote") or exp.get("evidence") or exp.get("raw_date") or exp.get("label") or "").strip()
+        if len(quote) < 3:
+            continue
+        chunk_text = source_texts.get(doc_id)
+        if chunk_text and quote.lower() not in chunk_text.lower():
+            chunk_text = None
+        urgency = str(exp.get("urgency") or "").upper()
+        sev = (
+            "critical"
+            if urgency == "EXPIRED"
+            else "high"
+            if urgency == "URGENT_30D"
+            else str(exp.get("severity") or "medium").lower()
+        )
+        if sev not in {"low", "medium", "high", "critical"}:
+            sev = "medium"
+        try:
+            persisted_findings.append(
+                findings_repo.record_finding(
+                    tenant_id=tenant_id,
+                    owner_user_id=owner_user_id,
+                    document_id=doc_id,
+                    category="expiration",
+                    severity=sev,
+                    title=str(exp.get("title") or exp.get("label") or f"Vencimiento {exp.get('date') or ''}".strip()),
+                    summary=str(exp.get("summary") or f"Fecha relevante detectada: {quote}"),
+                    provenance_quote=quote,
+                    provenance_chunk_index=int(exp.get("chunk_index") or 0),
+                    chunk_text=chunk_text,
+                    run_id=run_id,
+                    due_date=str(exp.get("due_date") or exp.get("date") or exp.get("iso_date") or "") or None,
+                )
+            )
+        except ValueError:
+            continue
+
+    risk_items = risks.get("items") if isinstance(risks, dict) else (risks if isinstance(risks, list) else [])
+    for risk in risk_items or []:
+        if not isinstance(risk, dict):
+            continue
+        doc_id = str(risk.get("document_id") or (run.get("document_ids") or ["unknown"])[0])
+        quote = str(risk.get("evidence") or risk.get("quote") or risk.get("reason") or risk.get("title") or "").strip()
+        if len(quote) < 3:
+            continue
+        sev = str(risk.get("severity") or "medium").lower()
+        if sev not in {"low", "medium", "high", "critical"}:
+            sev = "medium"
+        try:
+            persisted_findings.append(
+                findings_repo.record_finding(
+                    tenant_id=tenant_id,
+                    owner_user_id=owner_user_id,
+                    document_id=doc_id,
+                    category="risk",
+                    severity=sev,
+                    title=str(risk.get("title") or "Riesgo documental detectado"),
+                    summary=str(risk.get("summary") or risk.get("reason") or quote),
+                    provenance_quote=quote,
+                    run_id=run_id,
+                )
+            )
+        except ValueError:
+            continue
+
     return {
         "run_id": run_id,
         "facts": facts,
         "expirations": expirations,
         "comparison": comparison,
         "risks": risks,
+        "findings": persisted_findings,
     }
 
 
@@ -576,3 +676,62 @@ def retry_agent_run(
 def get_code_mode_presets(user: dict[str, Any] = Depends(require_agent_user)) -> dict[str, Any]:
     _require_agents_enabled()
     return {"tenant_id": user["active_tenant_id"], "presets": list_code_mode_presets()}
+
+
+@router.get("/findings")
+def list_findings(
+    status_filter: str | None = None,
+    user: dict[str, Any] = Depends(require_agent_user),
+) -> dict[str, Any]:
+    _require_agents_enabled()
+    repo = _get_findings_repository()
+    items = repo.list_findings(
+        tenant_id=str(user["active_tenant_id"]),
+        owner_user_id=str(user["user_id"]),
+        status=status_filter,
+    )
+    return {"items": items}
+
+
+@router.post("/findings/{finding_id}/review")
+def review_finding(
+    finding_id: str,
+    payload: ReviewFindingRequest,
+    user: dict[str, Any] = Depends(require_agent_user),
+) -> dict[str, Any]:
+    _require_agents_enabled()
+    repo = _get_findings_repository()
+    try:
+        return repo.review_finding(
+            finding_id=finding_id,
+            tenant_id=str(user["active_tenant_id"]),
+            reviewer_user_id=str(user["user_id"]),
+            owner_user_id=str(user["user_id"]),
+            decision=payload.decision,
+        )
+    except KeyError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Hallazgo no encontrado.") from exc
+    except FindingStateError as exc:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+
+
+@router.post("/findings/{finding_id}/action")
+def action_finding(
+    finding_id: str,
+    user: dict[str, Any] = Depends(require_agent_user),
+) -> dict[str, Any]:
+    _require_agents_enabled()
+    repo = _get_findings_repository()
+    try:
+        return repo.mark_actioned(
+            finding_id=finding_id,
+            tenant_id=str(user["active_tenant_id"]),
+            actor_user_id=str(user["user_id"]),
+            owner_user_id=str(user["user_id"]),
+        )
+    except KeyError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Hallazgo no encontrado.") from exc
+    except FindingStateError as exc:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc

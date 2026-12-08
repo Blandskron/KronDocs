@@ -3,6 +3,7 @@ import { requireClient } from "@/shared/api/types.ts";
 import type {
   AgentAuditEvent,
   AgentCapabilities,
+  AgentFinding,
   AgentPdfExportResult,
   AgentQuotaSnapshot,
   AgentRun,
@@ -158,4 +159,46 @@ export async function listAgentRunAudit(
     run_id: raw?.run_id ?? runId,
     events: Array.isArray(raw?.events) ? raw.events : [],
   };
+}
+
+export async function listAgentFindings(
+  agentClient: MaybeClient,
+  statusFilter?: AgentFinding["status"],
+  { signal }: { signal?: AbortSignal } = {},
+): Promise<{ items: AgentFinding[] }> {
+  const query = statusFilter
+    ? `?status_filter=${encodeURIComponent(statusFilter)}`
+    : "";
+  const raw = await requireClient(agentClient)<{ items: AgentFinding[] }>(
+    `/api/v1/agents/findings${query}`,
+    { method: "GET", ...(signal ? { signal } : {}) },
+  );
+  return {
+    items: Array.isArray(raw?.items) ? raw.items : [],
+  };
+}
+
+export function reviewAgentFinding(
+  agentClient: MaybeClient,
+  findingId: string,
+  decision: "confirm" | "dismiss",
+) {
+  return requireClient(agentClient)<AgentFinding>(
+    `/api/v1/agents/findings/${encodeURIComponent(findingId)}/review`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ decision }),
+    },
+  );
+}
+
+export function actionAgentFinding(
+  agentClient: MaybeClient,
+  findingId: string,
+) {
+  return requireClient(agentClient)<AgentFinding>(
+    `/api/v1/agents/findings/${encodeURIComponent(findingId)}/action`,
+    { method: "POST" },
+  );
 }

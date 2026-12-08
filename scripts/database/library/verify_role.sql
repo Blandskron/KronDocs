@@ -17,7 +17,7 @@ BEGIN
         FOR col IN SELECT c.oid, c.relname, a.attnum, a.attname FROM pg_class c JOIN pg_attribute a ON a.attrelid=c.oid
             WHERE c.relnamespace='public'::regnamespace AND c.relkind IN ('r','p','v','m','f') AND a.attnum>0 AND NOT a.attisdropped LOOP
             allowed := CASE WHEN role_name='document_library_reference_owner' THEN col.relname='documents' AND col.attname='document_id'
-                ELSE col.relname IN ('document_folders','document_folder_items','document_favorites')
+                ELSE col.relname IN ('document_folders','document_folder_items','document_favorites','document_versions','tags','document_tags')
                   OR (col.relname='documents' AND col.attname IN ('document_id','tenant_id','owner_user_id','owner_area_id','created_by_user_id',
                       'filename','mime_type','status','metadata','created_at','updated_at'))
                   OR (col.relname='document_assignments' AND col.attname IN ('document_id','assigned_to_user_id','assigned_by_user_id','status'))
@@ -25,19 +25,20 @@ BEGIN
             IF has_column_privilege(role_id,col.oid,col.attnum,'SELECT') IS DISTINCT FROM allowed THEN
                 RAISE EXCEPTION 'Library role exceeds allowed read columns';
             END IF;
-            allowed := role_name='document_library_runtime' AND col.relname IN ('document_folders','document_folder_items','document_favorites');
+            allowed := role_name='document_library_runtime' AND col.relname IN ('document_folders','document_folder_items','document_favorites','document_versions','tags','document_tags');
             IF has_column_privilege(role_id,col.oid,col.attnum,'INSERT') IS DISTINCT FROM allowed THEN
                 RAISE EXCEPTION 'Library role exceeds allowed insert columns';
             END IF;
             allowed := CASE WHEN role_name='document_library_reference_owner' THEN col.relname='documents' AND col.attname='document_id'
-                ELSE col.relname='document_folders' AND col.attname IN ('name','metadata','updated_at') END;
+                ELSE (col.relname='document_folders' AND col.attname IN ('name','metadata','visibility','area_id','updated_at'))
+                  OR (col.relname='tags' AND col.attname IN ('name','color')) END;
             IF has_column_privilege(role_id,col.oid,col.attnum,'UPDATE') IS DISTINCT FROM allowed THEN
                 RAISE EXCEPTION 'Library role exceeds allowed update columns';
             END IF;
             IF has_column_privilege(role_id,col.oid,col.attnum,'REFERENCES')
                OR has_table_privilege(role_id,col.oid,'TRUNCATE,TRIGGER')
                OR (has_table_privilege(role_id,col.oid,'DELETE') AND NOT (
-                   role_name='document_library_runtime' AND col.relname IN ('document_folders','document_folder_items','document_favorites'))) THEN
+                   role_name='document_library_runtime' AND col.relname IN ('document_folders','document_folder_items','document_favorites','document_versions','tags','document_tags'))) THEN
                 RAISE EXCEPTION 'Library role exceeds allowed table operations';
             END IF;
         END LOOP;

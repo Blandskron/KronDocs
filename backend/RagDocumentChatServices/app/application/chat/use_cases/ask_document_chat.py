@@ -7,6 +7,11 @@ from app.application.chat.ports.chat_history_repository import ChatHistoryReposi
 from app.application.chat.ports.llm_provider import LLMProvider
 from app.application.embeddings.use_cases.search_similar_chunks import SearchSimilarChunks
 from app.domain.chat import AnswerSource, ChatAnswer
+from app.infrastructure.ai.optional_reranker import (
+    OptionalCrossEncoderReranker,
+    is_query_rewrite_enabled,
+    rewrite_multiturn_query,
+)
 from app.shared.constants import MAX_CONTEXT_CHUNKS, MAX_CONTEXT_CHUNK_LENGTH, MAX_HISTORY_MESSAGES
 from app.shared.errors import ExternalServiceError
 
@@ -43,10 +48,16 @@ class AskDocumentChat:
         search_similar_chunks: SearchSimilarChunks,
         llm_provider: LLMProvider,
         chat_history_repository: ChatHistoryRepository | None = None,
+        reranker: OptionalCrossEncoderReranker | None = None,
+        query_rewrite_enabled: bool | None = None,
     ) -> None:
         self._search_similar_chunks = search_similar_chunks
         self._llm_provider = llm_provider
         self._chat_history_repository = chat_history_repository
+        self._reranker = reranker
+        self._query_rewrite_enabled = (
+            is_query_rewrite_enabled() if query_rewrite_enabled is None else query_rewrite_enabled
+        )
 
     @staticmethod
     def _extract_source(result) -> AnswerSource:
@@ -91,7 +102,14 @@ class AskDocumentChat:
 
         try:
             mode = "summary" if self._is_summary_request(question) and document_ids else "qa"
-            results = self._get_context(question, document_ids=document_ids, mode=mode)
+            retrieval_query = (
+                rewrite_multiturn_query(question, history)
+                if mode == "qa" and self._query_rewrite_enabled and history
+                else question
+            )
+            results = self._get_context(retrieval_query, document_ids=document_ids, mode=mode)
+            if mode == "qa" and self._reranker is not None and results:
+                results = self._reranker.rerank(retrieval_query, results, top_k=MAX_CONTEXT_CHUNKS)
             results = [
                 replace(result, content=result.content[:MAX_CONTEXT_CHUNK_LENGTH])
                 for result in results[:MAX_CONTEXT_CHUNKS]
@@ -135,7 +153,14 @@ class AskDocumentChat:
 
         try:
             mode = "summary" if self._is_summary_request(question) and document_ids else "qa"
-            results = self._get_context(question, document_ids=document_ids, mode=mode)
+            retrieval_query = (
+                rewrite_multiturn_query(question, history)
+                if mode == "qa" and self._query_rewrite_enabled and history
+                else question
+            )
+            results = self._get_context(retrieval_query, document_ids=document_ids, mode=mode)
+            if mode == "qa" and self._reranker is not None and results:
+                results = self._reranker.rerank(retrieval_query, results, top_k=MAX_CONTEXT_CHUNKS)
             results = [
                 replace(result, content=result.content[:MAX_CONTEXT_CHUNK_LENGTH])
                 for result in results[:MAX_CONTEXT_CHUNKS]

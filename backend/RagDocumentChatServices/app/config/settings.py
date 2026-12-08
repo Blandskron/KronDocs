@@ -36,6 +36,13 @@ class Settings(BaseSettings):
     vector_search_limit: int = Field(default=5, ge=1, le=MAX_CONTEXT_CHUNKS)
     min_similarity_score: float = 0.0
 
+    reranker_enabled: bool = False
+    reranker_onnx_model_path: str = ""
+    query_rewrite_enabled: bool = False
+    shared_embedding_service_url: str = ""
+    shared_embedding_internal_token: str = ""
+    shared_embedding_timeout_seconds: float = 10.0
+
     db_pool_min_size: int = 1
     db_pool_max_size: int = 10
     db_timeout_seconds: int = 30

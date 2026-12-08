@@ -80,18 +80,25 @@ class FolderCreateRequest(FolderInput):
     name: FolderName
     parent_folder_id: Identifier | None = None
     metadata: dict[str, Any] = Field(default_factory=dict)
+    visibility: str = "private"
+    area_id: Identifier | None = None
 
 
 class FolderUpdateRequest(FolderInput):
     name: FolderName | None = None
     metadata: dict[str, Any] | None = None
+    visibility: str | None = None
+    area_id: Identifier | None = None
 
     @model_validator(mode="after")
     def validate_changes(self):
         if not self.model_fields_set:
             raise ValueError("At least one change is required.")
-        if any(getattr(self, field) is None for field in self.model_fields_set):
-            raise ValueError("Changes must not be null.")
+        for field in self.model_fields_set:
+            if field == "area_id":
+                continue
+            if getattr(self, field) is None:
+                raise ValueError("Changes must not be null.")
         return self
 
 
@@ -100,6 +107,8 @@ class FolderResponse(BaseModel):
     name: str
     parent_folder_id: str | None
     owner_user_id: str
+    visibility: str = "private"
+    area_id: str | None = None
     metadata: dict[str, Any]
     document_count: int = 0
     created_at: datetime | None
@@ -131,3 +140,61 @@ class CountResponse(BaseModel):
 
 class ActionResponse(BaseModel):
     success: bool
+
+
+class DocumentVersionCreateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    storage_path: Annotated[str, StringConstraints(strict=True, min_length=1, max_length=1024), AfterValidator(valid_text)]
+    content_sha256: Annotated[str, StringConstraints(strict=True, min_length=8, max_length=128), AfterValidator(valid_text)] | None = None
+    size_bytes: int = Field(default=0, ge=0)
+    change_summary: str = Field(default="", max_length=500)
+
+
+class DocumentVersionResponse(BaseModel):
+    version_id: str
+    document_id: str
+    version_number: int
+    storage_path: str
+    content_sha256: str | None
+    size_bytes: int
+    change_summary: str
+    created_by_user_id: str
+    created_at: datetime | None
+
+
+class DocumentVersionCompareRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    from_version: int = Field(ge=1)
+    to_version: int = Field(ge=1)
+    from_text: str | None = Field(default=None, max_length=200_000)
+    to_text: str | None = Field(default=None, max_length=200_000)
+
+
+class DocumentVersionDiffResponse(BaseModel):
+    document_id: str
+    from_version: int
+    to_version: int
+    added_lines: int
+    removed_lines: int
+    unified_diff: str
+    identical: bool
+
+
+class TagCreateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    name: Annotated[str, StringConstraints(strict=True, min_length=1, max_length=64), AfterValidator(valid_text)]
+    color: str = "slate"
+
+
+class TagResponse(BaseModel):
+    tag_id: str
+    tenant_id: str
+    name: str
+    color: str
+    created_by_user_id: str
+    created_at: datetime | None
+
+
+class DocumentTagAttachRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    tag_id: Identifier

@@ -5,6 +5,9 @@ import type {
   TokenPayload,
 } from "@/entities/auth/model/types.ts";
 import { httpRequest } from "@/shared/api/httpClient.ts";
+import { readCsrfToken } from "@/shared/lib/csrf.ts";
+
+export { readCsrfToken };
 
 export function loginRequest(credentials: Credentials) {
   return httpRequest<TokenPayload>(env.authBaseUrl, "/api/users/login/", {
@@ -26,11 +29,24 @@ export function refreshTokenRequest(refresh: string) {
   );
 }
 
-export function meRequest(accessToken: string) {
-  return httpRequest<AuthUserPayload>(env.authBaseUrl, "/api/users/me/", {
-    method: "GET",
-    headers: { Authorization: `Bearer ${accessToken}` },
-  });
+export interface CookieSessionPayload {
+  authenticated: boolean;
+  csrf_token?: string;
+  user?: AuthUserPayload;
+}
+
+// Sin token, la petición va con la cookie HttpOnly de la sesión (modo cookie).
+export function meRequest(accessToken?: string | null) {
+  return httpRequest<AuthUserPayload>(
+    env.authBaseUrl,
+    "/api/users/me/",
+    accessToken
+      ? {
+          method: "GET",
+          headers: { Authorization: `Bearer ${accessToken}` },
+        }
+      : { method: "GET", credentials: "include" },
+  );
 }
 
 export function logoutRequest(access: string, refresh: string) {
@@ -45,16 +61,6 @@ export function logoutRequest(access: string, refresh: string) {
   });
 }
 
-export function readCsrfToken(
-  cookieSource: string = typeof document !== "undefined" ? document.cookie : "",
-): string | null {
-  const match = cookieSource
-    .split(";")
-    .map((part) => part.trim())
-    .find((part) => part.startsWith("csrftoken="));
-  return match ? decodeURIComponent(match.slice("csrftoken=".length)) : null;
-}
-
 export function cookieLoginRequest(
   credentials: Credentials,
   csrfToken: string | null = readCsrfToken(),
@@ -63,7 +69,7 @@ export function cookieLoginRequest(
     "Content-Type": "application/json",
   };
   if (csrfToken) headers["X-CSRFToken"] = csrfToken;
-  return httpRequest<{ status: string }>(
+  return httpRequest<CookieSessionPayload>(
     env.authBaseUrl,
     "/api/users/session/login/",
     {
@@ -80,7 +86,7 @@ export function cookieRefreshRequest(
 ) {
   const headers: Record<string, string> = {};
   if (csrfToken) headers["X-CSRFToken"] = csrfToken;
-  return httpRequest<{ status: string }>(
+  return httpRequest<CookieSessionPayload>(
     env.authBaseUrl,
     "/api/users/session/refresh/",
     {
@@ -96,7 +102,7 @@ export function cookieLogoutRequest(
 ) {
   const headers: Record<string, string> = {};
   if (csrfToken) headers["X-CSRFToken"] = csrfToken;
-  return httpRequest<{ status: string }>(
+  return httpRequest<CookieSessionPayload>(
     env.authBaseUrl,
     "/api/users/session/logout/",
     {

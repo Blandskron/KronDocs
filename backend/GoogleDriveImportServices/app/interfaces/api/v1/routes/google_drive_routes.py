@@ -101,6 +101,20 @@ def list_import_files(
     return {"items": [_file_response(file) for file in rows], "next_cursor": cursor}
 
 
+@router.post("/google-drive/sync-delta", dependencies=[Depends(require_enabled)])
+def sync_drive_delta(
+    payload: dict,
+    current_user: DriveUser = Depends(require_authenticated_user),
+    access_token: str = Depends(bearer_token),
+    use_case: ManageGoogleDriveImports = Depends(get_google_drive_use_case),
+):
+    remote_files = payload.get("remote_files") if isinstance(payload, dict) else []
+    existing = payload.get("existing_by_file_id") if isinstance(payload, dict) else {}
+    if not isinstance(remote_files, list) or not isinstance(existing, dict):
+        raise HTTPException(status_code=422, detail="remote_files (list) and existing_by_file_id (dict) are required.")
+    return use_case.sync_delta(owner_user_id(current_user), access_token, remote_files, existing)
+
+
 def _import_payload(record) -> dict:
     return {
         "import_id": str(record.import_id),

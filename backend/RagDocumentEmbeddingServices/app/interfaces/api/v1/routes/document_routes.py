@@ -1,10 +1,14 @@
+import mimetypes
 import os
+from pathlib import Path
 
-from fastapi import APIRouter, Depends, File, Form, Header, Response, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, Response, UploadFile, status
+from pydantic import BaseModel, Field
 
 from app.application.documents.ports.document_reader import DocumentReader
 from app.application.documents.use_cases.import_markdown_batch import ImportMarkdownBatch
 from app.application.documents.use_cases.ingest_existing_document import IngestExistingDocument
+from app.application.documents.use_cases.sync_local_folder import LocalFolderSyncOrchestrator, LocalSyncIndexStore
 from app.application.documents.use_cases.upload_document import UploadDocument
 from app.config.security import (
     build_document_access_metadata,
@@ -83,6 +87,92 @@ def import_markdown_batch(
         return batch_use_case.execute_zip(raw, base_metadata=base_metadata, process=process).to_dict()
     entries = [(item.filename or "note.md", item.file.read(5 * 1024 * 1024)) for item in files]
     return batch_use_case.execute_files(entries, base_metadata=base_metadata, process=process).to_dict()
+
+
+class LocalSyncRequest(BaseModel):
+    root_dir: str = Field(..., min_length=1, max_length=1024)
+    confirm_deletes: bool = False
+    process: bool = True
+
+
+def _resolve_sync_root_and_store(root_dir: str, current_user: dict) -> tuple[Path, LocalSyncIndexStore]:
+    candidate = Path(root_dir).resolve()
+    allowed_base = os.environ.get("LOCAL_SYNC_BASE_PATH", "").strip()
+    if allowed_base:
+        base_path = Path(allowed_base).resolve()
+        try:
+            candidate.relative_to(base_path)
+        except ValueError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="La carpeta solicitada está fuera de LOCAL_SYNC_BASE_PATH.",
+            ) from exc
+    if not candidate.is_dir():
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="La ruta local indicada no es un directorio válido.",
+        )
+    owner = str(current_user.get("id") or current_user.get("user_id") or "default")
+    tenant = str(current_user.get("active_tenant_id") or "default")
+    state_dir = Path(os.environ.get("LOCAL_SYNC_STATE_DIR", "./documents/.sync_state")).resolve()
+    store = LocalSyncIndexStore(state_dir / f"{tenant}_{owner}.json")
+    return candidate, store
+
+
+@router.post("/sync-local/preview")
+def preview_local_folder_sync(
+    payload: LocalSyncRequest,
+    current_user: dict = Depends(require_upload_user),
+) -> dict:
+    candidate, store = _resolve_sync_root_and_store(payload.root_dir, current_user)
+    return LocalFolderSyncOrchestrator(store).preview(candidate, confirm_deletes=payload.confirm_deletes)
+
+
+@router.post("/sync-local/apply")
+def apply_local_folder_sync(
+    payload: LocalSyncRequest,
+    current_user: dict = Depends(require_upload_user),
+    use_case: UploadDocument = Depends(get_upload_document),
+) -> dict:
+    candidate, store = _resolve_sync_root_and_store(payload.root_dir, current_user)
+    base_metadata = build_document_access_metadata(current_user)
+
+    def _upload(file_path: Path, entry, prev: dict | None = None) -> dict:
+        mime, _ = mimetypes.guess_type(str(file_path))
+        next_ver = int(prev.get("version_number", 1)) + 1 if prev else 1
+        meta = {
+            **base_metadata,
+            "source": "local_sync",
+            "sync_rel_path": entry.rel_path,
+            "content_sha256": entry.sha256,
+            "version_number": next_ver,
+        }
+        with file_path.open("rb") as handle:
+            doc = use_case.execute(
+                filename=file_path.name,
+                mime_type=mime or "application/octet-stream",
+                file=handle,
+                metadata=meta,
+                process=payload.process,
+                idempotency_key=f"local-sync:{entry.rel_path}:{entry.sha256}",
+            )
+        return {"document_id": doc.document_id, "version_number": next_ver}
+
+    result = LocalFolderSyncOrchestrator(store).apply(
+        candidate,
+        on_added=lambda p, e: _upload(p, e, None),
+        on_modified=lambda p, e, prev: _upload(p, e, prev),
+        confirm_deletes=payload.confirm_deletes,
+    )
+    return {
+        "added_count": result.added_count,
+        "modified_count": result.modified_count,
+        "unchanged_count": result.unchanged_count,
+        "removed_count": result.removed_count,
+        "skipped_unsafe": result.skipped_unsafe,
+        "versions_created": result.versions_created,
+        "pending_deletes": result.pending_deletes,
+    }
 
 
 @router.post(
