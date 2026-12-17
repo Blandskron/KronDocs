@@ -51,34 +51,21 @@ test("restoreAuthSession keeps Bearer sessions and drops cookie ones outside coo
   // Una sesión Bearer existente sigue viva cuando la web pasa a modo cookie.
   assert.equal(restoreAuthSession(bearer, "cookie").access, "a.b.c");
 
-  const cookie = {
-    mode: "cookie",
-    sessionId: SESSION_ID,
-    username: "demo",
-    user,
-  };
+  const cookie = { mode: "cookie", sessionId: SESSION_ID, username: "demo", user };
   const restored = restoreAuthSession(cookie, "cookie");
   assert.equal(restored.mode, "cookie");
   assert.equal(restored.sessionId, SESSION_ID);
   assert.equal("access" in restored, false);
   assert.equal("refresh" in restored, false);
   assert.equal(restoreAuthSession(cookie, "bearer"), null);
-  assert.equal(
-    restoreAuthSession({ mode: "cookie", sessionId: SESSION_ID }, "cookie"),
-    null,
-  );
+  assert.equal(restoreAuthSession({ mode: "cookie", sessionId: SESSION_ID }, "cookie"), null);
   assert.equal(restoreAuthSession(null, "cookie"), null);
 });
 
 test("cookie client sends no Authorization, uses credentials and X-CSRFToken only on writes", async () => {
   const { calls, fetch } = recordingFetch([]);
   await withGlobals(
-    {
-      fetch,
-      document: {
-        cookie: "theme=dark; csrftoken=Abc123Abc123Abc123Abc123Abc12345",
-      },
-    },
+    { fetch, document: { cookie: "theme=dark; csrftoken=Abc123Abc123Abc123Abc123Abc12345" } },
     async () => {
       const client = createAuthorizedClient({
         baseUrl: "/gateway/library",
@@ -97,24 +84,15 @@ test("cookie client sends no Authorization, uses credentials and X-CSRFToken onl
     assert.equal(call.init.credentials, "same-origin");
   }
   assert.equal(calls[0].headers.has("X-CSRFToken"), false);
-  assert.equal(
-    calls[1].headers.get("X-CSRFToken"),
-    "Abc123Abc123Abc123Abc123Abc12345",
-  );
-  assert.equal(
-    calls[2].headers.get("X-CSRFToken"),
-    "Abc123Abc123Abc123Abc123Abc12345",
-  );
+  assert.equal(calls[1].headers.get("X-CSRFToken"), "Abc123Abc123Abc123Abc123Abc12345");
+  assert.equal(calls[2].headers.get("X-CSRFToken"), "Abc123Abc123Abc123Abc123Abc12345");
 });
 
 test("cookie client renews once on 401 and retries without a Bearer header", async () => {
   const { calls, fetch } = recordingFetch([json(401), json(200, { id: 1 })]);
   let refreshes = 0;
   const result = await withGlobals(
-    {
-      fetch,
-      document: { cookie: "csrftoken=Zz9Zz9Zz9Zz9Zz9Zz9Zz9Zz9Zz9Zz9Zz" },
-    },
+    { fetch, document: { cookie: "csrftoken=Zz9Zz9Zz9Zz9Zz9Zz9Zz9Zz9Zz9Zz9Zz" } },
     () =>
       createAuthorizedClient({
         baseUrl: "/gateway/conversation",
@@ -130,26 +108,18 @@ test("cookie client renews once on 401 and retries without a Bearer header", asy
   assert.equal(refreshes, 1);
   assert.equal(calls.length, 2);
   assert.equal(calls[1].headers.has("Authorization"), false);
-  assert.equal(
-    calls[1].headers.get("X-CSRFToken"),
-    "Zz9Zz9Zz9Zz9Zz9Zz9Zz9Zz9Zz9Zz9Zz",
-  );
+  assert.equal(calls[1].headers.get("X-CSRFToken"), "Zz9Zz9Zz9Zz9Zz9Zz9Zz9Zz9Zz9Zz9Zz");
   assert.equal(calls[1].init.credentials, "same-origin");
 });
 
 test("Bearer client behaviour does not change", async () => {
   const { calls, fetch } = recordingFetch([json(401), json(200)]);
-  await withGlobals(
-    {
-      fetch,
-      document: { cookie: "csrftoken=Abc123Abc123Abc123Abc123Abc12345" },
-    },
-    () =>
-      createAuthorizedClient({
-        baseUrl: "http://localhost:8006",
-        getAccessToken: () => "old-access",
-        refreshAccessToken: async () => "new-access",
-      })("/api/v1/documents/", { method: "POST", body: "{}" }),
+  await withGlobals({ fetch, document: { cookie: "csrftoken=Abc123Abc123Abc123Abc123Abc12345" } }, () =>
+    createAuthorizedClient({
+      baseUrl: "http://localhost:8006",
+      getAccessToken: () => "old-access",
+      refreshAccessToken: async () => "new-access",
+    })("/api/v1/documents/", { method: "POST", body: "{}" }),
   );
   assert.equal(calls[0].headers.get("Authorization"), "Bearer old-access");
   assert.equal(calls[1].headers.get("Authorization"), "Bearer new-access");
@@ -166,11 +136,7 @@ test("session client picks cookie mode from the session snapshot", async () => {
     logout: () => {},
   };
   await withGlobals({ fetch, document: { cookie: "" } }, () =>
-    createSessionClient(
-      "/gateway/profile",
-      "k1",
-      () => session,
-    )("/api/v1/profile/me/"),
+    createSessionClient("/gateway/profile", "k1", () => session)("/api/v1/profile/me/"),
   );
   assert.equal(calls[0].headers.has("Authorization"), false);
   assert.equal(calls[0].init.credentials, "same-origin");
@@ -212,10 +178,7 @@ test("cookie mode routes every service through the same-origin gateway", async (
     VITE_AUTH_BASE_URL: "http://localhost:8001",
     VITE_DOCUMENT_LIBRARY_BASE_URL: "http://localhost:8006",
   };
-  const cookieEnv = await loadEnv({
-    ...direct,
-    VITE_AUTH_SESSION_MODE: "Cookie",
-  });
+  const cookieEnv = await loadEnv({ ...direct, VITE_AUTH_SESSION_MODE: "Cookie" });
   assert.equal(cookieEnv.authSessionMode, "cookie");
   assert.equal(cookieEnv.authBaseUrl, "/gateway/auth");
   assert.equal(cookieEnv.ragChatBaseUrl, "/gateway/rag-chat");

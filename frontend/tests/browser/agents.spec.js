@@ -67,8 +67,7 @@ async function prepareAgentPage(
     const path = url.pathname;
     const method = route.request().method();
 
-    if (path.endsWith("/api/users/me/"))
-      return route.fulfill({ json: identity });
+    if (path.endsWith("/api/users/me/")) return route.fulfill({ json: identity });
     if (path.endsWith("/api/users/setup-status/"))
       return route.fulfill({ json: { needs_setup: false } });
     if (path.endsWith("/api/v1/health")) {
@@ -121,12 +120,7 @@ async function prepareAgentPage(
           status: "WAITING_APPROVAL",
           current_step: "human_approval",
           steps: [
-            {
-              index: 1,
-              tool: "search_documents",
-              status: "ok",
-              duration_ms: 45,
-            },
+            { index: 1, tool: "search_documents", status: "ok", duration_ms: 45 },
           ],
           pending_approval: {
             approval_id: "apr_e2e_1",
@@ -219,10 +213,7 @@ async function prepareAgentPage(
 test("Mode 1 Chat remains clean with zero Agent UI when AGENTS_ENABLED=false", async ({
   page,
 }) => {
-  await prepareAgentPage(page, {
-    agentsEnabled: false,
-    codeModeEnabled: false,
-  });
+  await prepareAgentPage(page, { agentsEnabled: false, codeModeEnabled: false });
   await page.goto("/");
   await expect(
     page.getByRole("group", { name: "Modo de ejecución" }),
@@ -240,52 +231,27 @@ test("Unified Chat/Agent/Code Mode renders selector when AGENTS_ENABLED=true", a
   await expect(page.getByRole("button", { name: "Code Mode" })).toBeVisible();
 });
 
-test("Ollama actualiza el catálogo al completar una descarga sin perder el formulario", async ({
-  page,
-}) => {
+test("Ollama actualiza el catálogo al completar una descarga sin perder el formulario", async ({ page }) => {
   await prepareAgentPage(page);
   const model = "qwen2.5:3b";
   let completed = false;
   let started = false;
-  await page.route("**/api/integrations/ai/provider/", (route) =>
-    route.fulfill({
-      json: {
-        active_provider: "ollama",
-        available_providers: ["ollama", "groq"],
-      },
-    }),
-  );
-  await page.route("**/api/integrations/ollama/**", (route) => {
+  await page.route("**/api/integrations/ai/provider/", route =>
+    route.fulfill({ json: { active_provider: "ollama", available_providers: ["ollama", "groq"] } }));
+  await page.route("**/api/integrations/ollama/**", route => {
     const path = new URL(route.request().url()).pathname;
-    const json = (body) => route.fulfill({ json: body });
-    if (path.endsWith("/models/"))
-      return json({
-        reachable: true,
-        installed: completed ? [{ name: model }] : [],
-        catalog: [
-          {
-            id: model,
-            label: "Demo",
-            size_gb: 2,
-            min_ram_gb: 4,
-            description: "Demo local",
-          },
-        ],
-      });
+    const json = body => route.fulfill({ json: body });
+    if (path.endsWith("/models/")) return json({
+      reachable: true, installed: completed ? [{ name: model }] : [],
+      catalog: [{ id: model, label: "Demo", size_gb: 2, min_ram_gb: 4, description: "Demo local" }],
+    });
     if (path.endsWith("/pull/")) {
       started = true;
-      return route.fulfill({
-        status: 202,
-        json: { model, status: "downloading", percent: 0 },
-      });
+      return route.fulfill({ status: 202, json: { model, status: "downloading", percent: 0 } });
     }
     if (path.endsWith("/pull/status/")) {
       completed = started;
-      return json({
-        downloads: completed
-          ? [{ model, status: "completed", percent: 100 }]
-          : [],
-      });
+      return json({ downloads: completed ? [{ model, status: "completed", percent: 100 }] : [] });
     }
     return json({ model, base_url: "http://ollama:11434", params: {} });
   });
@@ -295,9 +261,7 @@ test("Ollama actualiza el catálogo al completar una descarga sin perder el form
   await input.fill("draft-model");
   await page.getByRole("button", { name: "Descargar", exact: true }).click();
   await expect(page.getByText("Descargando", { exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Usar modelo" })).toBeVisible({
-    timeout: 10000,
-  });
+  await expect(page.getByRole("button", { name: "Usar modelo" })).toBeVisible({ timeout: 10000 });
   await expect(input).toHaveValue("draft-model");
 });
 
@@ -327,10 +291,7 @@ for (const theme of ["light", "dark"]) {
 
     await page.goto("/admin/audit");
     await expect(
-      page.getByRole("heading", {
-        name: "Auditoría de seguridad",
-        exact: true,
-      }),
+      page.getByRole("heading", { name: "Auditoría de seguridad", exact: true }),
     ).toBeVisible();
     await expect(page.getByText("ai_settings_write")).toBeVisible();
     const auditScan = await new AxeBuilder({ page }).analyze();

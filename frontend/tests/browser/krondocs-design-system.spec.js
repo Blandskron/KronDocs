@@ -193,13 +193,9 @@ test("KronDocs follows a dark system by default, loads SVG brand isotipo, switch
     "system",
   );
   // The group background changes immediately, so its controls must not fade across palettes.
-  const transitions = await page
-    .locator(".theme-switcher-btn")
-    .evaluateAll((buttons) =>
-      buttons.map((button) =>
-        getComputedStyle(button).transitionProperty.split(/,\s*/),
-      ),
-    );
+  const transitions = await page.locator(".theme-switcher-btn").evaluateAll(
+    (buttons) => buttons.map((button) => getComputedStyle(button).transitionProperty.split(/,\s*/)),
+  );
   expect(transitions.length).toBeGreaterThanOrEqual(3);
   for (const properties of transitions) {
     for (const property of ["all", "color", "background", "background-color"]) {
@@ -229,39 +225,23 @@ test("Document assignments view passes WCAG 2.2 AA in dark mode", async ({
   expect(errors).toEqual([]);
 });
 
-test("received assignments retry the failed page without reporting a false empty state", async ({
-  page,
-}) => {
+test("received assignments retry the failed page without reporting a false empty state", async ({ page }) => {
   const errors = await setupKronDocsMocks(page, { theme: "light" });
   const offsets = [];
-  await page.route("**/documents/assigned-to-me?*", async (route) => {
-    const offset = Number(
-      new URL(route.request().url()).searchParams.get("offset"),
-    );
+  await page.route("**/documents/assigned-to-me?*", async route => {
+    const offset = Number(new URL(route.request().url()).searchParams.get("offset"));
     offsets.push(offset);
     if (offsets.length === 1 || offsets.length === 3)
       return route.fulfill({ status: 503, json: { detail: "Unavailable" } });
-    return route.fulfill({
-      json: {
-        items: [
-          {
-            assignment_id: "test-" + offset,
-            document_id: "sample-" + offset,
-            status: "PENDING",
-          },
-        ],
-        limit: 50,
-        offset,
-        has_more: offset === 0,
-      },
-    });
+    return route.fulfill({ json: {
+      items: [{ assignment_id: "test-" + offset, document_id: "sample-" + offset, status: "PENDING" }],
+      limit: 50, offset, has_more: offset === 0,
+    } });
   });
   await page.goto("/documents/assignments");
   const retry = page.getByRole("button", { name: "Reintentar", exact: true });
   await expect(retry).toBeVisible();
-  await expect(page.getByText("No tienes documentos asignados.")).toHaveCount(
-    0,
-  );
+  await expect(page.getByText("No tienes documentos asignados.")).toHaveCount(0);
   await retry.press("Enter");
   await page.getByRole("button", { name: "Cargar más", exact: true }).click();
   await expect(retry).toBeVisible();
@@ -275,11 +255,8 @@ test("received assignments retry the failed page without reporting a false empty
 test("managed assignments retry an unavailable inbox", async ({ page }) => {
   const errors = await setupKronDocsMocks(page, { theme: "light" });
   let failed = true;
-  await page.route("**/documents/managed-by-me?*", (route) =>
-    failed
-      ? route.fulfill({ status: 503, json: { detail: "Unavailable" } })
-      : route.fallback(),
-  );
+  await page.route("**/documents/managed-by-me?*", route =>
+    failed ? route.fulfill({ status: 503, json: { detail: "Unavailable" } }) : route.fallback());
   await page.goto("/documents/managed");
   const retry = page.getByRole("button", { name: "Reintentar", exact: true });
   await expect(retry).toBeVisible();
@@ -291,16 +268,11 @@ test("managed assignments retry an unavailable inbox", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test("notification inbox distinguishes failure from no results", async ({
-  page,
-}) => {
+test("notification inbox distinguishes failure from no results", async ({ page }) => {
   const errors = await setupKronDocsMocks(page, { theme: "dark" });
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.route(
-    "**/documents/notifications?*",
-    (route) => route.fulfill({ status: 503, json: { detail: "Unavailable" } }),
-    { times: 1 },
-  );
+  await page.route("**/documents/notifications?*", route =>
+    route.fulfill({ status: 503, json: { detail: "Unavailable" } }), { times: 1 });
   await page.goto("/documents/notifications");
   const retry = page.getByRole("button", { name: "Reintentar", exact: true });
   await expect(retry).toBeVisible();
@@ -315,23 +287,19 @@ test("workflow reason requires explicit input", async ({ page }) => {
   const errors = await setupKronDocsMocks(page, { theme: "light" });
   let sent = null;
   const row = { assignment_id: "task", document_id: "demo", status: "VIEWED" };
-  await page.route("**/documents/assigned-to-me?*", (route) =>
-    route.fulfill({
-      json: { items: [row], offset: 0, limit: 50, has_more: false },
-    }),
-  );
+  await page.route("**/documents/assigned-to-me?*", route =>
+    route.fulfill({ json: { items: [row], offset: 0, limit: 50, has_more: false } }));
   let attempts = 0;
-  await page.route("**/documents/assignments/task/reject", (route) => {
-    if (++attempts === 1)
-      return route.fulfill({ status: 503, json: { detail: "Unavailable" } });
+  await page.route("**/documents/assignments/task/reject", route => {
+    if (++attempts === 1) return route.fulfill({ status: 503, json: {detail:"Unavailable"} });
     sent = route.request().postDataJSON();
     row.status = "REJECTED";
-    return route.fulfill({ json: row });
+    return route.fulfill({json: row});
   });
   await page.goto("/documents/assignments");
   await page.getByRole("button", { name: "Rechazar", exact: true }).click();
   const dialog = page.getByRole("dialog");
-  const confirm = dialog.getByRole("button", { name: "Confirmar" });
+  const confirm = dialog.getByRole("button", {name: "Confirmar"});
   await expect(confirm).toBeDisabled();
   await dialog.getByRole("textbox").fill("  Prueba local  ");
   await confirm.click();
@@ -346,25 +314,18 @@ test("workflow reason requires explicit input", async ({ page }) => {
 test("workflow signature_value requires explicit input", async ({ page }) => {
   const errors = await setupKronDocsMocks(page, { theme: "light" });
   let sent = null;
-  const row = {
-    assignment_id: "task",
-    document_id: "demo",
-    status: "ACCEPTED",
-  };
-  await page.route("**/documents/assigned-to-me?*", (route) =>
-    route.fulfill({
-      json: { items: [row], offset: 0, limit: 50, has_more: false },
-    }),
-  );
-  await page.route("**/documents/assignments/task/sign", (route) => {
+  const row = { assignment_id: "task", document_id: "demo", status: "ACCEPTED" };
+  await page.route("**/documents/assigned-to-me?*", route =>
+    route.fulfill({ json: { items: [row], offset: 0, limit: 50, has_more: false } }));
+  await page.route("**/documents/assignments/task/sign", route => {
     sent = route.request().postDataJSON();
     row.status = "SIGNED";
-    return route.fulfill({ json: row });
+    return route.fulfill({json: row});
   });
   await page.goto("/documents/assignments");
   await page.getByRole("button", { name: "Firmar", exact: true }).click();
   const dialog = page.getByRole("dialog");
-  const confirm = dialog.getByRole("button", { name: "Confirmar" });
+  const confirm = dialog.getByRole("button", {name: "Confirmar"});
   await expect(confirm).toBeDisabled();
   await dialog.getByRole("textbox").fill("  Prueba local  ");
   await confirm.click();
@@ -373,19 +334,14 @@ test("workflow signature_value requires explicit input", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test("library folders retry without an incorrect empty message", async ({
-  page,
-}) => {
+test("library folders retry without an incorrect empty message", async ({ page }) => {
   const errors = await setupKronDocsMocks(page, { theme: "dark" });
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({width:390, height:844});
   let available = false;
-  await page.route("**/api/v1/folders?*", (route) =>
-    available
-      ? route.fallback()
-      : route.fulfill({ status: 503, json: { detail: "Unavailable" } }),
-  );
+  await page.route("**/api/v1/folders?*", route => available
+    ? route.fallback() : route.fulfill({ status:503, json:{detail:"Unavailable"} }));
   await page.goto("/documents/folders");
-  const retry = page.getByRole("button", { name: "Reintentar", exact: true });
+  const retry = page.getByRole("button", {name:"Reintentar", exact:true});
   await expect(retry).toBeVisible();
   const empty = page.getByText("Aún no tienes carpetas creadas.");
   await expect(empty).toHaveCount(0);
@@ -529,9 +485,7 @@ test("KDS preserves spacing and respects reduced motion", async ({ page }) => {
   await expect.poll(durations).toEqual([0, 0, 0]);
 });
 
-test("saved dark palette is present before React loads on reload", async ({
-  page,
-}) => {
+test("saved dark palette is present before React loads on reload", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "light" });
   await setupKronDocsMocks(page, { theme: "dark" });
   await page.goto("/");
@@ -558,42 +512,26 @@ test("system preference follows live palette changes", async ({ page }) => {
 });
 
 for (const theme of ["light", "dark"]) {
-  test(
-    "KDS uses neutral surfaces and primary actions in " + theme,
-    async ({ page }) => {
-      await setupKronDocsMocks(page, { theme });
-      await page.goto("/");
-      const white = "rgb(255, 255, 255)";
-      const black = "rgb(0, 0, 0)";
-      for (const selector of [".sidebar-new-chat", ".send-button"]) {
-        const button = page.locator(selector);
-        await expect(button).toBeVisible();
-        await expect(button).toHaveCSS(
-          "background-color",
-          theme === "light" ? black : white,
-        );
-        await expect(button).toHaveCSS(
-          "color",
-          theme === "light" ? white : black,
-        );
-      }
-      for (const selector of [
-        "body",
-        ".sidebar",
-        ".app-shell > main",
-        ".composer-box",
-      ]) {
-        const el = page.locator(selector);
-        await expect(el).toHaveCSS("backdrop-filter", "none");
-        await expect(el).toHaveCSS("background-image", "none");
-        const channels = await el.evaluate((node) =>
-          getComputedStyle(node).backgroundColor.match(/\d+/g),
-        );
-        expect(channels).toHaveLength(3);
-        expect(new Set(channels).size).toBe(1);
-      }
-    },
-  );
+  test("KDS uses neutral surfaces and primary actions in " + theme, async ({ page }) => {
+    await setupKronDocsMocks(page, { theme });
+    await page.goto("/");
+    const white = "rgb(255, 255, 255)";
+    const black = "rgb(0, 0, 0)";
+    for (const selector of [".sidebar-new-chat", ".send-button"]) {
+      const button = page.locator(selector);
+      await expect(button).toBeVisible();
+      await expect(button).toHaveCSS("background-color", theme === "light" ? black : white);
+      await expect(button).toHaveCSS("color", theme === "light" ? white : black);
+    }
+    for (const selector of ["body", ".sidebar", ".app-shell > main", ".composer-box"]) {
+      const el = page.locator(selector);
+      await expect(el).toHaveCSS("backdrop-filter", "none");
+      await expect(el).toHaveCSS("background-image", "none");
+      const channels = await el.evaluate(node => getComputedStyle(node).backgroundColor.match(/\d+/g));
+      expect(channels).toHaveLength(3);
+      expect(new Set(channels).size).toBe(1);
+    }
+  });
 }
 
 for (const [stored, density, size] of [
@@ -602,29 +540,21 @@ for (const [stored, density, size] of [
   ["comfortable", "comfortable", "52px"],
   ["unsupported", "default", "44px"],
 ]) {
-  test(
-    "KDS density survives a theme change and reload from " + stored,
-    async ({ page }) => {
-      await setupKronDocsMocks(page);
-      await page.goto("/");
-      const root = page.locator("html");
-      await expect(page.locator(".sidebar .brand-symbol-img")).toBeVisible();
-      await page.evaluate(
-        (value) => localStorage.setItem("krondocs:density", value),
-        stored,
-      );
-      await page.reload();
-      await expect(page.locator(".sidebar .brand-symbol-img")).toBeVisible();
-      await expect(root).toHaveAttribute("data-density", density);
-      await expect(root).toHaveCSS("--kron-size", size);
-      await page.getByRole("button", { name: "Oscuro", exact: true }).click();
-      await expect(root).toHaveAttribute("data-theme", "dark");
-      expect(
-        await page.evaluate(() => localStorage.getItem("krondocs:density")),
-      ).toBe(density);
-      await page.reload();
-      await expect(root).toHaveAttribute("data-density", density);
-      await expect(root).toHaveCSS("--kron-size", size);
-    },
-  );
+  test("KDS density survives a theme change and reload from " + stored, async ({ page }) => {
+    await setupKronDocsMocks(page);
+    await page.goto("/");
+    const root = page.locator("html");
+    await expect(page.locator(".sidebar .brand-symbol-img")).toBeVisible();
+    await page.evaluate(value => localStorage.setItem("krondocs:density", value), stored);
+    await page.reload();
+    await expect(page.locator(".sidebar .brand-symbol-img")).toBeVisible();
+    await expect(root).toHaveAttribute("data-density", density);
+    await expect(root).toHaveCSS("--kron-size", size);
+    await page.getByRole("button", { name: "Oscuro", exact: true }).click();
+    await expect(root).toHaveAttribute("data-theme", "dark");
+    expect(await page.evaluate(() => localStorage.getItem("krondocs:density"))).toBe(density);
+    await page.reload();
+    await expect(root).toHaveAttribute("data-density", density);
+    await expect(root).toHaveCSS("--kron-size", size);
+  });
 }

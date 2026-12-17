@@ -23,9 +23,7 @@ test("agents API client targets expected AgentOrchestrator endpoints", async () 
     if (path === "/api/v1/agents/templates") {
       return {
         tenant_id: "t1",
-        templates: [
-          { template_id: "contract_comparison", title: "Comparación" },
-        ],
+        templates: [{ template_id: "contract_comparison", title: "Comparación" }],
       };
     }
     if (path === "/api/v1/agents/quota") {

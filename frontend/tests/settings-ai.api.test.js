@@ -38,22 +38,14 @@ test("settings-ai API adapter calls expected endpoints and never stores secrets"
   });
   const saved = await putGroqCredentials(putMock.client, "synthetic-groq-key");
   assert.equal(saved.key_fingerprint, "a1b2");
-  assert.equal(
-    JSON.parse(putMock.calls[0].options.body).api_key,
-    "synthetic-groq-key",
-  );
+  assert.equal(JSON.parse(putMock.calls[0].options.body).api_key, "synthetic-groq-key");
 
   const patchMock = makeClient("/api/integrations/groq/", "PATCH", {
     provider: "groq",
     model: "llama-3.3-70b-versatile",
   });
-  await patchGroqSettings(patchMock.client, {
-    model: "llama-3.3-70b-versatile",
-  });
-  assert.equal(
-    JSON.parse(patchMock.calls[0].options.body).model,
-    "llama-3.3-70b-versatile",
-  );
+  await patchGroqSettings(patchMock.client, { model: "llama-3.3-70b-versatile" });
+  assert.equal(JSON.parse(patchMock.calls[0].options.body).model, "llama-3.3-70b-versatile");
 
   const modelsMock = makeClient("/api/integrations/groq/models/", "GET", {
     result: "ok",
@@ -67,10 +59,7 @@ test("settings-ai API adapter calls expected endpoints and never stores secrets"
     model: "llama-3.3-70b-versatile",
     checked_at: "2026-11-21T00:00:00Z",
   });
-  const probe = await testGroqConnection(
-    testMock.client,
-    "llama-3.3-70b-versatile",
-  );
+  const probe = await testGroqConnection(testMock.client, "llama-3.3-70b-versatile");
   assert.equal(probe.result, "ok");
 
   const delMock = makeClient("/api/integrations/groq/credentials/", "DELETE", {
@@ -81,3 +70,4 @@ test("settings-ai API adapter calls expected endpoints and never stores secrets"
   const revoked = await deleteGroqCredentials(delMock.client);
   assert.equal(revoked.configured, false);
 });
+

@@ -9,15 +9,8 @@ import {
 test("agents findings API adapters list, review, and action findings (EVO-015)", async () => {
   const calls = [];
   const client = async (path, options = {}) => {
-    calls.push({
-      path,
-      method: options.method,
-      body: options.body ? JSON.parse(options.body) : null,
-    });
-    if (
-      path.startsWith("/api/v1/agents/findings") &&
-      options.method === "GET"
-    ) {
+    calls.push({ path, method: options.method, body: options.body ? JSON.parse(options.body) : null });
+    if (path.startsWith("/api/v1/agents/findings") && options.method === "GET") {
       return { items: [{ finding_id: "fnd_1", status: "DETECTED" }] };
     }
     if (path === "/api/v1/agents/findings/fnd_1/review") {

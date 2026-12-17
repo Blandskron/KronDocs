@@ -3,10 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 
-const script = readFileSync(
-  new URL("../public/theme-init.js", import.meta.url),
-  "utf8",
-);
+const script = readFileSync(new URL("../public/theme-init.js", import.meta.url), "utf8");
 
 for (const [current, legacy, light, preference, theme] of [
   [null, null, true, "system", "light"],
@@ -24,10 +21,7 @@ for (const [current, legacy, light, preference, theme] of [
     const meta = {};
     runInNewContext(script, {
       document: { documentElement: { dataset }, querySelector: () => meta },
-      window: {
-        matchMedia:
-          light === undefined ? undefined : () => ({ matches: light }),
-      },
+      window: { matchMedia: light === undefined ? undefined : () => ({ matches: light }) },
       localStorage: {
         getItem(key) {
           if (current === "blocked") throw new Error("storage disabled");
@@ -36,11 +30,7 @@ for (const [current, legacy, light, preference, theme] of [
         },
       },
     });
-    assert.deepEqual(dataset, {
-      theme,
-      themePreference: preference,
-      density: "default",
-    });
+    assert.deepEqual(dataset, { theme, themePreference: preference, density: "default" });
     assert.equal(meta.content, theme === "dark" ? "#0d0d0d" : "#ffffff");
   });
 }
@@ -58,7 +48,7 @@ for (const [saved, expected] of [
       document: { documentElement: { dataset }, querySelector: () => ({}) },
       window: {},
       localStorage: {
-        getItem: (key) => (key === "krondocs:density" ? saved : null),
+        getItem: (key) => key === "krondocs:density" ? saved : null,
       },
     });
     assert.equal(dataset.density, expected);
