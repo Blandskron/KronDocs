@@ -217,16 +217,30 @@ def test_chunked_body_limit_rejects_actual_bytes_before_route(declared_length):
     assert messages[0]["status"] == 413
 
 
+def test_web_failure_reason_bound_fits_metadata(records):
+    # La web recorta el motivo a 500 puntos de código (TR-05): incluso en 4 bytes UTF-8 cabe en 16384.
+    client, _, headers, _, _ = records
+    row = create(client, headers, status="RUNNING", progress=15)
+    reason = "😀" * 499 + "…"
+    response = client.patch(f"/api/v1/transfers/{row.json()['transfer_id']}", headers=headers,
+                            json={"status": "FAILED", "metadata": {"conversation_id": "synthetic", "error": reason}})
+    assert response.status_code == 200
+    assert response.json()["metadata"]["error"] == reason and response.json()["progress"] == 15
+
+
 def test_openapi_documents_contract(configured_client):
     schema = configured_client[0].get("/openapi.json").json()
     create = schema["components"]["schemas"]["TransferCreateRequest"]
     assert create["additionalProperties"] is False
     assert create["properties"]["filename"]["maxLength"] == 512
     assert {"400", "401", "404", "413", "422", "500"} <= schema["paths"]["/api/v1/transfers"]["post"]["responses"].keys()
+    readiness = schema["paths"]["/api/v1/health/db"]["get"]["responses"]
+    assert "503" in readiness and readiness["200"]["content"]["application/json"]["schema"]["$ref"].endswith("/HealthResponse")
+    assert schema["paths"]["/api/v1/health"]["get"]["responses"]["200"]["content"]["application/json"]["schema"]["$ref"].endswith("/HealthResponse")
 
 
 @pytest.mark.parametrize("operation,event", [("create", "INSERT"), ("patch", "UPDATE"), ("clear", "DELETE")])
-def test_sql_failures_are_private_rollback_and_recover_same_session(records, operation, event):
+def test_sql_failures_are_private_rollback_and_recover_same_session(records, operation, event, caplog):
     client, session, headers, owner, _ = records
     # All trigger DDL belongs to this connection's temporary shadow, never a shared table.
     session.execute(text("CREATE TEMP TABLE transfer_events (LIKE public.transfer_events INCLUDING ALL)"))
@@ -248,9 +262,15 @@ def test_sql_failures_are_private_rollback_and_recover_same_session(records, ope
             return client.patch(f"/api/v1/transfers/{identifier}", headers=headers, json={"size_bytes": 50})
         return client.delete("/api/v1/transfers/history", headers=headers)
 
+    caplog.set_level("ERROR", logger="app.errors")
     response = request()
     assert_private(response, 500)
     assert response.json() == {"detail": "Database operation failed."}
+    # El operador recibe método, plantilla de ruta, tipo y SQLSTATE; nunca SQL, IDs ni datos.
+    logged = "\n".join(record.getMessage() for record in caplog.records if record.name == "app.errors")
+    assert "Database operation failed:" in logged and "sqlstate=P0001" in logged
+    assert "/transfers" in logged and identifier not in logged
+    assert "sensitive-synthetic" not in logged and "synthetic.txt" not in logged
     assert session.scalar(text("SELECT 1")) == 1
     assert event_count(session, owner) == 1
     assert session.scalar(text("SELECT size_bytes FROM transfer_events WHERE transfer_id=:id"), {"id": identifier}) is None

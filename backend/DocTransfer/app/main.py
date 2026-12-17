@@ -1,3 +1,4 @@
+import logging
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
@@ -15,6 +16,7 @@ from app.shared.errors import AppError, ConflictError, NotFoundError, Validation
 
 
 settings = get_settings()
+logger = logging.getLogger("app.errors")
 database = Database(settings.database_url, settings.db_pool_min_size, settings.db_pool_max_size, settings.db_timeout_seconds)
 
 
@@ -36,9 +38,9 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,
     allow_credentials=False,
-    allow_methods=["*"],
-    allow_headers=["*"],
-    expose_headers=["Content-Disposition"],
+    # Solo lo que usa la web: el diario no descarga archivos ni expone cabeceras propias.
+    allow_methods=["GET", "POST", "PATCH", "DELETE"],
+    allow_headers=["Authorization", "Content-Type", "X-CSRFToken"],
 )
 
 app.include_router(api_router)
@@ -55,8 +57,17 @@ async def request_validation_handler(request: Request, exc: RequestValidationErr
     return JSONResponse(status_code=422, content={"detail": errors})
 
 
+def _route(request: Request) -> str:
+    # Plantilla de ruta, no la URL: un transfer_id o una consulta no deben llegar a los logs.
+    route = request.scope.get("route")
+    return getattr(route, "path", "unmatched")
+
+
 @app.exception_handler(SQLAlchemyError)
 async def database_error_handler(request: Request, exc: SQLAlchemyError) -> JSONResponse:
+    # Solo tipo y SQLSTATE: el texto de SQLAlchemy incluye la sentencia y sus parámetros.
+    logger.error("Database operation failed: %s %s %s sqlstate=%s", request.method, _route(request),
+                 type(exc).__name__, getattr(getattr(exc, "orig", None), "sqlstate", None))
     return JSONResponse(status_code=500, content={"detail": "Database operation failed."})
 
 
@@ -77,4 +88,5 @@ async def conflict_handler(request: Request, exc: ConflictError) -> JSONResponse
 
 @app.exception_handler(AppError)
 async def app_error_handler(request: Request, exc: AppError) -> JSONResponse:
+    logger.error("Application operation failed: %s %s %s", request.method, _route(request), type(exc).__name__)
     return JSONResponse(status_code=500, content={"detail": "Application operation failed."})

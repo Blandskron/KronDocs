@@ -43,6 +43,18 @@ def test_preflight_and_actual_cors(configured_client, origin, allowed):
     assert response.status_code == 401
     assert response.headers.get("access-control-allow-origin") == (origin if allowed else None)
     assert "access-control-allow-credentials" not in response.headers
+    assert "access-control-expose-headers" not in response.headers
+
+
+@pytest.mark.parametrize("method,header,allowed", [
+    ("PATCH", "Authorization, Content-Type", True), ("DELETE", "Authorization", True),
+    ("PUT", "Authorization", False), ("GET", "X-Synthetic-Header", False),
+])
+def test_preflight_allows_only_methods_and_headers_used_by_the_web(configured_client, method, header, allowed):
+    response = configured_client[0].options("/api/v1/transfers", headers={
+        "Origin": "http://localhost:3000", "Access-Control-Request-Method": method, "Access-Control-Request-Headers": header,
+    })
+    assert response.status_code == (200 if allowed else 400)
 
 
 @pytest.mark.parametrize("kind", ["missing", "invalid", "non_rsa"])
@@ -87,8 +99,9 @@ def test_readiness_checks_every_column_without_reading_history(configured_client
     assert client.get("/api/v1/health/db").status_code == 200
 
 
-def test_database_outage_returns_private_503_and_recovers(configured_client):
+def test_database_outage_returns_private_503_and_recovers(configured_client, caplog):
     client, _ = configured_client
+    caplog.set_level("WARNING", logger="app.health")
     unavailable = create_engine("postgresql+psycopg://synthetic:synthetic@127.0.0.1:1/synthetic", connect_args={"connect_timeout": 1})
     try:
         with Session(unavailable) as session:
@@ -96,6 +109,9 @@ def test_database_outage_returns_private_503_and_recovers(configured_client):
             response = client.get("/api/v1/health/db")
             assert response.status_code == 503
             assert response.json() == {"detail": "Document transfer dependencies are unavailable."}
+            # El log nombra la dependencia que falló sin credenciales ni cadena de conexión.
+            logged = "\n".join(record.getMessage() for record in caplog.records if record.name == "app.health")
+            assert "Readiness failed: OperationalError" in logged and "synthetic:synthetic" not in logged
             assert client.get("/api/v1/health").status_code == 200
     finally:
         app.dependency_overrides.pop(get_session, None)

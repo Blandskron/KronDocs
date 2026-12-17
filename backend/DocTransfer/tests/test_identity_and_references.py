@@ -226,6 +226,19 @@ def test_document_delete_preserves_event_and_clear_preserves_document(records, s
     assert session.scalar(text("SELECT count(*) FROM documents WHERE document_id=:id"), {"id": documents["private"]}) == 1
 
 
+def test_document_reference_foreign_key_is_indexed(engine):
+    # ON DELETE SET NULL busca filas por document_id: sin índice cada borrado documental recorre el diario.
+    with engine.connect() as connection:
+        definition = connection.scalar(text(
+            "SELECT indexdef FROM pg_indexes WHERE schemaname='public' AND indexname='transfer_events_document_idx'"))
+        connection.execute(text("SET LOCAL enable_seqscan = off"))
+        plan = "\n".join(connection.scalars(text(
+            "EXPLAIN SELECT 1 FROM transfer_events WHERE document_id = 'synthetic-missing'")))
+        connection.rollback()
+    assert definition is not None and "(document_id)" in definition and "document_id IS NOT NULL" in definition
+    assert "transfer_events_document_idx" in plan
+
+
 def test_owner_audit_is_aggregate_and_nonmutating(engine):
     script = Path("/transfer-db/audit_owners.sql").read_text(encoding="utf-8")
     query = script.split("BEGIN READ ONLY;", 1)[1].split("COMMIT;", 1)[0]
