@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Card } from "@/shared/ui/kds/Card.tsx";
 
 export interface DeterministicQuizItem {
   id: string;
@@ -44,7 +45,7 @@ export function InteractiveQuizPanel() {
   const [selected, setSelected] = useState<Record<string, number>>({});
 
   return (
-    <section className="settings-ai-card" aria-labelledby="studio-quiz-heading">
+    <Card aria-labelledby="studio-quiz-heading">
       <h2 id="studio-quiz-heading">Quiz verificado con citas (offline)</h2>
       <div className="ui-stack-md">
         {SAMPLE_QUIZ.map((item) => {
@@ -84,6 +85,6 @@ export function InteractiveQuizPanel() {
           );
         })}
       </div>
-    </section>
+    </Card>
   );
 }

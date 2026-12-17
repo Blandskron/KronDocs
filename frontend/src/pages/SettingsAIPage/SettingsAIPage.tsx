@@ -23,6 +23,7 @@ import { Sidebar } from "@/widgets/Sidebar/Sidebar.tsx";
 import { Cpu, KeyRound, RefreshCw, ShieldCheck, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import "./SettingsAIPage.css";
+import { Card } from "@/shared/ui/kds/Card.tsx";
 
 const STATUS_LABELS: Record<string, string> = {
   not_configured: "No configurado",
@@ -323,10 +324,7 @@ export function SettingsAIPage({ onNavigate }: PageProps) {
 
         {!loading && activeProvider === "groq" && settings && (
           <div className="settings-ai-grid">
-            <section
-              className="settings-ai-card"
-              aria-labelledby="groq-credentials-heading"
-            >
+            <Card aria-labelledby="groq-credentials-heading">
               <div className="settings-ai-card-title">
                 <KeyRound size={18} aria-hidden="true" />
                 <h2 id="groq-credentials-heading">
@@ -405,12 +403,9 @@ export function SettingsAIPage({ onNavigate }: PageProps) {
                   </Button>
                 </div>
               </form>
-            </section>
+            </Card>
 
-            <section
-              className="settings-ai-card"
-              aria-labelledby="groq-model-heading"
-            >
+            <Card aria-labelledby="groq-model-heading">
               <div className="settings-ai-card-title">
                 <ShieldCheck size={18} aria-hidden="true" />
                 <h2 id="groq-model-heading">Modelo y parámetros</h2>
@@ -482,10 +477,10 @@ export function SettingsAIPage({ onNavigate }: PageProps) {
                   </Button>
                 </div>
               </form>
-            </section>
+            </Card>
 
-            <section
-              className="settings-ai-card settings-ai-local-card"
+            <Card
+              className="settings-ai-local-card"
               aria-labelledby="local-e5-heading"
             >
               <div className="settings-ai-card-title">
@@ -503,7 +498,7 @@ export function SettingsAIPage({ onNavigate }: PageProps) {
                 Revocar o modificar la clave de Groq no interrumpe la carga,
                 indexación, búsqueda ni biblioteca documental.
               </p>
-            </section>
+            </Card>
           </div>
         )}
       </main>

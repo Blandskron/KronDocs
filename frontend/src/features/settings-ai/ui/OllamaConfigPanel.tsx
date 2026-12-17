@@ -14,6 +14,7 @@ import { Button } from "@/shared/components/Button/Button.tsx";
 import { toError } from "@/shared/lib/errors.ts";
 import { Cpu, Download, RefreshCw, ShieldCheck } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+import { Card, Inset } from "@/shared/ui/kds/Card.tsx";
 
 export function OllamaConfigPanel({
   authClient,
@@ -152,7 +153,7 @@ export function OllamaConfigPanel({
 
   return (
     <div className="settings-ai-grid">
-      <section className="settings-ai-card">
+      <Card>
         <div className="settings-ai-card-title">
           <Cpu size={18} aria-hidden="true" />
           <h2>Ollama local (sin API key comercial)</h2>
@@ -211,9 +212,9 @@ export function OllamaConfigPanel({
               : ""}
           </p>
         )}
-      </section>
+      </Card>
 
-      <section className="settings-ai-card">
+      <Card>
         <div className="settings-ai-card-title">
           <Download size={18} aria-hidden="true" />
           <h2>Catálogo CPU autorizado</h2>
@@ -227,7 +228,7 @@ export function OllamaConfigPanel({
             const installed = installedNames.has(item.id);
             const activeDl = downloads.find((d) => d.model === item.id);
             return (
-              <div key={item.id} className="ui-subcard ui-subcard--row">
+              <Inset key={item.id} layout="row">
                 <div>
                   <strong>{item.label}</strong> <code>{item.id}</code>
                   <div className="settings-ai-meta">
@@ -268,11 +269,11 @@ export function OllamaConfigPanel({
                     </Button>
                   )}
                 </div>
-              </div>
+              </Inset>
             );
           })}
         </div>
-      </section>
+      </Card>
     </div>
   );
 }

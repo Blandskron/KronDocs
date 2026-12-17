@@ -24,7 +24,7 @@ Alcance: **G** genérico del ecosistema KRON y **D** exclusivo del dominio docum
 | Menú de acciones (⋮) | — | KDS | G | FB-13 |
 | `LibraryPagination` | Ruta y paginación (`k-nav`) | CA | G | |
 | Tablas (Auditoría, Ollama y Studio) | `.k-table` | CA | G | Responsive y orden: FB-14 |
-| Tarjeta de documento | `.k-card` | CA + EX | D | |
+| Tarjeta de documento | `.k-card` | CA + EX | D | Sobre `Card` (E02); migra en E05-C01-T003 |
 | KPI Bento | — | EX → KDS | G | `k-stat` (FB-15) |
 | Avatar | `.k-avatar` | CD | G | |
 | Progreso (subida y descarga de modelos) | — | KDS | G | FB-16 |

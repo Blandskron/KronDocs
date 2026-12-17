@@ -288,18 +288,6 @@
   gap: 18px;
 }
 
-.settings-ai-card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
-  padding: 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  color: var(--foreground);
-}
-
 .settings-ai-card-title {
   display: flex;
   align-items: center;
@@ -421,24 +409,6 @@
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--foreground-muted);
-}
-
-.ui-subcard {
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  padding: 14px;
-  background: var(--surface);
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.ui-subcard--row {
-  flex-direction: row;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
 }
 
 .ui-fieldset {

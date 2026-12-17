@@ -1,5 +1,6 @@
 import { Button } from "@/shared/components/Button/Button.tsx";
 import { useState } from "react";
+import { Card, Inset } from "@/shared/ui/kds/Card.tsx";
 
 export interface LocalFlashcard {
   id: string;
@@ -68,20 +69,17 @@ export function OfflineFlashcardDeck() {
   }
 
   return (
-    <section
-      className="settings-ai-card"
-      aria-labelledby="studio-flashcards-heading"
-    >
+    <Card aria-labelledby="studio-flashcards-heading">
       <h2 id="studio-flashcards-heading">Práctica offline (SM-2 sin Groq)</h2>
       <p className="settings-ai-meta">
         Repaso espaciado 100 % local en el navegador · Próximo intervalo:{" "}
         <strong>{current.intervalDays} día(s)</strong> · Repeticiones:{" "}
         <strong>{current.repetitions}</strong>
       </p>
-      <div className="ui-subcard">
+      <Inset>
         <p className="ui-flashcard-front">{current.front}</p>
         {flipped && <p className="ui-flashcard-back">{current.back}</p>}
-      </div>
+      </Inset>
       <div className="settings-ai-actions">
         {!flipped ? (
           <Button
@@ -105,6 +103,6 @@ export function OfflineFlashcardDeck() {
           </>
         )}
       </div>
-    </section>
+    </Card>
   );
 }

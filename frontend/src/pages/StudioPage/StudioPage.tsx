@@ -35,6 +35,7 @@ import {
   Table2,
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+import { Card, Inset } from "@/shared/ui/kds/Card.tsx";
 
 const P0_TEMPLATE_GROUPS = [
   {
@@ -319,10 +320,7 @@ export function StudioPage({ onNavigate }: PageProps) {
 
         {activeTab === "generate" ? (
           <div className="settings-ai-grid">
-            <section
-              className="settings-ai-card"
-              aria-labelledby="studio-docs-heading"
-            >
+            <Card aria-labelledby="studio-docs-heading">
               <div className="settings-ai-card-title">
                 <BookOpenCheck size={18} aria-hidden="true" />
                 <h2 id="studio-docs-heading">
@@ -369,12 +367,9 @@ export function StudioPage({ onNavigate }: PageProps) {
                   </Button>
                 ))}
               </div>
-            </section>
+            </Card>
 
-            <section
-              className="settings-ai-card"
-              aria-labelledby="studio-editor-heading"
-            >
+            <Card aria-labelledby="studio-editor-heading">
               <div className="settings-ai-card-title">
                 <FileText size={18} aria-hidden="true" />
                 <h2 id="studio-editor-heading">3. Generación y persistencia</h2>
@@ -429,9 +424,9 @@ export function StudioPage({ onNavigate }: PageProps) {
                 }}
               />
               {draftMarkdown.trim() && (
-                <div className="ui-subcard">
+                <Inset>
                   <SafeMarkdown content={draftMarkdown} />
-                </div>
+                </Inset>
               )}
               <div className="settings-ai-actions">
                 <Button
@@ -464,11 +459,11 @@ export function StudioPage({ onNavigate }: PageProps) {
                   verificado
                 </Button>
               </div>
-            </section>
+            </Card>
           </div>
         ) : (
           <div className="settings-ai-grid">
-            <section className="settings-ai-card">
+            <Card>
               <h2>Artefactos guardados ({artifacts.length})</h2>
               {artifacts.length === 0 ? (
                 <p className="settings-ai-meta">
@@ -523,7 +518,7 @@ export function StudioPage({ onNavigate }: PageProps) {
                   </ul>
                 </>
               )}
-            </section>
+            </Card>
             <OfflineFlashcardDeck />
             <InteractiveQuizPanel />
           </div>

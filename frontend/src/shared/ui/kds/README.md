@@ -103,6 +103,24 @@ import { Checkbox, RadioGroup, Switch } from "@/shared/ui/kds/Checkbox.tsx";
 - KDS no define el switch. [choice.css](../../styles/extensions/choice.css) dibuja pista y pulgar con tokens (contraste ≥ 3:1 en ambos temas) y usa colores del sistema en contraste forzado.
 - Casillas y radios toman el acento de la marca (`accent-color`), con contraste ≥ 3:1 sobre el fondo.
 
+## Card e Inset
+
+[Card](Card.tsx) es la única tarjeta: `.k-card` con borde, radio de 12 px, relleno de 24 px y sin sombra, y apila su contenido. Renderiza `section` (usa `as="article"` para contenido autónomo) y se nombra con `aria-labelledby` apuntando a su encabezado.
+
+```tsx
+import { Card, Inset } from "@/shared/ui/kds/Card.tsx";
+
+<Card aria-labelledby="quiz-heading">
+  <h2 id="quiz-heading">Quiz interactivo</h2>
+  <Inset>Contenido destacado</Inset>
+  <Inset layout="row">Fila que se envuelve</Inset>
+</Card>;
+```
+
+- No anides tarjetas: dentro de una Card, la zona destacada es `Inset` (fondo de superficie, sin borde).
+- Card no es interactiva. No la envuelvas en un enlace ni pongas enlaces que contengan otros controles: coloca el enlace en el título y las acciones como botones.
+- Las tarjetas de dominio (documento, KPI, perfil, flashcard) migran en sus etapas y se apoyan en Card.
+
 ## Dialog
 
 [Dialog](Dialog.tsx) es el único diálogo modal. `ModalDialog` lo reexporta con la misma API y `ConfirmModal` lo compone con `Button`.

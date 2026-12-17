@@ -108,3 +108,37 @@ export const KdsCheckbox = checkControl("checkbox");
 export const KdsRadio = checkControl("radio");
 /** Casilla con role="switch": el estado se anuncia como activado o desactivado. */
 export const KdsSwitch = checkControl("checkbox", true);
+
+export type KdsCardProps = ComponentPropsWithoutRef<"section"> & {
+  /** Elemento contenedor. Por defecto `section`; usa `article` para contenido autónomo. */
+  as?: "section" | "article" | "div" | "aside";
+};
+
+/** Tarjeta única sobre `.k-card`. No es interactiva: no la envuelvas en un enlace. */
+export const KdsCard = forwardRef<HTMLElement, KdsCardProps>(function KdsCard(
+  { as = "section", className, ...props },
+  ref,
+) {
+  return createElement(as, {
+    ...props,
+    ref,
+    className: ["k-card", className].filter(Boolean).join(" "),
+  });
+});
+
+export type KdsInsetProps = ComponentPropsWithoutRef<"div"> & {
+  /** `row` reparte el contenido en una fila que se envuelve. */
+  layout?: "row";
+};
+
+/** Zona destacada dentro de una tarjeta: sustituye a la tarjeta anidada. */
+export const KdsInset = forwardRef<HTMLDivElement, KdsInsetProps>(
+  function KdsInset({ layout, className, ...props }, ref) {
+    return createElement("div", {
+      ...props,
+      ref,
+      "data-layout": layout,
+      className: ["k-inset", className].filter(Boolean).join(" "),
+    });
+  },
+);
