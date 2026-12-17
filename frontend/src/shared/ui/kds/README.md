@@ -223,6 +223,8 @@ import { Dialog } from "@/shared/ui/kds/Dialog.tsx";
 
 - Se monta abierto con `showModal()` y se desmonta para cerrarlo. El top layer nativo vuelve inerte el fondo. El adaptador cicla Tab y Mayús + Tab, cierra con Escape o clic en el fondo y devuelve el foco al control que lo abrió si sigue en la página.
 - Dale nombre con `aria-labelledby` o `aria-label`. El foco inicial va a `initialFocusRef`, al control con `autoFocus` o al primero enfocable. En confirmaciones destructivas enfoca la acción segura.
+- Se puede abrir un Dialog dentro de otro (por ejemplo, el historial dentro de la importación de Google Drive): Escape y el ciclo de Tab solo afectan al diálogo superior.
+- Todos los `<dialog>` de la app usan Dialog; no crees `<dialog>` propios.
 - El consumidor fija ancho y relleno con su clase. [dialog.css](../../styles/extensions/dialog.css) sustituye el límite de 32rem de KDS por el margen de pantalla.
 - Los `<dialog>` propios de Google Drive siguen con el estilo legado (`dialog:where(:not(.k-dialog))`) hasta E02-C10-T002.
 

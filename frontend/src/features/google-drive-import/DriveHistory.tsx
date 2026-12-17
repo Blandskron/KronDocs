@@ -1,5 +1,7 @@
 import type { MaybeClient } from "@/shared/api/types.ts";
 import { toError } from "@/shared/lib/errors.ts";
+import { Button } from "@/shared/ui/kds/Button.tsx";
+import { Dialog } from "@/shared/ui/kds/Dialog.tsx";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   getGoogleDriveImport,
@@ -37,13 +39,7 @@ export function DriveHistory({
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button
-        type="button"
-        className="action-button-secondary"
-        onClick={() => setOpen(true)}
-      >
-        Historial de Drive
-      </button>
+      <Button onClick={() => setOpen(true)}>Historial de Drive</Button>
       {open && (
         <HistoryDialog
           key={scope}
@@ -62,8 +58,7 @@ function HistoryDialog({
   client: MaybeClient;
   onClose: () => void;
 }) {
-  const dialog = useRef<HTMLDialogElement>(null),
-    request = useRef<AbortController | null>(null),
+  const request = useRef<AbortController | null>(null),
     epoch = useRef(0),
     stateRef = useRef<State>(initial());
   const [state, setState] = useState(initial);
@@ -165,48 +160,30 @@ function HistoryDialog({
     },
     [client, stop],
   );
+  // Dialog abre el modal y devuelve el foco; aquí solo se carga y se cancela la consulta.
   useEffect(() => {
-    const opener = document.activeElement,
-      element = dialog.current;
-    element?.showModal();
     load("imports");
-    return () => {
-      stop();
-      element?.close();
-      if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
-    };
+    return stop;
   }, [load, stop]);
   return (
-    <dialog
-      ref={dialog}
+    <Dialog
+      onClose={close}
       aria-labelledby="drive-history-title"
-      onCancel={(event) => {
-        event.preventDefault();
-        event.stopPropagation();
-        close();
-      }}
-      style={{
-        maxWidth: "min(850px, 90vw)",
-        maxHeight: "85vh",
-        overflow: "auto",
-        padding: 24,
-      }}
+      className="drive-history-dialog"
     >
       <h2 id="drive-history-title">Historial de Drive</h2>
       <p>
         Historial propio, compartido entre tus espacios de trabajo. Cerrar esta
         ventana solo detiene la consulta.
       </p>
-      <button type="button" onClick={close} autoFocus>
-        Cerrar historial
-      </button>{" "}
-      <button
-        type="button"
-        onClick={() => load("imports")}
-        disabled={state.busy}
-      >
-        Actualizar historial
-      </button>
+      <div className="drive-history-actions">
+        <Button onClick={close} autoFocus>
+          Cerrar historial
+        </Button>
+        <Button onClick={() => load("imports")} disabled={state.busy}>
+          Actualizar historial
+        </Button>
+      </div>
       {state.error && <p role="alert">{state.error}</p>}
       <p role="status">
         {state.busy
@@ -216,8 +193,8 @@ function HistoryDialog({
       <ul>
         {state.items.map((row) => (
           <li key={row.importId}>
-            <button
-              type="button"
+            <Button
+              variant="ghost"
               onClick={() => load("files", false, row)}
               aria-pressed={state.selected?.importId === row.importId}
             >
@@ -226,18 +203,14 @@ function HistoryDialog({
                 : row.importId}{" "}
               · {row.status} · {row.processedFiles ?? 0}/{row.totalFiles ?? 0}{" "}
               archivos
-            </button>
+            </Button>
           </li>
         ))}
       </ul>
       {state.nextCursor && (
-        <button
-          type="button"
-          disabled={state.busy}
-          onClick={() => load("imports", true)}
-        >
+        <Button disabled={state.busy} onClick={() => load("imports", true)}>
           Cargar más importaciones
-        </button>
+        </Button>
       )}
       {state.selected && (
         <section aria-label="Archivos de la importación">
@@ -284,16 +257,12 @@ function HistoryDialog({
             ))}
           </ul>
           {state.filesCursor && (
-            <button
-              type="button"
-              disabled={state.busy}
-              onClick={() => load("files", true)}
-            >
+            <Button disabled={state.busy} onClick={() => load("files", true)}>
               Cargar más archivos
-            </button>
+            </Button>
           )}
         </section>
       )}
-    </dialog>
+    </Dialog>
   );
 }

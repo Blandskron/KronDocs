@@ -13,7 +13,6 @@ Solo aparecen tareas abiertas. La última columna indica qué otras tareas abier
 | [KDS-E02-C03-T002](stages/E02.md#kds-e02-c03-t002) | Patrón `FormSection` y guía de formularios | P2 | 2 | — |
 | [KDS-E02-C07-T002](stages/E02.md#kds-e02-c07-t002) | Notificaciones globales (toast) como extensión FB-01 | P2 | 3 | — |
 | [KDS-E02-C08-T001](stages/E02.md#kds-e02-c08-t001) | Investigar e implementar `Tooltip` accesible (FB-12) | P3 | 3 | — |
-| [KDS-E02-C10-T002](stages/E02.md#kds-e02-c10-t002) | Migrar `<dialog>` propios de Google Drive a `Dialog` | P1 | 2 | — |
 | [KDS-E02-C11-T001](stages/E02.md#kds-e02-c11-t001) | `DataTable` sobre `.k-table` con modo responsive | P1 | 3 | — |
 | [KDS-E02-C12-T001](stages/E02.md#kds-e02-c12-t001) | `Pagination` sobre `k-nav` y migración de `LibraryPagination` | P2 | 2 | — |
 | [KDS-E02-C13-T001](stages/E02.md#kds-e02-c13-t001) | `Skeleton` y `Spinner` + `PageState` | P2 | 2 | — |
@@ -63,7 +62,7 @@ Solo aparecen tareas abiertas. La última columna indica qué otras tareas abier
 | [KDS-E05-C07-T001](stages/E05.md#kds-e05-c07-t001) | Favoritos | P2 | 1 | KDS-E05-C01-T003 |
 | [KDS-E05-C08-T001](stages/E05.md#kds-e05-c08-t001) | Asignaciones y bandejas (asignados, gestionados, notificaciones) | P1 | 3 | KDS-E05-C01-T001 |
 | [KDS-E05-C09-T001](stages/E05.md#kds-e05-c09-t001) | Firmas, aprobaciones y motivo obligatorio | P1 | 3 | KDS-E05-C08-T001 |
-| [KDS-E05-C10-T001](stages/E05.md#kds-e05-c10-t001) | Aplicación Google Drive e historial | P1 | 3 | KDS-E02-C10-T002 |
+| [KDS-E05-C10-T001](stages/E05.md#kds-e05-c10-t001) | Aplicación Google Drive e historial | P1 | 3 | — |
 | [KDS-E05-C10-T002](stages/E05.md#kds-e05-c10-t002) | Transferencias y exportación PDF | P2 | 3 | KDS-E02-C11-T001 |
 | [KDS-E06-C01-T001](stages/E06.md#kds-e06-c01-t001) | Layout del chat, estado inicial y selector de modos | P1 | 5 | KDS-E04-C09-T001 |
 | [KDS-E06-C02-T001](stages/E06.md#kds-e06-c02-t001) | Burbujas de mensaje y composer (FB-18) | P1 | 3 | KDS-E06-C01-T001 |

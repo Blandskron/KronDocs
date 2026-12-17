@@ -51,11 +51,14 @@ export function Dialog({
       ref={dialog}
       className={["k-dialog", className].filter(Boolean).join(" ")}
       onCancel={(event) => {
+        // React propaga el evento al diálogo que lo contiene: solo cierra este.
         event.preventDefault();
+        event.stopPropagation();
         close.current?.();
       }}
       onKeyDown={(event) => {
         if (event.key !== "Tab") return;
+        event.stopPropagation();
         const items = [
           ...event.currentTarget.querySelectorAll<HTMLElement>(focusable),
         ].filter((element) => element.getClientRects().length);
