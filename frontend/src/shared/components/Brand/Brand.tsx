@@ -1,5 +1,31 @@
 export const brandSymbolUrl = "/brand/krondocs-isotipo.svg";
 
+/** Logotipo oficial de Blandskron en sus dos versiones monocromas. */
+export const blandskronLogoUrls = {
+  light: "/brand/blandskron-logo-black.webp",
+  dark: "/brand/blandskron-logo-white.webp",
+} as const;
+
+/** Firma «by Blandskron». Cada tema muestra solo la versión que contrasta. */
+export function BrandSignature({ className = "" }: { className?: string }) {
+  return (
+    <span className={`brand-signature ${className}`.trim()}>
+      <span className="brand-signature-by">by</span>
+      {(["light", "dark"] as const).map((theme) => (
+        <img
+          key={theme}
+          src={blandskronLogoUrls[theme]}
+          alt="Blandskron"
+          width="2000"
+          height="414"
+          decoding="async"
+          className={`brand-signature-logo brand-signature-logo--${theme}`}
+        />
+      ))}
+    </span>
+  );
+}
+
 export interface BrandProps {
   className?: string;
   variant?: "wordmark" | "compact" | "isotipo";
@@ -44,9 +70,7 @@ export function Brand({
         {showDescriptor && (
           <span className="brand-descriptor">Document Intelligence</span>
         )}
-        {showSignature && (
-          <span className="brand-signature">Open Source · By BLANDSKRON</span>
-        )}
+        {showSignature && <BrandSignature />}
       </div>
     </div>
   );

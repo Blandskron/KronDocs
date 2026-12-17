@@ -48,6 +48,12 @@ El isotipo de KronDocs fusiona una **K geométrica arquitectónica** con un **fo
 | **Isotipo monocromático (Dark BG)** | [krondocs-isotipo-mono-dark.svg](../frontend/public/brand/krondocs-isotipo-mono-dark.svg) | Sellos, marcas de agua y salidas monocromáticas sobre oscuro |
 | **Isotipo monocromático (Light BG)** | [krondocs-isotipo-mono-light.svg](../frontend/public/brand/krondocs-isotipo-mono-light.svg) | Documentos impresos, PDFs y fondos claros monocromáticos |
 | **Favicon SVG** | [favicon.svg](../frontend/public/favicon.svg) | Pestañas de navegador, PWA y marcadores |
+| **Logotipo Blandskron (negro)** | [blandskron-logo-black.webp](../frontend/public/brand/blandskron-logo-black.webp) | Firma «KronDocs by Blandskron» sobre fondos claros |
+| **Logotipo Blandskron (blanco)** | [blandskron-logo-white.webp](../frontend/public/brand/blandskron-logo-white.webp) | Firma «KronDocs by Blandskron» sobre fondos oscuros |
+
+### Firma «KronDocs by Blandskron»
+
+El lockup de KronDocs (`Brand` con `showSignature`) añade bajo el nombre la palabra «by» seguida del logotipo oficial de Blandskron. Se usa en la barra lateral expandida y en el acceso. La interfaz muestra la versión negra en tema claro y la blanca en tema oscuro según `data-theme`. El logotipo se anuncia como «Blandskron» y conserva su proporción original (2000 × 414). Altura mínima: 14 px. No recolorear, recortar el símbolo ni sustituirlo por texto.
 
 ### Área de respeto y tamaños mínimos
 - **Área de respeto:** Conservar un margen libre mínimo equivalente al ancho del pilar vertical de la K (`0.25 × altura del isotipo`) en los cuatro lados.

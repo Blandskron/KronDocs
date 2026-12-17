@@ -215,3 +215,30 @@ for (const theme of ["light", "dark"]) {
     expect(scan.violations).toEqual([]);
   });
 }
+
+for (const theme of ["light", "dark"]) {
+  test(`firma KronDocs by Blandskron con el logo del tema ${theme}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await attachApiMocks(page, { theme });
+    await page.goto("/");
+    const signature = page.locator(".sidebar-top .brand-signature");
+    await expect(signature).toBeVisible();
+    const visible = signature.getByRole("img", { name: "Blandskron" });
+    await expect(visible).toHaveCount(1);
+    const file =
+      theme === "light"
+        ? "/brand/blandskron-logo-black.webp"
+        : "/brand/blandskron-logo-white.webp";
+    await expect(visible).toHaveAttribute("src", file);
+    await expect(visible).toHaveCSS("height", "14px");
+    expect(
+      await visible.evaluate((image) => image.complete && image.naturalWidth),
+    ).toBe(2000);
+    await expect(signature).toContainText("by");
+
+    await page.getByRole("button", { name: "Cerrar menu" }).click();
+    await expect(page.locator(".sidebar .brand-signature")).toHaveCount(0);
+  });
+}

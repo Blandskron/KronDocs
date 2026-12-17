@@ -320,14 +320,6 @@
   background: var(--surface-hover);
 }
 
-.sidebar-brand-attribution {
-  text-align: center;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.08em;
-  color: var(--foreground-subtle);
-}
-
 /* Collapsed Sidebar State */
 .sidebar.collapsed .brand-wordmark-group,
 .sidebar.collapsed .sidebar-nav-item span,
@@ -336,8 +328,7 @@
 .sidebar.collapsed .history-label,
 .sidebar.collapsed .history-list,
 .sidebar.collapsed .account-copy,
-.sidebar.collapsed .sidebar-theme-toggle span,
-.sidebar.collapsed .sidebar-brand-attribution {
+.sidebar.collapsed .sidebar-theme-toggle span {
   display: none;
 }
 

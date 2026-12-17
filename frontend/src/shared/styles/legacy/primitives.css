@@ -330,9 +330,28 @@
 }
 
 .brand-signature {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   margin-top: 4px;
-  font-size: 10.5px;
-  color: var(--foreground-subtle);
+  font-size: 11px;
+  line-height: 1;
+  color: var(--foreground-muted);
+}
+
+.brand-signature-logo {
+  display: block;
+  width: auto;
+  height: 14px;
+}
+
+[data-theme="light"] .brand-signature-logo--dark,
+[data-theme="dark"] .brand-signature-logo--light {
+  display: none;
+}
+
+.login-identity .brand-signature-logo {
+  height: 16px;
 }
 
 @media (forced-colors: active) {
