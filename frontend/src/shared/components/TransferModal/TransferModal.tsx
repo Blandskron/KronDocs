@@ -2,10 +2,16 @@ import { Icon } from "@/shared/ui/kds/Icon.tsx";
 import type { Transfer } from "@/features/transfers/api/transfers.api.ts";
 import { Download, UploadCloud, X } from "lucide-react";
 import { Button, IconButton } from "@/shared/ui/kds/Button.tsx";
+import { useState } from "react";
+import { ConfirmModal } from "../ConfirmModal/ConfirmModal.tsx";
 import { ModalDialog } from "../ModalDialog.tsx";
 import { InlineAlert } from "@/shared/ui/kds/Alert.tsx";
+import { Badge } from "@/shared/ui/kds/Badge.tsx";
+import { formatDate } from "@/shared/utils/format.ts";
+import type { BadgeVariant } from "@/shared/ui/kds/Badge.tsx";
 interface TransferModalProps {
   error?: string;
+  notice?: string;
   isLoading?: boolean;
   isClearing?: boolean;
   hasMore?: boolean;
@@ -17,8 +23,11 @@ interface TransferModalProps {
   transfers?: Transfer[];
 }
 
+const TERMINAL = ["COMPLETED", "FAILED", "CANCELLED"];
+
 export function TransferModal({
   error = "",
+  notice = "",
   isLoading = false,
   isClearing = false,
   hasMore = false,
@@ -29,9 +38,16 @@ export function TransferModal({
   onClose,
   transfers = [],
 }: TransferModalProps) {
+  const [confirming, setConfirming] = useState(false);
   if (!isOpen) return null;
 
   const visibleTransfers = transfers;
+  // Limpiar solo tiene efecto si hay terminales cargados o más páginas por revisar.
+  const canClear =
+    !isLoading &&
+    (hasMore || visibleTransfers.some((row) => TERMINAL.includes(row.status)));
+  // Un fallo de carga no es un historial vacío: solo se afirma vacío tras una respuesta válida.
+  const isEmpty = !isLoading && !error && !visibleTransfers.length;
 
   return (
     <ModalDialog
@@ -52,16 +68,21 @@ export function TransferModal({
         Cargas y descargas
       </h3>
 
-      {isLoading && <p className="transfer-state">Cargando procesos...</p>}
       {error && <InlineAlert status="error">{error}</InlineAlert>}
-      {!isLoading && !visibleTransfers.length && (
+      {notice && <InlineAlert status="success">{notice}</InlineAlert>}
+      {isEmpty && (
         <p className="transfer-state">No hay cargas o descargas recientes.</p>
       )}
 
       {visibleTransfers.map((transfer) => {
         const Direction =
           transfer.direction === "DOWNLOAD" ? Download : UploadCloud;
-        const isActive = transfer.status === "RUNNING";
+        const isActive = ["PENDING", "RUNNING"].includes(transfer.status);
+        const reason =
+          transfer.status === "FAILED" &&
+          typeof transfer.metadata?.error === "string"
+            ? transfer.metadata.error
+            : "";
 
         return (
           <div
@@ -73,14 +94,32 @@ export function TransferModal({
               <div>
                 <strong>{transfer.filename}</strong>
                 <span>
-                  {formatBytes(transfer.sizeBytes)} -{" "}
-                  {formatStatus(transfer.status)}
+                  {transfer.direction === "DOWNLOAD" ? "Descarga" : "Carga"} ·{" "}
+                  {formatBytes(transfer.sizeBytes)}
+                  {transfer.createdAt && (
+                    <>
+                      {" · "}
+                      <time dateTime={transfer.createdAt}>
+                        {formatDate(transfer.createdAt)}
+                      </time>
+                    </>
+                  )}
                 </span>
+                {reason && <span className="transfer-reason">{reason}</span>}
               </div>
-              <b>{transfer.progress}%</b>
+              <Badge variant={statusVariant(transfer.status)}>
+                {formatStatus(transfer.status)}
+              </Badge>
             </div>
             {isActive && (
-              <div className="transfer-progress">
+              <div
+                className="transfer-progress"
+                role="progressbar"
+                aria-label={`Progreso de ${transfer.filename}`}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={transfer.progress}
+              >
                 <span style={{ width: `${transfer.progress}%` }} />
               </div>
             )}
@@ -88,11 +127,13 @@ export function TransferModal({
         );
       })}
 
-      <p className="transfer-state">
-        Cada limpieza elimina hasta 1000 procesos terminados y conserva los
-        activos.
+      <p className="transfer-state" role="status">
+        {isLoading
+          ? "Cargando procesos..."
+          : transfers.length === 1
+            ? "1 proceso cargado"
+            : `${transfers.length} procesos cargados`}
       </p>
-      <p className="transfer-state">{transfers.length} procesos cargados</p>
       <div className="transfer-actions">
         <Button onClick={onRefresh} disabled={isLoading || isClearing}>
           Actualizar historial
@@ -105,13 +146,24 @@ export function TransferModal({
         <Button
           variant="danger"
           className="transfer-clear"
-          onClick={onClearHistory}
+          onClick={() => setConfirming(true)}
           busy={isClearing}
-          disabled={!visibleTransfers.length}
+          disabled={!canClear}
         >
           Limpiar procesos terminados
         </Button>
       </div>
+      <ConfirmModal
+        isOpen={confirming}
+        title="Limpiar procesos terminados"
+        message="Se eliminarán de tu historial hasta 1000 procesos completados, fallidos o cancelados. Los procesos activos y los documentos no cambian. Esta acción no se puede deshacer."
+        confirmText="Limpiar"
+        onCancel={() => setConfirming(false)}
+        onConfirm={() => {
+          setConfirming(false);
+          onClearHistory();
+        }}
+      />
     </ModalDialog>
   );
 }
@@ -127,9 +179,20 @@ function formatStatus(status: string) {
   return labels[status] || status;
 }
 
+function statusVariant(status: string): BadgeVariant {
+  const variants: Record<string, BadgeVariant> = {
+    PENDING: "pending",
+    RUNNING: "info",
+    COMPLETED: "success",
+    FAILED: "danger",
+    CANCELLED: "neutral",
+  };
+  return variants[status] || "neutral";
+}
+
 function formatBytes(value: number | null) {
   if (value == null) return "Tamaño no disponible";
-  if (value === 0) return "0 B";
+  if (value < 1024) return `${value} B`;
   if (value < 1024 * 1024) return `${Math.round(value / 1024)} KB`;
   return `${(value / 1024 / 1024).toFixed(1)} MB`;
 }

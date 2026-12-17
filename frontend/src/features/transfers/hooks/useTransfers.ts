@@ -2,7 +2,8 @@ import { createTransferController } from "@/features/transfers/transfer-controll
 import type { MaybeClient } from "@/shared/api/types.ts";
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 
-export function useTransfers(apiClient: MaybeClient, { autoLoad = true } = {}) {
+// visible=false mantiene el diario activo sin consultar el historial hasta que se abra.
+export function useTransfers(apiClient: MaybeClient, { visible = true } = {}) {
   const controller = useMemo(
     () => createTransferController(apiClient),
     [apiClient],
@@ -12,8 +13,9 @@ export function useTransfers(apiClient: MaybeClient, { autoLoad = true } = {}) {
     controller.getSnapshot,
   );
   useEffect(() => {
-    controller.start(autoLoad);
+    controller.start(false);
     return () => controller.dispose();
-  }, [controller, autoLoad]);
+  }, [controller]);
+  useEffect(() => controller.setVisible(visible), [controller, visible]);
   return { ...controller, ...state };
 }

@@ -64,3 +64,16 @@ test("list keeps metadata and rejected writes preserve the original API error", 
   await assert.rejects(createTransfer(async () => { throw original; }, {}), (error) => error === original);
   await assert.rejects(updateTransfer(async () => { throw original; }, "synthetic", {}), (error) => error === original);
 });
+
+test("failure reasons stay within the metadata limit without splitting characters (TR-05)", () => {
+  // 20 000 caracteres con un emoji en el corte: antes el PATCH FAILED superaba 16384 bytes y respondía 422.
+  const message = "x".repeat(498) + "😀" + "y".repeat(20_000);
+  const payload = transferFailureUpdate(new Error(message), { conversation_id: "session" });
+  const reason = payload.metadata.error;
+  assert.equal(Array.from(reason).length, 500);
+  assert.ok(reason.endsWith("😀…"), "el corte conserva el par sustituto completo");
+  assert.ok(!/[\uD800-\uDBFF](?![\uDC00-\uDFFF])/.test(reason), "sin sustitutos huérfanos");
+  assert.ok(Buffer.byteLength(JSON.stringify(payload.metadata), "utf8") < 16_384);
+  assert.equal(payload.metadata.conversation_id, "session");
+  assert.equal(transferFailureUpdate(new Error("corto")).metadata.error, "corto");
+});

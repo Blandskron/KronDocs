@@ -17,7 +17,8 @@ Search / Chat → flujos documentales + cola independiente del diario
 | Estados y transacciones | [dominio](../app/domain/transfer_state.py), [caso de uso](../app/application/use_cases/manage_transfers.py), [repositorio](../app/infrastructure/database/repositories/transfer_repository_pg.py) |
 | Configuración y arranque | [settings](../app/config/settings.py), [lifespan y errores](../app/main.py), [Compose](../../../docker/compose/documents.yml) |
 | Esquema y rol mínimo | [esquema compartido](../../../scripts/database/schemas/001_documents.sql), [permisos](../../../scripts/database/transfer/permissions.sql), [verificador](../../../scripts/database/transfer/verify_role.sql) |
-| Consumidores web | [controlador](../../../frontend/src/features/transfers/transfer-controller.ts), [flujos](../../../frontend/src/features/transfers/document-transfer-flows.ts), [hook de Chat](../../../frontend/src/features/chat/hooks/useDocumentQuestionFlow.ts) |
+| Consumidores web | [controlador](../../../frontend/src/features/transfers/transfer-controller.ts), [flujos](../../../frontend/src/features/transfers/document-transfer-flows.ts), [hook de Chat](../../../frontend/src/features/chat/hooks/useDocumentQuestionFlow.ts), [modal](../../../frontend/src/shared/components/TransferModal/TransferModal.tsx) |
+| Auditoría y evidencia | [registro de auditoría](AUDIT.md) con inventario, hallazgos TR-01..09, mediciones y estado por endpoint |
 
 Consulta [AGENTS.md](../AGENTS.md) para colaborar y la [verificación de entrega](../../../docs/release/README.md) para evidencia transversal, alcance y avisos.
 
@@ -27,8 +28,8 @@ Todas las operaciones de negocio exigen firma RS256, token_type access, user_id 
 
 | Método bajo /api/v1 | Resultado |
 | --- | --- |
-| GET /health | Vida pública, sin consultar dependencias. |
-| GET /health/db | Clave pública RSA legible, proyecciones necesarias de tres tablas con LIMIT 0 y función de referencia ejecutable. Una sonda no nula comprueba también permisos de su propietario. Dependencia indisponible: 503 genérico. |
+| GET /health | Vida pública, sin consultar dependencias. Responde `HealthResponse` (`{"status":"ok"}`). |
+| GET /health/db | Clave pública RSA legible, proyecciones necesarias de tres tablas con LIMIT 0 y función de referencia ejecutable. Una sonda no nula comprueba también permisos de su propietario. Dependencia indisponible: 503 genérico, documentado en OpenAPI; el log `app.health` registra el tipo de fallo y el SQLSTATE, sin rutas, credenciales ni SQL. |
 | GET /transfers?limit=50&offset=0 | Página privada: items, limit, offset y has_more. Limit 1..200; offset 0..10000. Orden created_at e ID descendentes, con una fila extra para determinar has_more. |
 | POST /transfers | Crea un evento propio; 200. Cada POST es una operación nueva, sin deduplicación por nombre ni reintento automático tras perder una respuesta. |
 | PATCH /transfers/{transfer_id} | Cambia solo campos enviados de un evento propio; 200. Evento ajeno o inexistente: 404 Transfer not found. Conflicto de estado/progreso: 409. |
@@ -51,7 +52,7 @@ Cada evento responde transfer_id, owner_user_id, document_id, filename, directio
 
 En PATCH, ausente conserva; document_id/size_bytes null retiran; metadata reemplaza el objeto entero y {} lo vacía. Otros nulos y PATCH vacío se rechazan. Crear admite document_id/size_bytes nulos, pero metadata requiere objeto. metadata HTTP se mapea a metadata_ ORM y persiste en la columna JSONB; no se inventan datos históricos que antes no llegaron a guardarse.
 
-Los 422 normalizan ubicaciones y omiten valores, contexto y claves arbitrarias. JSON malformado o excesivamente profundo se rechaza con 400/422 privado según la fase de validación. SQLAlchemy y errores internos devuelven 500 genérico; las escrituras revierten la sesión. Las validaciones de dominio mantienen 400 y las referencias/eventos ajenos o inexistentes mantienen 404. No se reflejan credenciales ni detalles SQL.
+Los 422 normalizan ubicaciones y omiten valores, contexto y claves arbitrarias. JSON malformado o excesivamente profundo se rechaza con 400/422 privado según la fase de validación. SQLAlchemy y errores internos devuelven 500 genérico; las escrituras revierten la sesión. El log `app.errors` registra método, plantilla de ruta (`/transfers/{transfer_id}`), tipo de excepción y SQLSTATE: nunca la sentencia, sus parámetros, IDs, nombres de archivo ni metadata. Las validaciones de dominio mantienen 400 y las referencias/eventos ajenos o inexistentes mantienen 404. No se reflejan credenciales ni detalles SQL.
 
 ## Identidad y referencias documentales
 
@@ -67,7 +68,7 @@ Crear con document_id o enviarlo no nulo en PATCH exige lectura vigente según l
 
 No exige PROCESSED, embeddings ni allow_download para registrar: Transfer no ejecuta ni autoriza la descarga. Documento ajeno o inexistente: el mismo 404 Document not found. PATCH comprueba primero la propiedad del evento. Cada referencia enviada se revalida, aunque sea la anterior; omitirla permite corregir el diario tras revocación y null la retira.
 
-La FK SQL de transfer_events.document_id existe y usa ON DELETE SET NULL, aunque el ORM sea una proyección sin ForeignKey. Borrar un documento conserva evento y nombre; limpiar historial conserva documentos y archivos. No hay caducidad automática. No se usa create_all como migración.
+La FK SQL de transfer_events.document_id existe y usa ON DELETE SET NULL, aunque el ORM sea una proyección sin ForeignKey. El índice parcial `transfer_events_document_idx` (document_id no nulo) evita que cada borrado documental recorra todo el diario: con 300 000 eventos sintéticos, la mediana del trigger de FK en 20 borrados bajó de 817,7 ms a 99,4 ms. Borrar un documento conserva evento y nombre; limpiar historial conserva documentos y archivos. No hay caducidad automática. No se usa create_all como migración.
 
 ## Estados y concurrencia
 
@@ -89,17 +90,17 @@ El protocolo coordina escritores de Transfer; no impone reglas a SQL externo ni 
 
 ## Consumidores y límites del diario
 
-La web carga páginas de 50, muestra todos los registros cargados por scroll y ofrece Actualizar/Cargar más. El contador es de filas cargadas, no total global. Deduplicar no cambia el avance por tamaño bruto de página. Offset no es una instantánea: altas/limpiezas externas pueden mover posiciones; refresca ante cambios y al alcanzar la cota de offset. Las escrituras propias reinician la ventana en primera página.
+La biblioteca abre el historial con el botón **Cargas y descargas**; Search y Chat también lo abren desde **Ver historial** en el aviso del diario. El historial solo se consulta mientras el modal está abierto: visitar Search/Chat no pide `GET /transfers`, y una carga con etapa 65 hace 3 escrituras en vez de 3 escrituras y 4 listados. Al abrir se refresca la primera página conservando las filas en caché. La web carga páginas de 50, muestra todos los registros cargados por scroll y ofrece Actualizar/Cargar más. El contador es de filas cargadas, no total global. Deduplicar no cambia el avance por tamaño bruto de página. Offset no es una instantánea: altas/limpiezas externas pueden mover posiciones; refresca ante cambios y al alcanzar la cota de offset. Las escrituras propias reinician la ventana en primera página.
 
-El controlador por cliente/generación descarta respuestas y avisos antiguos tras refresh, desmontaje o reinicio de efectos de React. Clics repetidos de paginación/limpieza no duplican peticiones. Cargar más conserva filas ante fallos; limpiar conserva activos en caché incluso si falla la recarga. El adaptador rechaza contratos antiguos o incompletos, no los disfraza de lista vacía.
+El controlador por cliente/generación descarta respuestas y avisos antiguos tras refresh, desmontaje o reinicio de efectos de React. Clics repetidos de paginación/limpieza no duplican peticiones. Cargar más conserva filas ante fallos; limpiar conserva activos en caché incluso si falla la recarga. El adaptador rechaza contratos antiguos o incompletos, no los disfraza de lista vacía; tampoco muestra «sin procesos» cuando la carga falla. Limpiar pide confirmación con el alcance del lote, se desactiva si solo hay activos cargados y anuncia el contador efectivo; con 1000 indica que quedan más. Cada fila muestra dirección, tamaño, fecha, estado y, en `FAILED`, el motivo; los activos exponen una barra `progressbar`.
 
-Search, carga desde Chat y descarga comparten flujos que ejecutan el archivo una vez sin esperar al diario. La cola independiente ordena alta → etapa 65, si corresponde → terminal. Fallos o peticiones pendientes de alta/PATCH no bloquean el resultado documental. Su error original se propaga intacto aunque también falle guardar FAILED. Los fallos omiten progreso obsoleto y una referencia repetida que podría haberse revocado.
+Search, carga desde Chat y descarga comparten flujos que ejecutan el archivo una vez sin esperar al diario. La cola independiente ordena alta → etapa 65, si corresponde → terminal. Fallos o peticiones pendientes de alta/PATCH no bloquean el resultado documental. Su error original se propaga intacto aunque también falle guardar FAILED. El motivo guardado en `metadata.error` se recorta a 500 puntos de código sin partir caracteres, para que el PATCH `FAILED` nunca supere los 16384 bytes de metadata. Los fallos omiten progreso obsoleto y una referencia repetida que podría haberse revocado.
 
 Las advertencias se muestran fuera del modal, sobreviven al refresh y pueden cerrarse. Un cliente retirado no inicia pasos pendientes del diario ni publica avisos en el siguiente. Descartar una respuesta no revierte una petición ya confirmada; cerrar la pestaña no garantiza terminar la cola. Este historial no es entrega duradera ni auditoría autoritativa.
 
 ## Operación
 
-Prepara .env según el [README raíz](../../../README.md). Para Transfer solo se necesitan PostgreSQL y Auth; no IA, embeddings, OAuth, documentos montados ni claves privadas. El servicio no carga .env automáticamente: Compose interpola once variables explícitas, con CORS local para localhost:3000/127.0.0.1:3000 y sin credenciales de navegador.
+Prepara .env según el [README raíz](../../../README.md). Para Transfer solo se necesitan PostgreSQL y Auth; no IA, embeddings, OAuth, documentos montados ni claves privadas. El servicio no carga .env automáticamente: Compose interpola once variables explícitas, con CORS local para localhost:3000/127.0.0.1:3000 y sin credenciales de navegador. CORS solo admite GET, POST, PATCH y DELETE con las cabeceras Authorization, Content-Type y X-CSRFToken, y no expone cabeceras propias. Si el puerto 5432 del host está ocupado, levanta el stack con `POSTGRES_HOST_PORT` (por ejemplo 55432) sin editar .env.
 
 | Ajuste Compose | Predeterminado / semántica |
 | --- | --- |
@@ -153,9 +154,11 @@ docker compose -f docker/docker-compose.yml run --build --rm --no-deps transfer-
 docker compose -f docker/docker-compose.yml run --rm --no-deps transfer-tests ruff check --no-cache app tests
 docker compose -f docker/docker-compose.yml exec -T document-transfer-service python -m pip --no-cache-dir check
 docker compose -f docker/docker-compose.yml run --build --rm --no-deps transfer-audit
+# Recorrido E2E con login real de Auth, rol runtime y limpieza comprobada (14 comprobaciones).
+docker compose -f docker/docker-compose.yml run --rm --no-deps transfer-tests python tests/e2e_flow.py
 ```
 
-Desde frontend: npm ci, npm test y npm run build. La suite backend tiene 317 casos PostgreSQL/HTTP; frontend tiene 60 pruebas de contratos, controlador, flujos y render SSR. Cubren identidad, permisos, referencias/revocación, metadatos y nulos, límites/errores privados, estados, lotes, 207 eventos empatados y páginas 100/100/7, recuperación y carreras con esperas Lock observadas. Los escritores concurrentes usan login real document_transfer_runtime; preparar datos o simular borrado documental corresponde a conexiones administrativas distintas.
+`transfer-tests` y `e2e_flow.py` necesitan `POSTGRES_PASSWORD` para la URL administrativa; en una instalación con secreto generado léelo de `/run/blandskron-secrets/postgres_password` en el contenedor postgres y pásalo solo al comando, sin guardarlo. Desde frontend: npm ci, npm test, npm run build y `npx playwright test transfers`. La suite backend tiene 334 casos PostgreSQL/HTTP; frontend cubre contratos, controlador (incluida la carga perezosa), flujos, render SSR del modal y el recorrido de navegador del historial (acceso, axe en ambos temas, móvil y confirmación de limpieza). Cubren identidad, permisos, referencias/revocación, metadatos y nulos, límites/errores privados, estados, lotes, 207 eventos empatados y páginas 100/100/7, recuperación y carreras con esperas Lock observadas. Los escritores concurrentes usan login real document_transfer_runtime; preparar datos o simular borrado documental corresponde a conexiones administrativas distintas.
 
 Las pruebas usan claves/datos sintéticos, rollback o limpieza por IDs/propietarios sintéticos. Drift y readiness se prueban en bases aisladas que se retiran por nombre comprobado. Requieren TRANSFER_TEST_DATABASE_URL administrativa explícita y DATABASE_URL/PGPASSWORD runtime; Compose configura ambas. No usan create_all ni migran tablas compartidas; no ejecutar en producción. La suite conserva una deprecación del adaptador de pruebas httpx de Starlette, fuera de runtime.
 
@@ -164,6 +167,8 @@ CI valida Compose/UID/herramientas, arranque limpio, roles repetidos, auditoría
 ## Verificación de dependencias e imagen
 
 El runtime usa FastAPI 0.162.0, Starlette 1.10.0, PyJWT 2.15.1, cryptography 50.0.2, python-dotenv 1.2.4 y pip 26.3. pytest 9.0.3 queda solo en test. pip-audit 2.10.1 auditó el inventario congelado **antes** de instalar sus propias dependencias: no reportó avisos en las 30 distribuciones del runtime. Esto no equivale a ausencia general de vulnerabilidades.
+
+> **Evidencia desfasada (TR-09).** El escaneo siguiente usó la base `sha256:4840d5…`; el `Dockerfile` actual fija `python:3.12-slim@sha256:5e2bdb…`. Sus conteos no describen la imagen vigente. La auditoría del 2026-12-17 repitió pip-audit (sin avisos en 29 distribuciones), pero no Trivy, que requiere descargar `aquasec/trivy`: TRANSFER-F01/F02 siguen abiertos hasta repetir el escaneo sobre la imagen actual.
 
 El 6 de noviembre de 2026 se reconstruyó con --pull y se escaneó el artefacto exportado mediante Trivy 0.74.0, solo vulnerabilidades HIGH/CRITICAL. Base python:3.12-slim: `sha256:4840d514c583a4d3d8cad3940e68dee6f0f6f3635c12fcd0a3d74c21a5b93a54`. Manifiesto del runtime auditado: `sha256:28cdb65f8ccf693688c660abea53e980612c20f6a27d9d671f9a6a3d15a012e4`; ImageID del informe: `sha256:b7fb3fb73d59191cdaf82a1cdbf6910182ddc6c1a5ca3480966a7e32befd4b7f`. SHA-256 del informe JSON: `070a1493d2192e8eaa7e5f4a128707c038270d58f4e25bbadfdeca381321b23f`.
 

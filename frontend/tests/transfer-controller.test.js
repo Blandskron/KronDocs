@@ -107,3 +107,45 @@ test("successful clear retains active cached rows when its reload fails", async 
   assert.equal(controller.getSnapshot().transfers[0].transferId, "active");
   assert.equal(controller.getSnapshot().error, "reload failed");
 });
+
+test("a hidden history journals without listing and refreshes when opened (TR-02)", async () => {
+  const requests = [];
+  const controller = createTransferController(async (path, options) => {
+    requests.push(`${options.method} ${path}`);
+    if (options.method === "GET") return page(["row"]);
+    return { transfer_id: "synthetic", status: "RUNNING" };
+  });
+  // Como el hook con el modal cerrado: arranca sin cargar y queda oculto.
+  controller.start(false); controller.setVisible(false);
+  const journal = controller.captureJournal();
+  await journal.recordTransfer({ filename: "synthetic.txt" });
+  await journal.patchTransfer("synthetic", { progress: 65 });
+  await journal.patchTransfer("synthetic", { status: "COMPLETED", progress: 100 });
+  await settle();
+  // Antes: 1 GET al montar + 1 GET por escritura (4). Ahora: solo las 3 escrituras.
+  assert.deepEqual(requests.map((request) => request.split(" ")[0]), ["POST", "PATCH", "PATCH"]);
+  controller.setVisible(true); await settle();
+  assert.equal(requests.at(-1), "GET /api/v1/transfers?limit=50&offset=0");
+  assert.deepEqual(controller.getSnapshot().transfers.map((row) => row.transferId), ["row"]);
+  await journal.patchTransfer("synthetic", { metadata: {} }); await settle();
+  // Con el historial abierto, cada escritura vuelve a mostrar la primera página.
+  assert.equal(requests.filter((request) => request.startsWith("GET")).length, 2);
+});
+
+test("clear reports the effective count and asks to repeat a full batch (TR-06)", async () => {
+  for (const [count, expected] of [[0, /No había procesos terminados/], [1, /Se eliminó 1 proceso terminado\./], [7, /Se eliminaron 7 procesos/], [1000, /Quedan más: vuelve a limpiar/]]) {
+    const controller = createTransferController(async (_path, options) => (options.method === "DELETE" ? { count } : page([])));
+    controller.start(false);
+    assert.equal(await controller.clearHistory(), true);
+    assert.match(controller.getSnapshot().notice, expected);
+    controller.setVisible(true);
+    assert.equal(controller.getSnapshot().notice, "", "reopening hides an old result");
+  }
+  for (const payload of [null, {}, { count: -1 }, { count: 1.5 }, { count: "3" }]) {
+    const controller = createTransferController(async () => payload);
+    controller.start(false);
+    assert.equal(await controller.clearHistory(), false);
+    assert.match(controller.getSnapshot().error, /incompatible/);
+    assert.equal(controller.getSnapshot().notice, "");
+  }
+});

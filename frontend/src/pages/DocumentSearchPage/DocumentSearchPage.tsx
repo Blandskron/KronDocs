@@ -29,7 +29,9 @@ import { useDriveImport } from "@/features/google-drive-import/useDriveImport.ts
 import { useSidebarState } from "@/shared/hooks/useSidebarState.ts";
 import { toError } from "@/shared/lib/errors.ts";
 import { formatDate } from "@/shared/utils/format.ts";
+import { Button } from "@/shared/ui/kds/Button.tsx";
 import {
+  ArrowUpDown,
   Bell,
   Check,
   Cloud,
@@ -124,13 +126,15 @@ export function DocumentSearchPage({
   } = useConversations(storageScope, conversationClient);
   const search = useDocumentSearch(documentSearchClient);
   const library = useDocumentLibrary(documentLibraryClient, search.documents);
-  const transfers = useTransfers(documentTransferClient);
+  const [transfersOpen, setTransfersOpen] = useState(false);
+  const transfers = useTransfers(documentTransferClient, {
+    visible: transfersOpen,
+  });
   const [sidebarOpen, setSidebarOpen] = useSidebarState();
   const [preview, setPreview] = useState<
     (DocumentPreview & { document: DocumentItem }) | null
   >(null);
   const [actionError, setActionError] = useState("");
-  const [transfersOpen, setTransfersOpen] = useState(false);
   const [deleteModal, setDeleteModal] = useState<{
     open: boolean;
     document: DocumentItem | null;
@@ -194,13 +198,7 @@ export function DocumentSearchPage({
     hasTenantPermission(currentUser, "manage_documents");
 
   useEffect(() => {
-    function openTransfers() {
-      setTransfersOpen(true);
-    }
-
-    window.addEventListener("blandskron:open-transfers", openTransfers);
     return () => {
-      window.removeEventListener("blandskron:open-transfers", openTransfers);
       if (preview?.url) URL.revokeObjectURL(preview.url);
     };
   }, [preview?.url]);
@@ -594,6 +592,9 @@ export function DocumentSearchPage({
               >
                 Actualizar biblioteca
               </button>
+              <Button onClick={() => setTransfersOpen(true)}>
+                <ArrowUpDown size={16} aria-hidden="true" /> Cargas y descargas
+              </Button>
               <button
                 className="action-button-secondary"
                 type="button"
@@ -989,9 +990,11 @@ export function DocumentSearchPage({
         <TransferWarning
           warning={transfers.warning}
           onDismiss={transfers.dismissWarning}
+          onOpenHistory={() => setTransfersOpen(true)}
         />
         <TransferModal
           error={transfers.error}
+          notice={transfers.notice}
           isClearing={transfers.isClearing}
           hasMore={transfers.hasMore}
           onLoadMore={transfers.loadMore}

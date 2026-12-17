@@ -64,7 +64,9 @@ export function ChatPage({ onNavigate }: PageProps) {
     dismissRun,
   } = useAgentExecution(agentClient);
 
-  const transfers = useTransfers(documentTransferClient);
+  const transfers = useTransfers(documentTransferClient, {
+    visible: transfersOpen,
+  });
   const conversationsState = useConversations(storageScope, conversationClient);
   const {
     activeConversation,
@@ -108,16 +110,6 @@ export function ChatPage({ onNavigate }: PageProps) {
     busy: chat.isBusy,
     enabled: !isStarterState,
   });
-
-  useEffect(() => {
-    function openTransfers() {
-      setTransfersOpen(true);
-    }
-
-    window.addEventListener("blandskron:open-transfers", openTransfers);
-    return () =>
-      window.removeEventListener("blandskron:open-transfers", openTransfers);
-  }, []);
 
   async function handleNewConversation() {
     await createNewConversation();
@@ -316,9 +308,11 @@ export function ChatPage({ onNavigate }: PageProps) {
         <TransferWarning
           warning={transfers.warning}
           onDismiss={transfers.dismissWarning}
+          onOpenHistory={() => setTransfersOpen(true)}
         />
         <TransferModal
           error={transfers.error}
+          notice={transfers.notice}
           isClearing={transfers.isClearing}
           hasMore={transfers.hasMore}
           onLoadMore={transfers.loadMore}
