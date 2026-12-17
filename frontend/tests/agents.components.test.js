@@ -127,8 +127,12 @@ test("Agent UI components stay hidden when disabled and render accessible contro
         analysis: {
           run_id: "run_ui_1",
           facts: {
-            dates: [{ value: "2027-06-30", source_index: 1, document_id: "doc-1" }],
-            amounts: [{ value: "USD 1500", source_index: 1, document_id: "doc-1" }],
+            dates: [
+              { value: "2027-06-30", source_index: 1, document_id: "doc-1" },
+            ],
+            amounts: [
+              { value: "USD 1500", source_index: 1, document_id: "doc-1" },
+            ],
           },
           expirations: {
             reference_date: "2026-11-22",

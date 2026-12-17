@@ -35,4 +35,3 @@ test("fetchAuditLogs builds query params, forwards AbortSignal, and normalizes i
   assert.deepEqual(emptyPage.items, []);
   assert.equal(emptyPage.total, 0);
 });
-

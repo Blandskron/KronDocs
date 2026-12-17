@@ -37,6 +37,48 @@ import { Button, IconButton } from "@/shared/ui/kds/Button.tsx";
 - Hover (D-06): los botones de texto mantienen el subrayado de KDS. El botón cuadrado no tiene texto que subrayar, así que cambia fondo y borde. FB-03 sigue abierta para otros casos.
 - Las reglas legadas sin capa de un contenedor (por ejemplo `.assign-document-form footer button`) siguen teniendo prioridad sobre `.k-button` hasta E09. `.ui-button--sm` es una clase de consumidor que se retira al migrar AgentRunPanel.
 
+## Field, TextInput y Textarea
+
+[Field](Field.tsx) etiqueta un único control y lo vincula con su ayuda y su error. [TextInput y Textarea](TextInput.tsx) aplican `.k-input` y conservan la referencia DOM.
+
+```tsx
+import { Field } from "@/shared/ui/kds/Field.tsx";
+import { TextInput } from "@/shared/ui/kds/TextInput.tsx";
+
+<Field
+  label="Correo"
+  hint="El de tu espacio de trabajo."
+  error={errors.email}
+  required
+>
+  <TextInput type="email" name="email" autoComplete="email" />
+</Field>;
+```
+
+- Field genera el id si el control no lo trae y une `htmlFor`, `aria-describedby` (ayuda y error, sin borrar referencias propias) y `aria-invalid`. Un error vacío no marca el campo.
+- El error es texto visible y borde de 2 px: no depende solo del color. Muéstralo tras validar y mueve el foco al primer campo inválido al enviar.
+- `TextInput` acepta tipos de una línea (`text`, `email`, `password`, `search`, `tel`, `url`). Números, fechas, casillas y selectores tienen su propia tarea.
+- La altura sigue la densidad de KDS (`--kron-size`, `data-density` en un contenedor `.kron`). Textarea parte del doble y se redimensiona en vertical.
+- `.k-input` queda fuera de la regla legada de `global.css`, por lo que usa borde, fondo y relleno de KDS. El tamaño de letra sigue heredado hasta E09-C01.
+
+### autocomplete
+
+Indica siempre el propósito del dato (WCAG 1.3.5) para que el navegador y los gestores de contraseñas rellenen el campo:
+
+| Dato                        | Atributos                                                   |
+| --------------------------- | ----------------------------------------------------------- |
+| Usuario o correo de acceso  | `autoComplete="username"`                                   |
+| Contraseña actual           | `type="password" autoComplete="current-password"`           |
+| Contraseña nueva o repetida | `type="password" autoComplete="new-password"`               |
+| Nombre completo             | `autoComplete="name"`                                       |
+| Correo de contacto          | `type="email" autoComplete="email"`                         |
+| Teléfono                    | `type="tel" autoComplete="tel"`                             |
+| Organización                | `autoComplete="organization"`                               |
+| Búsqueda o filtro           | `type="search" autoComplete="off"`                          |
+| Claves de API o tokens      | `type="password" autoComplete="off"` y `spellCheck={false}` |
+
+No uses `autoComplete="off"` en datos personales: impide el autocompletado accesible.
+
 ## Patrón validado en Auditoría
 
 - `KdsTextInput` conserva las propiedades de un campo de texto y la referencia a HTMLInputElement. Encierra el control en un label visible o vincúlalo con htmlFor. El filtro y sus efectos pertenecen a la página.

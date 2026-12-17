@@ -40,4 +40,3 @@ test("applySm2Offline advances intervals cleanly without network or telemetry", 
     await server.close();
   }
 });
-

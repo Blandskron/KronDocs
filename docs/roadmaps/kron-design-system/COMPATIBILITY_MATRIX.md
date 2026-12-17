@@ -9,7 +9,6 @@ Alcance: **G** genérico del ecosistema KRON y **D** exclusivo del dominio docum
 | KronDocs | KDS | Estado | Alcance | Nota |
 |---|---|---|---|---|
 | `Badge` (9 tonos) | `.k-badge` + `data-status` | CA + EX | G/D | `ai`, `verified` y `pending` como extensión |
-| Campos nativos | `.k-field`, `.k-input` | CA | G | Error con `aria-invalid` + `aria-describedby` |
 | Checkbox, radio y switch | `.k-check` | CA | G | Switch sin estilo dedicado en KDS |
 | `select` | `.k-input` | CA | G | Validar flecha y oscuro |
 | `textarea` (composer) | `.k-input` | CA + EX | D | Composer con autoaltura: extensión |
@@ -48,9 +47,9 @@ Alcance: **G** genérico del ecosistema KRON y **D** exclusivo del dominio docum
 | Origen y selectores | Testigo KDS y efecto | Migración que debe resolverlo |
 | --- | --- | --- |
 | [global.css](../../../frontend/src/shared/styles/legacy/global.css) universal, body y #root | El tamaño de caja coincide. El lienzo, altura, scroll y fuente se heredan del shell. | E09-C01-T001, limitar el reset al shell antes de cambiar capas |
-| global.css, button, input, textarea, select y button:disabled | .k-button y .k-input heredan fuente, transición y cursor. `button.k-button` recupera el peso de KDS; el tamaño sigue heredado. El botón deshabilitado conserva 0,55 frente a 0,65 de KDS hasta activar la capa legado. | E02-C03-T001 y E09-C01-T001 |
+| global.css, button, input, textarea, select y button:disabled | .k-button y .k-input heredan fuente, transición y cursor. `button.k-button` recupera el peso de KDS; el tamaño sigue heredado. El botón deshabilitado conserva 0,55 frente a 0,65 de KDS hasta activar la capa legado. | E09-C01-T001 |
 | global.css, controles, a, summary y :where(...):focus-visible | Foco de .k-button y .k-input con separación de 2 px frente a 3 px. Revisar también tap-highlight. | E02-C04-T001 |
-| global.css, input excepto checkbox y radio, textarea, select y ::placeholder | .k-input conserva borde, fondo y relleno locales. Los controles nativos heredan el acento. | E02-C03-T001 y E02-C04-T001 |
+| global.css, input excepto checkbox y radio, textarea, select y ::placeholder | .k-input queda fuera de la regla y usa borde, fondo, relleno y densidad de KDS. Select y los controles nativos heredan el acento. | E02-C04-T001 |
 | global.css, a | El enlace puede ganar al color de a.k-button. Comprobar el enlace dentro de la capa kron. | E02-C02-T002 |
 | global.css, medios de movimiento reducido y colores forzados, universal y pseudoelementos, button, input, select, textarea y dialog | Mantener la protección de accesibilidad para .k-button, .k-input y .k-dialog hasta verificar equivalencia. | E09-C01-T001 |
 | [dialogs.css](../../../frontend/src/shared/styles/legacy/dialogs.css) 1–17, dialog, dialog::backdrop y dialog button | .k-dialog hereda fondo, límite y sombra. El color de .k-button dentro del diálogo requiere revisión al adoptar el adaptador. | E02-C10-T001 y E02-C10-T002 |

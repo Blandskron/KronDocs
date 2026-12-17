@@ -62,7 +62,12 @@ select {
   accent-color: var(--accent);
 }
 
-:where(input:not([type="checkbox"]):not([type="radio"]), textarea, select) {
+/* .k-input usa borde, fondo, relleno y densidad de KDS (E02-C03-T001). */
+:where(
+  input:not([type="checkbox"]):not([type="radio"]):not(.k-input),
+  textarea:not(.k-input),
+  select
+) {
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   background: var(--surface);

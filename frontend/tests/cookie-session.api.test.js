@@ -12,7 +12,9 @@ test("cookie session helpers send credentials include and X-CSRFToken", async ()
     appType: "custom",
   });
   try {
-    const mod = await server.ssrLoadModule("/src/features/auth/api/auth.api.ts");
+    const mod = await server.ssrLoadModule(
+      "/src/features/auth/api/auth.api.ts",
+    );
     assert.equal(
       mod.readCsrfToken("foo=1; csrftoken=abc%2D123; bar=2"),
       "abc-123",
@@ -55,4 +57,3 @@ test("cookie session helpers send credentials include and X-CSRFToken", async ()
     }
   }
 });
-

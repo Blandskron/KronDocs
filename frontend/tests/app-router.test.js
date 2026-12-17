@@ -22,10 +22,7 @@ test("all 15 declared appRoutes have a defined non-empty title without undefined
 
 test("normalizeRoute and splitRouteAndSearch preserve query parameters on known routes", () => {
   assert.equal(normalizeRoute("/studio?artifact=art_001"), appRoutes.studio);
-  assert.equal(
-    normalizeRoute("/documents?q=contrato"),
-    appRoutes.documents,
-  );
+  assert.equal(normalizeRoute("/documents?q=contrato"), appRoutes.documents);
   assert.equal(normalizeRoute("/unknown-route?foo=1"), appRoutes.chat);
 
   const parsed = splitRouteAndSearch("/studio?artifact=art_001");

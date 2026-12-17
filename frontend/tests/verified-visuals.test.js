@@ -32,7 +32,7 @@ test("VerifiedVisualsPanel renders SVG graph and provenance-tagged metrics, CSV 
     assert.ok(html.includes("[doc-demo#0]"));
 
     const csv = exportMod.buildVerifiedEvidenceCsv([
-      { label: "=HYPERLINK(\"http://evil\")", value: 42, provenance: "d1#0" },
+      { label: '=HYPERLINK("http://evil")', value: 42, provenance: "d1#0" },
     ]);
     assert.ok(csv.includes("'=HYPERLINK("));
     assert.ok(csv.includes("d1#0"));
@@ -40,4 +40,3 @@ test("VerifiedVisualsPanel renders SVG graph and provenance-tagged metrics, CSV 
     await server.close();
   }
 });
-

@@ -1,0 +1,28 @@
+/* Etiqueta, ayuda y error de Field. KDS 0.1.0-alpha.1 solo define la rejilla. */
+.kron .k-field > label {
+  color: var(--kron-text);
+  font-weight: var(--kron-bold);
+}
+
+.kron .k-field [data-field-required] {
+  color: var(--kron-error);
+}
+
+.kron .k-field :is([data-field-hint], [data-field-error]) {
+  margin: 0;
+}
+
+.kron .k-field [data-field-hint] {
+  color: var(--kron-secondary);
+}
+
+/* El error no depende solo del color: texto propio y borde de 2 px en el control. */
+.kron .k-field [data-field-error] {
+  color: var(--kron-error);
+  font-weight: var(--kron-bold);
+}
+
+.kron textarea.k-input {
+  min-block-size: calc(var(--kron-size) * 2);
+  resize: vertical;
+}

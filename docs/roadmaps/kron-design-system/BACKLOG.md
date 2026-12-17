@@ -11,9 +11,8 @@ Solo aparecen tareas abiertas. La última columna indica qué otras tareas abier
 | [KDS-E00-C07-T001](stages/E00.md#kds-e00-c07-t001) | Analizar la composición del bundle JS y CSS | P2 | 2 | — |
 | [KDS-E00-C07-T002](stages/E00.md#kds-e00-c07-t002) | Medir Lighthouse local de landing y app autenticada | P1 | 2 | — |
 | [KDS-E02-C02-T002](stages/E02.md#kds-e02-c02-t002) | Migrar botones directos de `widgets/` y `shared/` | P1 | 3 | — |
-| [KDS-E02-C03-T001](stages/E02.md#kds-e02-c03-t001) | Adaptadores `Field`, `TextInput` y `Textarea` con error accesible | P0 | 3 | — |
-| [KDS-E02-C03-T002](stages/E02.md#kds-e02-c03-t002) | Patrón `FormSection` y guía de formularios | P2 | 2 | KDS-E02-C03-T001 |
-| [KDS-E02-C04-T001](stages/E02.md#kds-e02-c04-t001) | Adaptadores `Select`, `Checkbox`, `Radio` y `Switch` | P1 | 3 | KDS-E02-C03-T001 |
+| [KDS-E02-C03-T002](stages/E02.md#kds-e02-c03-t002) | Patrón `FormSection` y guía de formularios | P2 | 2 | — |
+| [KDS-E02-C04-T001](stages/E02.md#kds-e02-c04-t001) | Adaptadores `Select`, `Checkbox`, `Radio` y `Switch` | P1 | 3 | — |
 | [KDS-E02-C05-T001](stages/E02.md#kds-e02-c05-t001) | Adaptador `Card` y retiro de tarjetas genéricas legadas | P1 | 2 | — |
 | [KDS-E02-C06-T001](stages/E02.md#kds-e02-c06-t001) | Adaptador `Badge` con `data-status` y tonos de extensión | P1 | 2 | — |
 | [KDS-E02-C07-T001](stages/E02.md#kds-e02-c07-t001) | Adaptador `InlineAlert` sobre `.k-alert` | P1 | 2 | KDS-E02-C06-T001 |
@@ -58,7 +57,7 @@ Solo aparecen tareas abiertas. La última columna indica qué otras tareas abier
 | [KDS-E04-C10-T001](stages/E04.md#kds-e04-c10-t001) | Selector de densidad en la cuenta | P1 | 2 | KDS-E04-C09-T001 |
 | [KDS-E04-C11-T001](stages/E04.md#kds-e04-c11-t001) | Paleta de comandos sobre tokens y `Dialog` | P1 | 3 | KDS-E02-C10-T001 |
 | [KDS-E04-C12-T001](stages/E04.md#kds-e04-c12-t001) | Layout responsive y puntos de corte unificados (VA-02) | P0 | 3 | KDS-E04-C03-T001 |
-| [KDS-E04-C13-T001](stages/E04.md#kds-e04-c13-t001) | Login, registro y configuración inicial | P1 | 5 | KDS-E02-C03-T001, KDS-E02-C07-T001 |
+| [KDS-E04-C13-T001](stages/E04.md#kds-e04-c13-t001) | Login, registro y configuración inicial | P1 | 5 | KDS-E02-C07-T001 |
 | [KDS-E04-C13-T002](stages/E04.md#kds-e04-c13-t002) | Recuperación de acceso y Google OIDC | P1 | 3 | KDS-E04-C13-T001 |
 | [KDS-E05-C01-T001](stages/E05.md#kds-e05-c01-t001) | Extraer subcomponentes de `DocumentSearchPage` sin cambio visual | P0 | 5 | KDS-E04-C12-T001 |
 | [KDS-E05-C01-T002](stages/E05.md#kds-e05-c01-t002) | Cabecera, toolbar y KPIs de la biblioteca | P1 | 3 | KDS-E05-C01-T001 |

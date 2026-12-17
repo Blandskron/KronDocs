@@ -27,14 +27,33 @@ export const KdsButton = forwardRef<HTMLButtonElement, KdsButtonProps>(
   },
 );
 
-export type KdsTextInputProps = Omit<ComponentPropsWithoutRef<"input">, "type">;
+/** Tipos de texto de una línea. Casillas, radios y selectores tienen su adaptador. */
+export type KdsTextInputType =
+  "text" | "email" | "password" | "search" | "tel" | "url";
+
+export type KdsTextInputProps = Omit<
+  ComponentPropsWithoutRef<"input">,
+  "type"
+> & { type?: KdsTextInputType };
 
 export const KdsTextInput = forwardRef<HTMLInputElement, KdsTextInputProps>(
-  function KdsTextInput({ className, ...props }, ref) {
+  function KdsTextInput({ type = "text", className, ...props }, ref) {
     return createElement("input", {
       ...props,
       ref,
-      type: "text",
+      type,
+      className: ["k-input", className].filter(Boolean).join(" "),
+    });
+  },
+);
+
+export type KdsTextareaProps = ComponentPropsWithoutRef<"textarea">;
+
+export const KdsTextarea = forwardRef<HTMLTextAreaElement, KdsTextareaProps>(
+  function KdsTextarea({ className, ...props }, ref) {
+    return createElement("textarea", {
+      ...props,
+      ref,
       className: ["k-input", className].filter(Boolean).join(" "),
     });
   },

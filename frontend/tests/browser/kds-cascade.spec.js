@@ -21,6 +21,7 @@ test("orden de capas e imports del shell", () => {
     '@import "./extensions/tokens.css" layer(krondocs-extensions);',
     '@import "./extensions/typography.css" layer(krondocs-extensions);',
     '@import "./extensions/button.css" layer(krondocs-extensions);',
+    '@import "./extensions/field.css" layer(krondocs-extensions);',
   ]);
 });
 
@@ -57,7 +58,7 @@ for (const theme of ["light", "dark"]) {
       root: true,
       sidebar: theme === "light" ? "rgb(245, 245, 245)" : "rgb(28, 28, 28)",
       disabled: ["0.55", "not-allowed"],
-      input: ["10px 12px", "2px"],
+      input: ["8px 16px", "2px"],
     });
   });
 }
@@ -156,5 +157,61 @@ for (const theme of ["light", "dark"]) {
       "color",
       await square.evaluate((element) => getComputedStyle(element).color),
     );
+  });
+}
+
+for (const theme of ["light", "dark"]) {
+  test(`campos KDS: densidad, error y contraste en ${theme}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await attachApiMocks(page, { theme });
+    await page.goto("/");
+    await expect(page.locator(".sidebar")).toBeVisible();
+    await page.evaluate(() => {
+      const section = document.createElement("section");
+      section.id = "kds-field-probes";
+      section.innerHTML = `
+        <div class="k-field">
+          <label for="probe-ok">Nombre</label>
+          <input id="probe-ok" class="k-input" aria-describedby="probe-ok-hint">
+          <p id="probe-ok-hint" data-field-hint>Como aparece en tu perfil.</p>
+        </div>
+        <div class="k-field" data-invalid="true">
+          <label for="probe-bad">Correo</label>
+          <input id="probe-bad" class="k-input" aria-invalid="true" aria-describedby="probe-bad-error">
+          <p id="probe-bad-error" data-field-error>Escribe un correo válido.</p>
+        </div>
+        <div class="kron" data-density="compact">
+          <div class="k-field">
+            <label for="probe-compact">Compacto</label>
+            <input id="probe-compact" class="k-input">
+          </div>
+        </div>`;
+      document.body.append(section);
+    });
+    const ok = page.locator("#probe-ok");
+    const bad = page.locator("#probe-bad");
+    await expect(ok).toHaveCSS("border-top-width", "1px");
+    await expect(bad).toHaveCSS("border-top-width", "2px");
+    expect(
+      await bad.evaluate((element) => getComputedStyle(element).borderTopColor),
+    ).not.toBe(
+      await ok.evaluate((element) => getComputedStyle(element).borderTopColor),
+    );
+    // La densidad de KDS fija la altura mínima del control.
+    await expect(ok).toHaveCSS("min-height", "44px");
+    await expect(page.locator("#probe-compact")).toHaveCSS(
+      "min-height",
+      "36px",
+    );
+    await ok.focus();
+    await expect(ok).toHaveCSS("outline-style", "solid");
+
+    const scan = await new AxeBuilder({ page })
+      .include("#kds-field-probes")
+      .withRules(["color-contrast", "label", "aria-valid-attr-value"])
+      .analyze();
+    expect(scan.violations).toEqual([]);
   });
 }
