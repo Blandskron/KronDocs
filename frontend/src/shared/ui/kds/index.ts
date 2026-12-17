@@ -70,3 +70,41 @@ export const KdsTable = forwardRef<HTMLTableElement, KdsTableProps>(
     });
   },
 );
+
+export type KdsSelectProps = ComponentPropsWithoutRef<"select">;
+
+export const KdsSelect = forwardRef<HTMLSelectElement, KdsSelectProps>(
+  function KdsSelect({ className, ...props }, ref) {
+    return createElement("select", {
+      ...props,
+      ref,
+      className: ["k-input", className].filter(Boolean).join(" "),
+    });
+  },
+);
+
+export type KdsCheckProps = Omit<
+  ComponentPropsWithoutRef<"input">,
+  "type" | "role"
+>;
+
+function checkControl(type: "checkbox" | "radio", isSwitch = false) {
+  return forwardRef<HTMLInputElement, KdsCheckProps>(function KdsCheck(
+    { className, ...props },
+    ref,
+  ) {
+    return createElement("input", {
+      ...props,
+      ref,
+      type,
+      role: isSwitch ? "switch" : undefined,
+      "data-switch": isSwitch ? "" : undefined,
+      className: ["k-check", className].filter(Boolean).join(" "),
+    });
+  });
+}
+
+export const KdsCheckbox = checkControl("checkbox");
+export const KdsRadio = checkControl("radio");
+/** Casilla con role="switch": el estado se anuncia como activado o desactivado. */
+export const KdsSwitch = checkControl("checkbox", true);

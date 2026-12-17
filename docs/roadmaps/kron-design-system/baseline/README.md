@@ -25,7 +25,7 @@ Estas capturas originales sirven para diagnóstico. Para validar cambios usa las
 | VA-06 | Textos técnicos expuestos al usuario: "studio.artifacts", "Plantilla P0", acciones `snake_case` | `tablet/knowledge-studio-dark.webp`, `desktop/audit-logs.webp` | Media | E06/E07 |
 | VA-07 | Ortografía: "Sin conversaciones todavia", "Areas" | Barra lateral, `mobile/admin-panel.webp` | Baja | E04/E07 |
 | VA-08 | Botones de acción de cabecera con cuatro estilos distintos en una misma fila (Documentos) | `desktop/documents.webp` | Media | E02 |
-| VA-09 | `select` nativo sin estilo coherente con los inputs (Admin móvil) | `mobile/admin-panel.webp` | Baja | E02 |
+| VA-09 | `select` nativo sin estilo coherente con los inputs (Admin móvil) | `mobile/admin-panel.webp` | Baja | Adaptador `Select` listo en E02; falta migrar Admin (E07) |
 
 En Auditoría, comprobar la lectura del JSON en E07-C07. Validar también la política CSP de Nginx antes de la entrega.
 

@@ -79,6 +79,30 @@ Indica siempre el propósito del dato (WCAG 1.3.5) para que el navegador y los g
 
 No uses `autoComplete="off"` en datos personales: impide el autocompletado accesible.
 
+## Select, Checkbox, Radio y Switch
+
+[Select](Select.tsx) es un `<select>` nativo con `.k-input`: comparte borde, densidad y tema con TextInput y usa la flecha del sistema según `color-scheme`. Colócalo dentro de un `Field` para darle etiqueta, ayuda y error.
+
+[Checkbox, Switch, Radio y RadioGroup](Checkbox.tsx) son inputs nativos con `.k-check` dentro de una etiqueta clicable (`.k-choice`).
+
+```tsx
+import { Checkbox, RadioGroup, Switch } from "@/shared/ui/kds/Checkbox.tsx";
+
+<Checkbox label="Marcar como favorito" checked={favorite} onChange={toggle} />
+<Switch label="Avisos por correo" checked={notify} onChange={(e) => setNotify(e.target.checked)} />
+<RadioGroup
+  legend="Proveedor"
+  value={provider}
+  onChange={setProvider}
+  options={[{ value: "groq", label: "Groq" }, { value: "ollama", label: "Ollama" }]}
+/>;
+```
+
+- RadioGroup usa `fieldset` y `legend` y comparte un `name`. El navegador aporta las flechas, salta las opciones deshabilitadas y Tab entra solo en la opción marcada. No añadas `tabIndex` ni manejadores de flechas propios.
+- Switch es una casilla con `role="switch"`: se anuncia como activado o desactivado y cambia con Espacio. Úsalo para ajustes con efecto inmediato; en formularios que se envían usa Checkbox.
+- KDS no define el switch. [choice.css](../../styles/extensions/choice.css) dibuja pista y pulgar con tokens (contraste ≥ 3:1 en ambos temas) y usa colores del sistema en contraste forzado.
+- Casillas y radios toman el acento de la marca (`accent-color`), con contraste ≥ 3:1 sobre el fondo.
+
 ## Dialog
 
 [Dialog](Dialog.tsx) es el único diálogo modal. `ModalDialog` lo reexporta con la misma API y `ConfirmModal` lo compone con `Button`.

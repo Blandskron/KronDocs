@@ -9,8 +9,6 @@ Alcance: **G** genérico del ecosistema KRON y **D** exclusivo del dominio docum
 | KronDocs | KDS | Estado | Alcance | Nota |
 |---|---|---|---|---|
 | `Badge` (9 tonos) | `.k-badge` + `data-status` | CA + EX | G/D | `ai`, `verified` y `pending` como extensión |
-| Checkbox, radio y switch | `.k-check` | CA | G | Switch sin estilo dedicado en KDS |
-| `select` | `.k-input` | CA | G | Validar flecha y oscuro |
 | `textarea` (composer) | `.k-input` | CA + EX | D | Composer con autoaltura: extensión |
 | `PageHeader` | `.k-toolbar` | CA + EX | G | Falta eyebrow y descripción (FB-07) |
 | `PageState` (carga, vacío, error) | `.k-spinner`, `.k-skeleton`, `.k-alert` | CA | G | Estado vacío: falta (FB-01) |
@@ -47,8 +45,8 @@ Alcance: **G** genérico del ecosistema KRON y **D** exclusivo del dominio docum
 | --- | --- | --- |
 | [global.css](../../../frontend/src/shared/styles/legacy/global.css) universal, body y #root | El tamaño de caja coincide. El lienzo, altura, scroll y fuente se heredan del shell. | E09-C01-T001, limitar el reset al shell antes de cambiar capas |
 | global.css, button, input, textarea, select y button:disabled | .k-button y .k-input heredan fuente, transición y cursor. `button.k-button` recupera el peso de KDS; el tamaño sigue heredado. El botón deshabilitado conserva 0,55 frente a 0,65 de KDS hasta activar la capa legado. | E09-C01-T001 |
-| global.css, controles, a, summary y :where(...):focus-visible | Foco de .k-button y .k-input con separación de 2 px frente a 3 px. Revisar también tap-highlight. | E02-C04-T001 |
-| global.css, input excepto checkbox y radio, textarea, select y ::placeholder | .k-input queda fuera de la regla y usa borde, fondo, relleno y densidad de KDS. Select y los controles nativos heredan el acento. | E02-C04-T001 |
+| global.css, controles, a, summary y :where(...):focus-visible | Foco de .k-button, .k-input y .k-check con separación de 2 px frente a 3 px. Revisar también tap-highlight. | E09-C01-T001 |
+| global.css, input excepto checkbox y radio, textarea, select y ::placeholder | .k-input (campos y select) queda fuera de la regla y usa borde, fondo, relleno y densidad de KDS. Casillas y radios heredan el acento con contraste ≥ 3:1. La regla queda para controles sin migrar. | E09-C01-T001 |
 | global.css, a | El enlace puede ganar al color de a.k-button. Aún no hay enlaces con aspecto de botón; comprobar el enlace dentro de la capa kron al crear el primero. | E09-C01-T001 |
 | global.css, medios de movimiento reducido y colores forzados, universal y pseudoelementos, button, input, select, textarea y dialog | Mantener la protección de accesibilidad para .k-button, .k-input y .k-dialog hasta verificar equivalencia. | E09-C01-T001 |
 | [dialogs.css](../../../frontend/src/shared/styles/legacy/dialogs.css) 1–17, dialog, dialog::backdrop y dialog button | Las reglas se limitan a `dialog:where(:not(.k-dialog))` y `.k-button` queda excluido del color de `dialog button`. Solo los `<dialog>` propios de Google Drive conservan el estilo legado. | E02-C10-T002 |
