@@ -8,6 +8,7 @@
 @import "./kds-bridge.css";
 @import "./extensions/tokens.css" layer(krondocs-extensions);
 @import "./extensions/typography.css" layer(krondocs-extensions);
+@import "./extensions/button.css" layer(krondocs-extensions);
 
 /* Conservar las métricas y controles actuales hasta migrar cada componente. */
 @layer kron {

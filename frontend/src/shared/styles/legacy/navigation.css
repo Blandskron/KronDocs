@@ -60,11 +60,13 @@
   padding: 4px 6px;
 }
 
-.sidebar-top .icon-button {
-  width: 34px;
-  height: 34px;
+.sidebar-top button[data-shape="square"] {
   border-color: transparent;
   background: transparent;
+}
+
+.sidebar-top button[data-shape="square"]:enabled:hover {
+  background: var(--surface-hover);
 }
 
 .sidebar-quick-search {

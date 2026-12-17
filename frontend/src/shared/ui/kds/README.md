@@ -17,7 +17,25 @@ El botón usa `type="button"` y la variante primaria por defecto. Solicita `subm
 - Usa `disabled` cuando corresponda. `aria-disabled` por sí solo permite activar el control.
 - Amplía [las pruebas de HTML](../../../../tests/kds-adapters.test.js) para cada variante. El render de servidor comprueba atributos. Al integrar un consumidor, verifica foco, teclado y eventos en navegador.
 
-Esta plantilla no cambia los consumidores actuales. La matriz de compatibilidad documenta las reglas globales que aún tienen prioridad.
+La matriz de compatibilidad documenta las reglas globales que aún tienen prioridad.
+
+## Button e IconButton
+
+[Button](Button.tsx) es el botón de la aplicación sobre `KdsButton`. Conserva la API anterior: la variante por defecto es `secondary`, `ghost` se traduce a `quiet` de KDS y `busy` desactiva el control y añade `aria-busy`. Importa desde `@/shared/components/Button/Button.tsx` o desde el módulo del adaptador.
+
+```tsx
+import { Button, IconButton } from "@/shared/ui/kds/Button.tsx";
+
+<Button variant="primary" type="submit" busy={saving}>Guardar</Button>
+<IconButton aria-label="Abrir navegación" onClick={open}>
+  <Icon icon={Menu} />
+</IconButton>
+```
+
+- `danger` y la forma cuadrada (`data-shape="square"`) son extensiones de KronDocs (FB-02) en [button.css](../../styles/extensions/button.css). Se retiran cuando KDS las incorpore.
+- `IconButton` exige `aria-label` o `aria-labelledby` por tipos y mide `--kron-size` (44 px por defecto) en ambos lados.
+- Hover (D-06): los botones de texto mantienen el subrayado de KDS. El botón cuadrado no tiene texto que subrayar, así que cambia fondo y borde. FB-03 sigue abierta para otros casos.
+- Las reglas legadas sin capa de un contenedor (por ejemplo `.assign-document-form footer button`) siguen teniendo prioridad sobre `.k-button` hasta E09. `.ui-button--sm` es una clase de consumidor que se retira al migrar AgentRunPanel.
 
 ## Patrón validado en Auditoría
 

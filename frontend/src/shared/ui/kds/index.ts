@@ -5,12 +5,15 @@ import {
 } from "react";
 
 export type KdsButtonProps = ComponentPropsWithoutRef<"button"> & {
-  variant?: "primary" | "secondary" | "quiet";
+  /** `danger` es una extensión de KronDocs (FB-02). */
+  variant?: "primary" | "secondary" | "quiet" | "danger";
+  /** `square` es la variante solo-icono de KronDocs (FB-02). */
+  shape?: "square";
 };
 
 export const KdsButton = forwardRef<HTMLButtonElement, KdsButtonProps>(
   function KdsButton(
-    { variant = "primary", type = "button", className, ...props },
+    { variant = "primary", shape, type = "button", className, ...props },
     ref,
   ) {
     return createElement("button", {
@@ -19,6 +22,7 @@ export const KdsButton = forwardRef<HTMLButtonElement, KdsButtonProps>(
       ref,
       className: ["k-button", className].filter(Boolean).join(" "),
       "data-variant": variant,
+      "data-shape": shape,
     });
   },
 );

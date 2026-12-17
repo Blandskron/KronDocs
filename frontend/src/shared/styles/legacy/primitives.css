@@ -1,5 +1,4 @@
 /* Shared Buttons & Icon Controls */
-.ui-button,
 .btn-primary,
 .btn-secondary,
 .btn-danger,
@@ -26,7 +25,6 @@
   text-decoration: none;
 }
 
-.ui-button:hover:not(:disabled),
 .btn-secondary:hover:not(:disabled),
 .action-button-secondary:hover:not(:disabled),
 .logout-button:hover:not(:disabled) {
@@ -34,7 +32,6 @@
   border-color: var(--border-strong);
 }
 
-.ui-button--primary,
 .btn-primary,
 .action-button-primary,
 .assign-document-form footer button[type="submit"] {
@@ -44,39 +41,25 @@
   box-shadow: var(--shadow-sm);
 }
 
-.ui-button--primary:hover:not(:disabled),
 .btn-primary:hover:not(:disabled),
 .action-button-primary:hover:not(:disabled) {
   background: var(--primary-hover);
   transform: translateY(-1px);
 }
 
-.ui-button--ghost {
-  border-color: transparent;
-  background: transparent;
-  color: var(--foreground-muted);
-}
-
-.ui-button--ghost:hover:not(:disabled) {
-  color: var(--foreground);
-  background: var(--surface-hover);
-  border-color: transparent;
-}
-
-.ui-button--danger,
 .btn-danger {
   background: var(--danger-subtle);
   color: var(--danger);
   border-color: color-mix(in srgb, var(--danger) 55%, var(--border));
 }
 
+/* Densidad que pasan los consumidores de Button. Se retira al migrar AgentRunPanel. */
 .ui-button--sm {
   min-height: 32px;
   padding: 5px 11px;
   font-size: 0.78rem;
 }
 
-.icon-button,
 .icon-action-button,
 .icon-action-button-v2 {
   display: inline-grid;
@@ -89,7 +72,6 @@
   color: var(--foreground);
 }
 
-.icon-button:hover:not(:disabled),
 .icon-action-button:hover:not(:disabled),
 .icon-action-button-v2:hover:not(:disabled) {
   background: var(--surface-hover);

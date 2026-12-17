@@ -22,6 +22,11 @@ select {
   font: inherit;
 }
 
+/* El shorthand anterior anula el peso de .k-button. El tamaño se hereda hasta E09-C01. */
+button.k-button {
+  font-weight: var(--kron-bold);
+}
+
 button {
   cursor: pointer;
   transition:

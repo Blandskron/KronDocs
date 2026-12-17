@@ -10,23 +10,22 @@ Solo aparecen tareas abiertas. La última columna indica qué otras tareas abier
 | [KDS-E00-C06-T002](stages/E00.md#kds-e00-c06-t002) | Protocolo manual de accesibilidad de línea base (teclado, NVDA, zoom 400 %) | P1 | 3 | — |
 | [KDS-E00-C07-T001](stages/E00.md#kds-e00-c07-t001) | Analizar la composición del bundle JS y CSS | P2 | 2 | — |
 | [KDS-E00-C07-T002](stages/E00.md#kds-e00-c07-t002) | Medir Lighthouse local de landing y app autenticada | P1 | 2 | — |
-| [KDS-E02-C02-T001](stages/E02.md#kds-e02-c02-t001) | Adaptadores `Button` e `IconButton` sobre `.k-button` | P0 | 3 | — |
-| [KDS-E02-C02-T002](stages/E02.md#kds-e02-c02-t002) | Migrar botones directos de `widgets/` y `shared/` | P1 | 3 | KDS-E02-C02-T001 |
-| [KDS-E02-C03-T001](stages/E02.md#kds-e02-c03-t001) | Adaptadores `Field`, `TextInput` y `Textarea` con error accesible | P0 | 3 | KDS-E02-C02-T001 |
+| [KDS-E02-C02-T002](stages/E02.md#kds-e02-c02-t002) | Migrar botones directos de `widgets/` y `shared/` | P1 | 3 | — |
+| [KDS-E02-C03-T001](stages/E02.md#kds-e02-c03-t001) | Adaptadores `Field`, `TextInput` y `Textarea` con error accesible | P0 | 3 | — |
 | [KDS-E02-C03-T002](stages/E02.md#kds-e02-c03-t002) | Patrón `FormSection` y guía de formularios | P2 | 2 | KDS-E02-C03-T001 |
 | [KDS-E02-C04-T001](stages/E02.md#kds-e02-c04-t001) | Adaptadores `Select`, `Checkbox`, `Radio` y `Switch` | P1 | 3 | KDS-E02-C03-T001 |
 | [KDS-E02-C05-T001](stages/E02.md#kds-e02-c05-t001) | Adaptador `Card` y retiro de tarjetas genéricas legadas | P1 | 2 | — |
 | [KDS-E02-C06-T001](stages/E02.md#kds-e02-c06-t001) | Adaptador `Badge` con `data-status` y tonos de extensión | P1 | 2 | — |
 | [KDS-E02-C07-T001](stages/E02.md#kds-e02-c07-t001) | Adaptador `InlineAlert` sobre `.k-alert` | P1 | 2 | KDS-E02-C06-T001 |
 | [KDS-E02-C07-T002](stages/E02.md#kds-e02-c07-t002) | Notificaciones globales (toast) como extensión FB-01 | P2 | 3 | KDS-E02-C07-T001 |
-| [KDS-E02-C08-T001](stages/E02.md#kds-e02-c08-t001) | Investigar e implementar `Tooltip` accesible (FB-12) | P3 | 3 | KDS-E02-C02-T001 |
-| [KDS-E02-C09-T001](stages/E02.md#kds-e02-c09-t001) | `ActionMenu` (APG Menu Button) como extensión FB-13 | P1 | 5 | KDS-E02-C02-T001 |
-| [KDS-E02-C10-T001](stages/E02.md#kds-e02-c10-t001) | Adaptador `Dialog` sobre `.k-dialog` conservando la lógica de `ModalDialog` | P0 | 3 | KDS-E02-C02-T001 |
+| [KDS-E02-C08-T001](stages/E02.md#kds-e02-c08-t001) | Investigar e implementar `Tooltip` accesible (FB-12) | P3 | 3 | — |
+| [KDS-E02-C09-T001](stages/E02.md#kds-e02-c09-t001) | `ActionMenu` (APG Menu Button) como extensión FB-13 | P1 | 5 | — |
+| [KDS-E02-C10-T001](stages/E02.md#kds-e02-c10-t001) | Adaptador `Dialog` sobre `.k-dialog` conservando la lógica de `ModalDialog` | P0 | 3 | — |
 | [KDS-E02-C10-T002](stages/E02.md#kds-e02-c10-t002) | Migrar `<dialog>` propios de Google Drive a `Dialog` | P1 | 2 | KDS-E02-C10-T001 |
 | [KDS-E02-C11-T001](stages/E02.md#kds-e02-c11-t001) | `DataTable` sobre `.k-table` con modo responsive | P1 | 3 | — |
-| [KDS-E02-C12-T001](stages/E02.md#kds-e02-c12-t001) | `Pagination` sobre `k-nav` y migración de `LibraryPagination` | P2 | 2 | KDS-E02-C02-T001 |
+| [KDS-E02-C12-T001](stages/E02.md#kds-e02-c12-t001) | `Pagination` sobre `k-nav` y migración de `LibraryPagination` | P2 | 2 | — |
 | [KDS-E02-C13-T001](stages/E02.md#kds-e02-c13-t001) | `Skeleton` y `Spinner` + `PageState` | P2 | 2 | — |
-| [KDS-E02-C14-T001](stages/E02.md#kds-e02-c14-t001) | `EmptyState` (FB-01) con primera acción | P1 | 2 | KDS-E02-C02-T001 |
+| [KDS-E02-C14-T001](stages/E02.md#kds-e02-c14-t001) | `EmptyState` (FB-01) con primera acción | P1 | 2 | — |
 | [KDS-E02-C15-T001](stages/E02.md#kds-e02-c15-t001) | `ErrorState` y fallback de `ErrorBoundary` | P1 | 2 | KDS-E02-C07-T001 |
 | [KDS-E02-C16-T001](stages/E02.md#kds-e02-c16-t001) | `Progress` determinado e indeterminado (FB-16) | P2 | 2 | — |
 | [KDS-E03-C01-T001](stages/E03.md#kds-e03-c01-t001) | Auditar landing: axe, Lighthouse, enlaces y promesas | P2 | 2 | — |
@@ -47,7 +46,7 @@ Solo aparecen tareas abiertas. La última columna indica qué otras tareas abier
 | [KDS-E04-C01-T001](stages/E04.md#kds-e04-c01-t001) | `AuthenticatedLayout` único en `app/layouts` | P0 | 5 | KDS-E02-C10-T001 |
 | [KDS-E04-C01-T002](stages/E04.md#kds-e04-c01-t002) | Retirar AppShell/Sidebar de las 8 páginas | P0 | 3 | KDS-E04-C01-T001 |
 | [KDS-E04-C02-T001](stages/E04.md#kds-e04-c02-t001) | Barra superior móvil única (VA-01) | P0 | 2 | KDS-E04-C01-T002 |
-| [KDS-E04-C02-T002](stages/E04.md#kds-e04-c02-t002) | `PageHeader` con eyebrow, título, descripción y acciones (FB-07) | P1 | 3 | KDS-E02-C02-T001 |
+| [KDS-E04-C02-T002](stages/E04.md#kds-e04-c02-t002) | `PageHeader` con eyebrow, título, descripción y acciones (FB-07) | P1 | 3 | — |
 | [KDS-E04-C02-T003](stages/E04.md#kds-e04-c02-t003) | Aplicar `PageHeader` a todas las páginas | P1 | 3 | KDS-E04-C02-T002 |
 | [KDS-E04-C03-T001](stages/E04.md#kds-e04-c03-t001) | Sidebar sobre `k-nav` con colapso y drawer (FB-10) | P0 | 3 | KDS-E04-C01-T001 |
 | [KDS-E04-C04-T001](stages/E04.md#kds-e04-c04-t001) | Navegación principal: `aria-current`, permisos y orden | P1 | 2 | KDS-E04-C03-T001 |

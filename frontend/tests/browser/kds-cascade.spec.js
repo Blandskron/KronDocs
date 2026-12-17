@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { attachApiMocks } from "../../../scripts/screenshots/capture_showcase_local.mjs";
@@ -19,6 +20,7 @@ test("orden de capas e imports del shell", () => {
     '@import "./kds-bridge.css";',
     '@import "./extensions/tokens.css" layer(krondocs-extensions);',
     '@import "./extensions/typography.css" layer(krondocs-extensions);',
+    '@import "./extensions/button.css" layer(krondocs-extensions);',
   ]);
 });
 
@@ -104,5 +106,55 @@ for (const theme of ["light", "dark"]) {
     await expect(icon).toHaveCSS("width", "21px");
     await page.setViewportSize({ width: 390, height: 844 });
     await expect(title).toHaveCSS("font-size", "24px");
+  });
+}
+
+for (const theme of ["light", "dark"]) {
+  test(`botones KDS: área táctil, hover y contraste en ${theme}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await attachApiMocks(page, { theme });
+    await page.goto("/");
+    const toggle = page.getByRole("button", { name: "Cerrar menu" });
+    await expect(toggle).toHaveAttribute("data-shape", "square");
+    const box = await toggle.boundingBox();
+    expect(box.width).toBeGreaterThanOrEqual(40);
+    expect(box.height).toBeGreaterThanOrEqual(40);
+
+    await page.evaluate(() => {
+      const section = document.createElement("section");
+      section.id = "kds-button-probes";
+      section.innerHTML =
+        '<button class="k-button" data-variant="danger">Eliminar</button>' +
+        '<button class="k-button" data-variant="secondary" data-shape="square" aria-label="Menú">≡</button>';
+      document.body.append(section);
+    });
+    const danger = page.locator("#kds-button-probes [data-variant=danger]");
+    // global.css usa `font: inherit`; el peso de KDS debe conservarse.
+    await expect(danger).toHaveCSS("font-weight", "650");
+    const square = page.locator("#kds-button-probes [data-shape=square]");
+    const before = await square.evaluate(
+      (element) => getComputedStyle(element).backgroundColor,
+    );
+    await square.hover();
+    // D-06: el subrayado de KDS no se anula; el icono necesita además fondo.
+    const hovered = await square.evaluate(
+      (element) => getComputedStyle(element).backgroundColor,
+    );
+    expect(hovered).not.toBe(before);
+    const squareBox = await square.boundingBox();
+    expect(squareBox.width).toBe(squareBox.height);
+    expect(squareBox.width).toBeGreaterThanOrEqual(40);
+
+    const scan = await new AxeBuilder({ page })
+      .include("#kds-button-probes")
+      .withRules(["color-contrast", "button-name"])
+      .analyze();
+    expect(scan.violations).toEqual([]);
+    await expect(danger).not.toHaveCSS(
+      "color",
+      await square.evaluate((element) => getComputedStyle(element).color),
+    );
   });
 }
