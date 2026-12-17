@@ -233,14 +233,14 @@ export function Sidebar({
               <MessageSquare size={16} />
               <span>{conversation.title}</span>
             </button>
-            <button
+            <IconButton
+              variant="ghost"
               className="delete-chat"
-              type="button"
               onClick={() => onDeleteConversation?.(conversation.id)}
               aria-label={`Eliminar chat ${conversation.title}`}
             >
-              <Trash2 size={14} />
-            </button>
+              <Trash2 size={14} aria-hidden="true" />
+            </IconButton>
           </div>
         ))}
         {conversations.length === 0 && (

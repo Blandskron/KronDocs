@@ -183,10 +183,6 @@ dialog button:where(:not(.k-button)) {
   position: absolute;
   right: 16px;
   top: 16px;
-  border: 0;
-  background: transparent;
-  color: var(--foreground);
-  padding: 8px;
 }
 
 .transfer-row {
@@ -243,12 +239,9 @@ dialog button:where(:not(.k-button)) {
   color: var(--danger);
 }
 
-.transfer-modal > button:not(.transfer-close) {
-  min-height: 40px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--surface-subtle);
-  color: var(--foreground);
-  padding: 8px 12px;
-  margin: 4px;
+.transfer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
 }

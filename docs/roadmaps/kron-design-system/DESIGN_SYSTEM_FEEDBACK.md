@@ -8,7 +8,7 @@ Clasificación: **CMP** componente reutilizable, **TOK** nuevo token, **VAR** nu
 |---|---|---|---|---|---|---|
 | FB-01 | CMP | Notificación o toast y estado vacío (`k-empty`) | P1 | `role=status`, sin mover foco, acción opcional, cierre con teclado | Ficha en catálogo, axe en ambos temas y prueba de teclado | E02-C07, E02-C14 |
 | FB-02 | VAR | `k-button` `data-variant="danger"` y variante cuadrada solo-icono | P1 | Contraste ≥ 4.5 y objetivo ≥ 24 px (recomendado 40) | Fichas con nombre accesible obligatorio y prueba de 3 densidades | Propuesta para KDS. Extensión en `extensions/button.css` |
-| FB-03 | VAR | Hover de botón sin subrayado para botones con icono o de toolbar | P2 | Mantener un indicador no cromático | Decisión documentada y captura en ambos temas | E02-C02 |
+| FB-03 | VAR | Hover de botón sin subrayado para botones con icono o de toolbar | P2 | Mantener un indicador no cromático | Decisión documentada y captura en ambos temas | Propuesta para KDS. D-06: el botón cuadrado usa fondo |
 | FB-04 | TOK | Roles semánticos `ai`, `verified` y `pending` (texto, fondo y borde) | P1 | Contraste validado por `scripts/tokens.mjs` | Tokens en `themes.json` y prueba de contraste | E06-C05 |
 | FB-05 | TOK | Pasos de espaciado 20 y 48 px | P2 | Sin romper alias existentes | Escala ampliada y lint | Propuesta para KDS |
 | FB-06 | TOK | Elevación para overlays (menús, popovers y toasts) | P1 | Visible en oscuro; respeta `forced-colors` | Token `--kron-shadow-overlay` y ficha de menú | E02-C09 |

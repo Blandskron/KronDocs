@@ -1,5 +1,6 @@
 import { FileText, Mic, Plus, Send, Square, Trash2 } from "lucide-react";
 import type { ChangeEvent, KeyboardEvent, RefObject } from "react";
+import { Button, IconButton } from "@/shared/ui/kds/Button.tsx";
 import { useDictation } from "./useDictation.ts";
 interface ComposerProps {
   fileInputRef: RefObject<HTMLInputElement | null>;
@@ -46,34 +47,34 @@ export function ChatComposer({
         <div className="attachment-bar">
           <FileText size={16} aria-hidden="true" />
           <span>{selectedFile.name}</span>
-          <button
-            type="button"
+          <Button
+            variant="ghost"
             className="mini-action"
             onClick={onUploadOnly}
             disabled={isBusy}
           >
             Procesar
-          </button>
-          <button
-            type="button"
+          </Button>
+          <IconButton
+            variant="ghost"
             onClick={onClearFile}
             disabled={isBusy}
             aria-label="Quitar archivo"
           >
-            <Trash2 size={15} />
-          </button>
+            <Trash2 size={15} aria-hidden="true" />
+          </IconButton>
         </div>
       )}
       <div className="composer-box">
-        <button
+        <IconButton
+          variant="ghost"
           className="attach-button"
-          type="button"
           onClick={onOpenFilePicker}
           disabled={isBusy}
           aria-label="Adjuntar documento"
         >
-          <Plus size={20} />
-        </button>
+          <Plus size={20} aria-hidden="true" />
+        </IconButton>
         <textarea
           aria-label="Pregunta documental"
           aria-describedby="composer-help"
@@ -87,9 +88,9 @@ export function ChatComposer({
           }
         />
         {dictation.supported && (
-          <button
+          <IconButton
+            variant="ghost"
             className="mic-button"
-            type="button"
             aria-label={
               dictation.listening ? "Detener dictado" : "Dictar por voz"
             }
@@ -97,18 +98,22 @@ export function ChatComposer({
             disabled={isBusy}
             onClick={dictation.toggle}
           >
-            {dictation.listening ? <Square size={17} /> : <Mic size={19} />}
-          </button>
+            {dictation.listening ? (
+              <Square size={17} aria-hidden="true" />
+            ) : (
+              <Mic size={19} aria-hidden="true" />
+            )}
+          </IconButton>
         )}
-        <button
+        <IconButton
+          variant="primary"
           className="send-button"
-          type="button"
           onClick={onSubmit}
           disabled={isBusy || !question.trim()}
           aria-label="Enviar pregunta"
         >
-          <Send size={18} />
-        </button>
+          <Send size={18} aria-hidden="true" />
+        </IconButton>
       </div>
       <p className="composer-help" id="composer-help">
         Enter para enviar · Mayús + Enter para una nueva línea. Comprueba las

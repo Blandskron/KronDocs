@@ -194,11 +194,9 @@
   text-overflow: ellipsis;
 }
 
+/* Acción secundaria dentro de la fila: densidad compacta de KDS (36 px). */
 .delete-chat {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 36px;
+  --kron-size: var(--kron-compact);
   margin-right: 4px;
   background: transparent;
   border: 0;

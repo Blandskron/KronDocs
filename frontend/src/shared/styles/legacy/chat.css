@@ -438,14 +438,11 @@ button.citation-chip:hover {
   outline-offset: 0;
 }
 
+/* IconButton cuadrado de KDS: el tamaño viene de --kron-size. */
 .attach-button,
 .mic-button,
 .send-button,
 .attachment-bar button {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
   border: 0;
   border-radius: var(--radius-md);
   color: var(--foreground-muted);
@@ -540,15 +537,6 @@ button.citation-chip:hover {
   width: min(920px, 100%);
   margin-inline: auto;
   text-align: center;
-}
-
-.message-history-controls button {
-  padding: 8px 14px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  color: var(--accent);
-  font-weight: 600;
 }
 
 /* Agent Orchestrator & Code Mode components */

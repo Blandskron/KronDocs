@@ -1,6 +1,7 @@
 import { Icon } from "@/shared/ui/kds/Icon.tsx";
 import type { Transfer } from "@/features/transfers/api/transfers.api.ts";
 import { Download, UploadCloud, X } from "lucide-react";
+import { Button, IconButton } from "@/shared/ui/kds/Button.tsx";
 import { ModalDialog } from "../ModalDialog.tsx";
 interface TransferModalProps {
   error?: string;
@@ -37,14 +38,14 @@ export function TransferModal({
       aria-label="Cargas y descargas"
       onClose={onClose}
     >
-      <button
+      <IconButton
+        variant="ghost"
         className="transfer-close"
         onClick={onClose}
         aria-label="Cerrar cargas"
-        type="button"
       >
         <Icon icon={X} />
-      </button>
+      </IconButton>
       <h3>
         <Icon icon={UploadCloud} />
         Cargas y descargas
@@ -91,30 +92,25 @@ export function TransferModal({
         activos.
       </p>
       <p className="transfer-state">{transfers.length} procesos cargados</p>
-      <button
-        onClick={onRefresh}
-        type="button"
-        disabled={isLoading || isClearing}
-      >
-        Actualizar historial
-      </button>
-      {hasMore && (
-        <button
-          onClick={onLoadMore}
-          type="button"
-          disabled={isLoading || isClearing}
+      <div className="transfer-actions">
+        <Button onClick={onRefresh} disabled={isLoading || isClearing}>
+          Actualizar historial
+        </Button>
+        {hasMore && (
+          <Button onClick={onLoadMore} disabled={isLoading || isClearing}>
+            Cargar más procesos
+          </Button>
+        )}
+        <Button
+          variant="danger"
+          className="transfer-clear"
+          onClick={onClearHistory}
+          busy={isClearing}
+          disabled={!visibleTransfers.length}
         >
-          Cargar más procesos
-        </button>
-      )}
-      <button
-        className="transfer-clear"
-        onClick={onClearHistory}
-        type="button"
-        disabled={isClearing || !visibleTransfers.length}
-      >
-        Limpiar procesos terminados
-      </button>
+          Limpiar procesos terminados
+        </Button>
+      </div>
     </ModalDialog>
   );
 }

@@ -49,10 +49,10 @@ Alcance: **G** genérico del ecosistema KRON y **D** exclusivo del dominio docum
 | global.css, button, input, textarea, select y button:disabled | .k-button y .k-input heredan fuente, transición y cursor. `button.k-button` recupera el peso de KDS; el tamaño sigue heredado. El botón deshabilitado conserva 0,55 frente a 0,65 de KDS hasta activar la capa legado. | E09-C01-T001 |
 | global.css, controles, a, summary y :where(...):focus-visible | Foco de .k-button y .k-input con separación de 2 px frente a 3 px. Revisar también tap-highlight. | E02-C04-T001 |
 | global.css, input excepto checkbox y radio, textarea, select y ::placeholder | .k-input queda fuera de la regla y usa borde, fondo, relleno y densidad de KDS. Select y los controles nativos heredan el acento. | E02-C04-T001 |
-| global.css, a | El enlace puede ganar al color de a.k-button. Comprobar el enlace dentro de la capa kron. | E02-C02-T002 |
+| global.css, a | El enlace puede ganar al color de a.k-button. Aún no hay enlaces con aspecto de botón; comprobar el enlace dentro de la capa kron al crear el primero. | E09-C01-T001 |
 | global.css, medios de movimiento reducido y colores forzados, universal y pseudoelementos, button, input, select, textarea y dialog | Mantener la protección de accesibilidad para .k-button, .k-input y .k-dialog hasta verificar equivalencia. | E09-C01-T001 |
 | [dialogs.css](../../../frontend/src/shared/styles/legacy/dialogs.css) 1–17, dialog, dialog::backdrop y dialog button | Las reglas se limitan a `dialog:where(:not(.k-dialog))` y `.k-button` queda excluido del color de `dialog button`. Solo los `<dialog>` propios de Google Drive conservan el estilo legado. | E02-C10-T002 |
 | [tokens.css](../../../frontend/src/shared/styles/legacy/tokens.css), :root, data-theme y html.kron | Esquema de color, fuentes y excepciones de alto contraste compartidas por todos los controles. | E09-C01-T001, conservar las excepciones accesibles |
-| [chat.css](../../../frontend/src/shared/styles/legacy/chat.css), button.citation-chip:hover | Solo coincide al combinar citation-chip con .k-button. Revisar hover y foco al migrar el botón. | E02-C02-T002 |
+| [chat.css](../../../frontend/src/shared/styles/legacy/chat.css), button.citation-chip:hover | Solo coincide al combinar citation-chip con .k-button. Revisar hover y foco al migrar el botón. | KDS-E06-C05-T001 |
 
 Los descendientes con clases propias se revisan al migrar cada componente. E09-C01-T002 retira las hojas sin consumidores después de comprobar el orden y las capturas.

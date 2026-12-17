@@ -11,6 +11,7 @@ import {
   ListChecks,
   Loader2,
 } from "lucide-react";
+import { Button } from "@/shared/ui/kds/Button.tsx";
 import type { RefObject } from "react";
 interface ChatMessagesProps {
   conversations?: Conversation[];
@@ -63,15 +64,11 @@ export function ChatMessages({
       )}
       {hasOlderMessages && (
         <div className="message-history-controls">
-          <button
-            type="button"
-            disabled={historyLoading}
-            onClick={onLoadOlderMessages}
-          >
+          <Button busy={historyLoading} onClick={onLoadOlderMessages}>
             {historyLoading
               ? "Cargando mensajes…"
               : "Cargar mensajes anteriores"}
-          </button>
+          </Button>
           {historyError && <p role="alert">{historyError}</p>}
         </div>
       )}

@@ -243,3 +243,24 @@ for (const theme of ["light", "dark"]) {
     await expect(page.locator(".sidebar .brand-signature")).toHaveCount(0);
   });
 }
+
+test("botones migrados de widgets conservan nombre y área táctil", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await attachApiMocks(page, { theme: "light" });
+  await page.goto("/");
+  for (const name of ["Adjuntar documento", "Enviar pregunta"]) {
+    const button = page.getByRole("button", { name });
+    await expect(button).toHaveAttribute("data-shape", "square");
+    const box = await button.boundingBox();
+    expect([box.width, box.height]).toEqual([44, 44]);
+  }
+  await expect(
+    page.getByRole("button", { name: "Enviar pregunta" }),
+  ).toHaveAttribute("data-variant", "primary");
+  const remove = page.getByRole("button", { name: /^Eliminar chat / }).first();
+  await expect(remove).toHaveAttribute("data-shape", "square");
+  const box = await remove.boundingBox();
+  expect([box.width, box.height]).toEqual([36, 36]);
+});

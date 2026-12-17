@@ -1,3 +1,5 @@
+import { Button } from "@/shared/ui/kds/Button.tsx";
+
 export function TransferWarning({
   warning,
   onDismiss,
@@ -9,9 +11,9 @@ export function TransferWarning({
   return (
     <p role="status" className="transfer-state error">
       {warning}{" "}
-      <button type="button" onClick={onDismiss}>
+      <Button variant="ghost" onClick={onDismiss}>
         Cerrar aviso
-      </button>
+      </Button>
     </p>
   );
 }
