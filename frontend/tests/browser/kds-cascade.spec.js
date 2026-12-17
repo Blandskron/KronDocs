@@ -22,6 +22,7 @@ test("orden de capas e imports del shell", () => {
     '@import "./extensions/typography.css" layer(krondocs-extensions);',
     '@import "./extensions/button.css" layer(krondocs-extensions);',
     '@import "./extensions/field.css" layer(krondocs-extensions);',
+    '@import "./extensions/dialog.css" layer(krondocs-extensions);',
   ]);
 });
 

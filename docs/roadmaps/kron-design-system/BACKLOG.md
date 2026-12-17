@@ -19,8 +19,7 @@ Solo aparecen tareas abiertas. La última columna indica qué otras tareas abier
 | [KDS-E02-C07-T002](stages/E02.md#kds-e02-c07-t002) | Notificaciones globales (toast) como extensión FB-01 | P2 | 3 | KDS-E02-C07-T001 |
 | [KDS-E02-C08-T001](stages/E02.md#kds-e02-c08-t001) | Investigar e implementar `Tooltip` accesible (FB-12) | P3 | 3 | — |
 | [KDS-E02-C09-T001](stages/E02.md#kds-e02-c09-t001) | `ActionMenu` (APG Menu Button) como extensión FB-13 | P1 | 5 | — |
-| [KDS-E02-C10-T001](stages/E02.md#kds-e02-c10-t001) | Adaptador `Dialog` sobre `.k-dialog` conservando la lógica de `ModalDialog` | P0 | 3 | — |
-| [KDS-E02-C10-T002](stages/E02.md#kds-e02-c10-t002) | Migrar `<dialog>` propios de Google Drive a `Dialog` | P1 | 2 | KDS-E02-C10-T001 |
+| [KDS-E02-C10-T002](stages/E02.md#kds-e02-c10-t002) | Migrar `<dialog>` propios de Google Drive a `Dialog` | P1 | 2 | — |
 | [KDS-E02-C11-T001](stages/E02.md#kds-e02-c11-t001) | `DataTable` sobre `.k-table` con modo responsive | P1 | 3 | — |
 | [KDS-E02-C12-T001](stages/E02.md#kds-e02-c12-t001) | `Pagination` sobre `k-nav` y migración de `LibraryPagination` | P2 | 2 | — |
 | [KDS-E02-C13-T001](stages/E02.md#kds-e02-c13-t001) | `Skeleton` y `Spinner` + `PageState` | P2 | 2 | — |
@@ -42,7 +41,7 @@ Solo aparecen tareas abiertas. La última columna indica qué otras tareas abier
 | [KDS-E03-C12-T001](stages/E03.md#kds-e03-c12-t001) | Responsive de la landing (320–1440 px) | P2 | 2 | KDS-E03-C04-T001 |
 | [KDS-E03-C13-T001](stages/E03.md#kds-e03-c13-t001) | SEO: metadatos, Open Graph y datos estructurados | P2 | 1 | KDS-E03-C03-T001 |
 | [KDS-E03-C14-T001](stages/E03.md#kds-e03-c14-t001) | Accesibilidad y rendimiento de la landing | P1 | 2 | KDS-E03-C12-T001 |
-| [KDS-E04-C01-T001](stages/E04.md#kds-e04-c01-t001) | `AuthenticatedLayout` único en `app/layouts` | P0 | 5 | KDS-E02-C10-T001 |
+| [KDS-E04-C01-T001](stages/E04.md#kds-e04-c01-t001) | `AuthenticatedLayout` único en `app/layouts` | P0 | 5 | — |
 | [KDS-E04-C01-T002](stages/E04.md#kds-e04-c01-t002) | Retirar AppShell/Sidebar de las 8 páginas | P0 | 3 | KDS-E04-C01-T001 |
 | [KDS-E04-C02-T001](stages/E04.md#kds-e04-c02-t001) | Barra superior móvil única (VA-01) | P0 | 2 | KDS-E04-C01-T002 |
 | [KDS-E04-C02-T002](stages/E04.md#kds-e04-c02-t002) | `PageHeader` con eyebrow, título, descripción y acciones (FB-07) | P1 | 3 | — |
@@ -55,23 +54,23 @@ Solo aparecen tareas abiertas. La última columna indica qué otras tareas abier
 | [KDS-E04-C08-T001](stages/E04.md#kds-e04-c08-t001) | Investigar selector global de empresa | P2 | 3 | KDS-E04-C07-T001 |
 | [KDS-E04-C09-T001](stages/E04.md#kds-e04-c09-t001) | Selector de tema con `SegmentedControl` (FB-09) | P1 | 2 | KDS-E04-C03-T001 |
 | [KDS-E04-C10-T001](stages/E04.md#kds-e04-c10-t001) | Selector de densidad en la cuenta | P1 | 2 | KDS-E04-C09-T001 |
-| [KDS-E04-C11-T001](stages/E04.md#kds-e04-c11-t001) | Paleta de comandos sobre tokens y `Dialog` | P1 | 3 | KDS-E02-C10-T001 |
+| [KDS-E04-C11-T001](stages/E04.md#kds-e04-c11-t001) | Paleta de comandos sobre tokens y `Dialog` | P1 | 3 | — |
 | [KDS-E04-C12-T001](stages/E04.md#kds-e04-c12-t001) | Layout responsive y puntos de corte unificados (VA-02) | P0 | 3 | KDS-E04-C03-T001 |
 | [KDS-E04-C13-T001](stages/E04.md#kds-e04-c13-t001) | Login, registro y configuración inicial | P1 | 5 | KDS-E02-C07-T001 |
 | [KDS-E04-C13-T002](stages/E04.md#kds-e04-c13-t002) | Recuperación de acceso y Google OIDC | P1 | 3 | KDS-E04-C13-T001 |
 | [KDS-E05-C01-T001](stages/E05.md#kds-e05-c01-t001) | Extraer subcomponentes de `DocumentSearchPage` sin cambio visual | P0 | 5 | KDS-E04-C12-T001 |
 | [KDS-E05-C01-T002](stages/E05.md#kds-e05-c01-t002) | Cabecera, toolbar y KPIs de la biblioteca | P1 | 3 | KDS-E05-C01-T001 |
 | [KDS-E05-C01-T003](stages/E05.md#kds-e05-c01-t003) | `DocumentResultCard` y vistas grid/lista | P1 | 3 | KDS-E05-C01-T002, KDS-E02-C09-T001 |
-| [KDS-E05-C02-T001](stages/E05.md#kds-e05-c02-t001) | Carpetas: árbol, creación y movimiento | P1 | 3 | KDS-E05-C01-T001, KDS-E02-C10-T001 |
+| [KDS-E05-C02-T001](stages/E05.md#kds-e05-c02-t001) | Carpetas: árbol, creación y movimiento | P1 | 3 | KDS-E05-C01-T001 |
 | [KDS-E05-C03-T001](stages/E05.md#kds-e05-c03-t001) | Carga de documentos e importación Markdown/ZIP | P1 | 3 | KDS-E02-C16-T001 |
 | [KDS-E05-C04-T001](stages/E05.md#kds-e05-c04-t001) | Estados de procesamiento y OCR | P2 | 2 | KDS-E05-C03-T001 |
 | [KDS-E05-C05-T001](stages/E05.md#kds-e05-c05-t001) | Barra de búsqueda y resultados vacíos | P1 | 2 | KDS-E05-C01-T001 |
-| [KDS-E05-C06-T001](stages/E05.md#kds-e05-c06-t001) | Visor y vista previa de documentos | P2 | 3 | KDS-E02-C10-T001 |
+| [KDS-E05-C06-T001](stages/E05.md#kds-e05-c06-t001) | Visor y vista previa de documentos | P2 | 3 | — |
 | [KDS-E05-C07-T001](stages/E05.md#kds-e05-c07-t001) | Favoritos | P2 | 1 | KDS-E05-C01-T003 |
 | [KDS-E05-C08-T001](stages/E05.md#kds-e05-c08-t001) | Asignaciones y bandejas (asignados, gestionados, notificaciones) | P1 | 3 | KDS-E05-C01-T001 |
 | [KDS-E05-C09-T001](stages/E05.md#kds-e05-c09-t001) | Firmas, aprobaciones y motivo obligatorio | P1 | 3 | KDS-E05-C08-T001 |
 | [KDS-E05-C10-T001](stages/E05.md#kds-e05-c10-t001) | Aplicación Google Drive e historial | P1 | 3 | KDS-E02-C10-T002 |
-| [KDS-E05-C10-T002](stages/E05.md#kds-e05-c10-t002) | Transferencias y exportación PDF | P2 | 3 | KDS-E02-C10-T001, KDS-E02-C11-T001 |
+| [KDS-E05-C10-T002](stages/E05.md#kds-e05-c10-t002) | Transferencias y exportación PDF | P2 | 3 | KDS-E02-C11-T001 |
 | [KDS-E06-C01-T001](stages/E06.md#kds-e06-c01-t001) | Layout del chat, estado inicial y selector de modos | P1 | 5 | KDS-E04-C09-T001 |
 | [KDS-E06-C02-T001](stages/E06.md#kds-e06-c02-t001) | Burbujas de mensaje y composer (FB-18) | P1 | 3 | KDS-E06-C01-T001 |
 | [KDS-E06-C03-T001](stages/E06.md#kds-e06-c03-t001) | Historial de conversaciones en la barra lateral | P2 | 2 | KDS-E04-C03-T001 |

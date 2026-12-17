@@ -12,7 +12,6 @@ Alcance: **G** genérico del ecosistema KRON y **D** exclusivo del dominio docum
 | Checkbox, radio y switch | `.k-check` | CA | G | Switch sin estilo dedicado en KDS |
 | `select` | `.k-input` | CA | G | Validar flecha y oscuro |
 | `textarea` (composer) | `.k-input` | CA + EX | D | Composer con autoaltura: extensión |
-| `ModalDialog`, `ConfirmModal` | `.k-dialog` | CA | G | Conservar la gestión de foco del adaptador |
 | `PageHeader` | `.k-toolbar` | CA + EX | G | Falta eyebrow y descripción (FB-07) |
 | `PageState` (carga, vacío, error) | `.k-spinner`, `.k-skeleton`, `.k-alert` | CA | G | Estado vacío: falta (FB-01) |
 | Alertas en línea (`role=status/alert`) | `.k-alert` + `data-status` | CA | G | |
@@ -52,7 +51,7 @@ Alcance: **G** genérico del ecosistema KRON y **D** exclusivo del dominio docum
 | global.css, input excepto checkbox y radio, textarea, select y ::placeholder | .k-input queda fuera de la regla y usa borde, fondo, relleno y densidad de KDS. Select y los controles nativos heredan el acento. | E02-C04-T001 |
 | global.css, a | El enlace puede ganar al color de a.k-button. Comprobar el enlace dentro de la capa kron. | E02-C02-T002 |
 | global.css, medios de movimiento reducido y colores forzados, universal y pseudoelementos, button, input, select, textarea y dialog | Mantener la protección de accesibilidad para .k-button, .k-input y .k-dialog hasta verificar equivalencia. | E09-C01-T001 |
-| [dialogs.css](../../../frontend/src/shared/styles/legacy/dialogs.css) 1–17, dialog, dialog::backdrop y dialog button | .k-dialog hereda fondo, límite y sombra. El color de .k-button dentro del diálogo requiere revisión al adoptar el adaptador. | E02-C10-T001 y E02-C10-T002 |
+| [dialogs.css](../../../frontend/src/shared/styles/legacy/dialogs.css) 1–17, dialog, dialog::backdrop y dialog button | Las reglas se limitan a `dialog:where(:not(.k-dialog))` y `.k-button` queda excluido del color de `dialog button`. Solo los `<dialog>` propios de Google Drive conservan el estilo legado. | E02-C10-T002 |
 | [tokens.css](../../../frontend/src/shared/styles/legacy/tokens.css), :root, data-theme y html.kron | Esquema de color, fuentes y excepciones de alto contraste compartidas por todos los controles. | E09-C01-T001, conservar las excepciones accesibles |
 | [chat.css](../../../frontend/src/shared/styles/legacy/chat.css), button.citation-chip:hover | Solo coincide al combinar citation-chip con .k-button. Revisar hover y foco al migrar el botón. | E02-C02-T002 |
 

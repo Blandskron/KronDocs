@@ -1,21 +1,21 @@
 # Plan de adopción de Kron Design System
 
-E02 en curso. La siguiente tarea P0 disponible es [KDS-E02-C10-T001](stages/E02.md#kds-e02-c10-t001).
+E02 en curso y sin tareas P0 pendientes. La siguiente tarea disponible es [KDS-E02-C02-T002](stages/E02.md#kds-e02-c02-t002) (P1). [KDS-E04-C01-T001](stages/E04.md#kds-e04-c01-t001) ya no tiene dependencias, pero abrir E04 requiere la revisión de E02.
 
 ## Alcance pendiente
 
 | Etapa | Tareas | Puntos |
 |---|---:|---:|
 | [E00 · Investigación y diagnóstico](stages/E00.md) | 4 | 9 |
-| [E02 · Componentes fundamentales](stages/E02.md) | 17 | 43 |
+| [E02 · Componentes fundamentales](stages/E02.md) | 16 | 40 |
 | [E03 · Landing pública e identidad comercial](stages/E03.md) | 15 | 25 |
 | [E04 · Layout y navegación de la aplicación](stages/E04.md) | 17 | 47 |
 | [E05 · Migración de módulos documentales](stages/E05.md) | 13 | 37 |
 | [E06 · Inteligencia artificial y experiencias especializadas](stages/E06.md) | 16 | 46 |
 | [E07 · Administración y gestión empresarial](stages/E07.md) | 13 | 35 |
-| [E08 · Calidad, accesibilidad y rendimiento](stages/E08.md) | 17 | 43 |
+| [E08 · Calidad, accesibilidad y rendimiento](stages/E08.md) | 16 | 40 |
 | [E09 · Consolidación y Production Readiness](stages/E09.md) | 16 | 39 |
-| **Total pendiente** | **128** | **324** |
+| **Total pendiente** | **127** | **321** |
 
 El [backlog](BACKLOG.md) es el índice de trabajo abierto. Las estimaciones usan 1, 2, 3 o 5 puntos por tarea. Recalibrar con más pantallas antes de fijar fechas.
 

@@ -10,6 +10,7 @@
 @import "./extensions/typography.css" layer(krondocs-extensions);
 @import "./extensions/button.css" layer(krondocs-extensions);
 @import "./extensions/field.css" layer(krondocs-extensions);
+@import "./extensions/dialog.css" layer(krondocs-extensions);
 
 /* Conservar las métricas y controles actuales hasta migrar cada componente. */
 @layer kron {

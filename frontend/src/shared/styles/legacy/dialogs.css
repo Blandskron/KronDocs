@@ -1,4 +1,11 @@
-dialog {
+/* Las clases de layout del autor no deben mostrar un diálogo nativo cerrado. */
+dialog:not([open]) {
+  display: none;
+}
+
+/* <dialog> propios aún sin migrar a Dialog (Google Drive, E02-C10-T002).
+   :where conserva la especificidad original del selector de elemento. */
+dialog:where(:not(.k-dialog)) {
   color: var(--foreground);
   background: var(--surface);
   border: 1px solid var(--border);
@@ -8,15 +15,14 @@ dialog {
   max-height: calc(100dvh - 24px);
 }
 
-dialog::backdrop {
+dialog:where(:not(.k-dialog))::backdrop {
   background: rgb(0 0 0 / 60%);
 }
 
-dialog button {
+dialog button:where(:not(.k-button)) {
   color: var(--foreground);
 }
 
-.modal-overlay,
 .move-document-backdrop,
 .document-preview-backdrop {
   position: fixed;

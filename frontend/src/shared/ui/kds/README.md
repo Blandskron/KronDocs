@@ -79,6 +79,32 @@ Indica siempre el propósito del dato (WCAG 1.3.5) para que el navegador y los g
 
 No uses `autoComplete="off"` en datos personales: impide el autocompletado accesible.
 
+## Dialog
+
+[Dialog](Dialog.tsx) es el único diálogo modal. `ModalDialog` lo reexporta con la misma API y `ConfirmModal` lo compone con `Button`.
+
+```tsx
+import { Dialog } from "@/shared/ui/kds/Dialog.tsx";
+
+{
+  open && (
+    <Dialog
+      className="move-document-modal"
+      aria-labelledby={titleId}
+      onClose={close}
+      initialFocusRef={input}
+    >
+      …
+    </Dialog>
+  );
+}
+```
+
+- Se monta abierto con `showModal()` y se desmonta para cerrarlo. El top layer nativo vuelve inerte el fondo. El adaptador cicla Tab y Mayús + Tab, cierra con Escape o clic en el fondo y devuelve el foco al control que lo abrió si sigue en la página.
+- Dale nombre con `aria-labelledby` o `aria-label`. El foco inicial va a `initialFocusRef`, al control con `autoFocus` o al primero enfocable. En confirmaciones destructivas enfoca la acción segura.
+- El consumidor fija ancho y relleno con su clase. [dialog.css](../../styles/extensions/dialog.css) sustituye el límite de 32rem de KDS por el margen de pantalla.
+- Los `<dialog>` propios de Google Drive siguen con el estilo legado (`dialog:where(:not(.k-dialog))`) hasta E02-C10-T002.
+
 ## Patrón validado en Auditoría
 
 - `KdsTextInput` conserva las propiedades de un campo de texto y la referencia a HTMLInputElement. Encierra el control en un label visible o vincúlalo con htmlFor. El filtro y sus efectos pertenecen a la página.
