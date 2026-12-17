@@ -69,7 +69,7 @@ Recorrido narrado completo (`04:00 min`, `1280×800 HD`, audio AAC en español +
 | --- | --- |
 | [Guía de marca](docs/BRAND_GUIDELINES.md) | Identidad KronDocs, isotipo, paleta WCAG 2.2 AA, tipografía y recursos SVG. |
 | [Design System](docs/DESIGN_SYSTEM.md) | Tokens, Floating Glassmorphism, primitivas React y checklist de accesibilidad. |
-| [Roadmap KronDocs](docs/ROADMAP.md) | Etapas, criterios de aceptación verificables y evidencia de entrega. |
+| [Roadmap KronDocs](docs/ROADMAP.md) | Trabajo pendiente: adopción de KronDesignSystem, con backlog, validación y riesgos. |
 | [Arquitectura](docs/architecture.md) | Topología, límites de confianza, secuencia RAG/PDF y mapa de servicios. |
 | [Operación local](docs/operations.md) | Requisitos mínimos, modos de despliegue, respaldos, restauración, solución de problemas y desinstalación. |
 | [Verificación de entrega](docs/release/README.md) | Suite sintética, evidencias fechadas, auditoría de imágenes y alcance de CI. |

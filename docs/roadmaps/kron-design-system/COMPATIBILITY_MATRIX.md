@@ -1,6 +1,6 @@
 # Matriz de compatibilidad KronDocs ↔ KDS 0.1.0-alpha.1
 
-Estados: **CD** compatible directamente, **CA** compatible mediante adaptación (adaptador React sobre clases `.k-*`), **EX** requiere extensión de KronDocs, **KDS** requiere desarrollo en KronDesignSystem, **INV** requiere investigación adicional y **NA** no aplica.
+Solo figuran los componentes con migración pendiente. Estados: **CD** compatible directamente, **CA** compatible mediante adaptación (adaptador React sobre clases `.k-*`), **EX** requiere extensión de KronDocs, **KDS** requiere desarrollo en KronDesignSystem, **INV** requiere investigación adicional y **NA** no aplica.
 
 Alcance: **G** genérico del ecosistema KRON y **D** exclusivo del dominio documental.
 
@@ -36,8 +36,7 @@ Alcance: **G** genérico del ecosistema KRON y **D** exclusivo del dominio docum
 | `AgentRunPanel` (HITL) | — | EX | D | Usa `k-card`, `k-alert` y `k-badge` |
 | Flashcards y quiz | — | EX | D | |
 | Visor de documentos | — | EX | D | |
-| `Brand` | — | NA | D | Logo propio del producto |
-| `ErrorBoundary` | — | NA | G | Lógica |
+| `ErrorBoundary` (fallback) | `.k-alert` | CA | G | Lógica intacta; fallback con ErrorState (E02-C15) |
 
 ## Selectores compartidos que requieren revisión
 

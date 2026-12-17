@@ -1,6 +1,6 @@
 # Trabajo pendiente
 
-[Plan y prioridades](ROADMAP.md) · [Validación común](QUALITY_GATES.md)
+[Plan y prioridades](README.md) · [Validación común](QUALITY_GATES.md)
 
 Solo aparecen tareas abiertas. La última columna indica qué otras tareas abiertas deben terminar antes. El guion indica que no quedan dependencias de la tarea. Revisa también los requisitos al inicio de cada etapa. La revisión de etapa se gestiona en el plan.
 

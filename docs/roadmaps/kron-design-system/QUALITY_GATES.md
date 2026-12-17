@@ -2,15 +2,15 @@
 
 ## Presupuestos y referencias
 
-Valores iniciales de 45a52ec. Mantener todas las pruebas actuales y revisar los presupuestos tras E00-C07.
+Línea base de 45a52ec. La columna «Actual» se midió en e733551 con `npm run build`; actualizarla al cerrar cada ciclo. Revisar los presupuestos tras E00-C07.
 
-| Indicador | Línea base | Presupuesto para la migración |
-|---|---|---|
-| CSS de producción (inicial) | 60,8 kB, 11,4 kB gzip | ≤ +4 kB gzip durante la convivencia (hasta E08). Por debajo de la línea base al cerrar E09 |
-| JS inicial (`index-*.js`) | 233,9 kB, 73,9 kB gzip | ≤ +3 kB gzip por adaptadores |
-| JS total | 495,6 kB, 161,1 kB gzip | ≤ +5 % |
-| Lighthouse landing (registro previo) | Rendimiento 86 / 77 móvil, Accesibilidad 100 | No bajar. Se vuelve a medir en E00-C07-T002 |
-| Lighthouse app | Login 97/100/96/91 (registro previo) | Igual o mejor. La app autenticada se mide en E00-C07-T002 |
+| Indicador | Línea base | Actual | Presupuesto para la migración |
+|---|---|---|---|
+| CSS de producción | 60,8 kB, 11,4 kB gzip | 71,0 kB, 13,5 kB gzip (+2,1) | ≤ +4 kB gzip durante la convivencia (hasta E08). Por debajo de la línea base al cerrar E09 |
+| JS inicial (`index-*.js`) | 233,9 kB, 73,9 kB gzip | 233,6 kB, 73,8 kB gzip | ≤ +3 kB gzip por adaptadores |
+| JS total | 495,6 kB, 161,1 kB gzip | 498,1 kB, 163,1 kB gzip (+1,2 %) | ≤ +5 % |
+| Lighthouse landing (registro previo) | Rendimiento 86 / 77 móvil, Accesibilidad 100 | Sin medir | No bajar. Se vuelve a medir en E00-C07-T002 |
+| Lighthouse app | Login 97/100/96/91 (registro previo) | Sin medir | Igual o mejor. La app autenticada se mide en E00-C07-T002 |
 
 ## Controles comunes
 
@@ -32,6 +32,24 @@ Desde frontend, con las dependencias instaladas y el build actualizado, ejecutar
 Playwright fijada en ci-fast.yml. El comando habitual `npm run test:browser`
 también ejecuta las 72 comparaciones una vez. En Windows y macOS se comprueban
 los recorridos y se guardan capturas locales en test-results para revisión.
+
+Desde Windows o macOS, la comparación Linux se ejecuta con Docker desde la
+raíz sobre una copia del árbol (el volumen del repositorio se monta en solo
+lectura y `node_modules` se instala dentro del contenedor):
+
+```sh
+docker run --rm --init -v "$PWD:/src:ro" -v "$PWD/.release-reports/visual:/out" \
+  mcr.microsoft.com/playwright:v1.65.0-noble bash -c '
+  mkdir /work && cd /src && tar --exclude="*/node_modules" --exclude=./.git -cf - ./frontend ./scripts | tar -xf - -C /work
+  cd /work/frontend && npm ci && npm run build
+  npx playwright test visual.spec.js --update-snapshots=changed
+  npx playwright test visual.spec.js --repeat-each=3
+  cp -r tests/browser/visual.spec.js-snapshots /out/'
+```
+
+Usar la misma etiqueta y digest de imagen que ci-fast.yml. Revisar cada PNG
+cambiado antes de copiarlo a `frontend/tests/browser/visual.spec.js-snapshots/`;
+copiar solo los recorridos que la tarea debía cambiar.
 
 Los 12 recorridos usan los contratos sintéticos de capture_showcase_local.mjs
 en claro y oscuro a 390 × 844, 768 × 1024 y 1280 × 800. Se fijan reloj, zona
