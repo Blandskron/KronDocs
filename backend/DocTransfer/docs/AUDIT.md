@@ -38,14 +38,14 @@ Entorno: en Windows el puerto 5432 del host estaba ocupado por otro PostgreSQL. 
 | TR-06 | Media (UX) | 6 | Limpiar es irreversible pero no pide confirmación ni informa cuántos procesos eliminó, ni si quedan más tras el lote de 1000. El adaptador descarta `count`. | `TransferModal.tsx`; `clearTransferHistory`. |
 | TR-07 | Baja (UX y a11y) | 3 | Muestra «No hay cargas» también cuando la carga falla. La carga no se anuncia, la barra de progreso no tiene rol, los tamaños menores de 1 KB salen como «0 KB», faltan las fechas y el motivo de los `FAILED`. | Render SSR de `TransferModal`. |
 | TR-08 | Baja (seguridad) | Todos | CORS acepta cualquier método y cabecera y expone `Content-Disposition`, que este servicio no usa. | `main.py`. |
-| TR-09 | Baja (documentación) | — | El README da un número de pruebas desfasado y un digest base de la imagen escaneada que no coincide con el `Dockerfile` actual. | README y `Dockerfile`. |
+| TR-09 | Media (seguridad de imagen) | — | El README daba un número de pruebas desfasado y un escaneo de otra base. Al repetirlo, la imagen construida con caché tenía 11 coincidencias HIGH con corrección publicada (openssl, glibc, zstd, shadow) porque `apt-get upgrade` reutilizaba la caché. | Trivy 0.74.0: 60 coincidencias en 18 CVE con caché; 49 en 13 CVE sin corrección tras `--no-cache`. |
 
 ## Riesgos residuales aceptados
 
 - `verify_aud` está desactivado igual que en el resto de servicios: un access token de Auth sirve para cualquier API del sistema. Cambiarlo exige coordinar Auth y todos los consumidores, fuera de este alcance.
 - No hay límite de peticiones por cliente. El servicio publica solo en loopback, y el límite corresponde a un gateway que el proyecto no incluye.
 - Cada petición consulta Auth sin caché. Es una decisión documentada para no autorizar con permisos revocados.
-- TRANSFER-F01/F02 (avisos de la imagen Debian y de la copia vendorizada de pip): no se repitió el escaneo Trivy porque requiere descargar la imagen `aquasec/trivy`, que no está en esta máquina. Sigue **bloqueado** hasta autorizar la descarga.
+- TRANSFER-F01: 49 coincidencias HIGH de Debian 13.8 (13 CVE) sin corrección upstream; se reevalúan en cada reconstrucción sin caché. TRANSFER-F02 quedó cerrado: el runtime ya no contiene pip.
 
 ## Plan por ciclos
 
@@ -83,7 +83,15 @@ Orden por criticidad y dependencias. Cada ciclo define criterios de aceptación,
 | Playwright funcional (`--grep-invert visual`) | 114 superadas, 4 nuevas de `transfers.spec.js`. |
 | Regresión visual Linux (Docker, Playwright 1.65) | 12 capturas `documents` y `document-assignments` actualizadas solo por el nuevo botón; 216 de 216 en tres repeticiones; `transfers.spec.js` también pasa en Linux. |
 
+### Imagen (2026-12-17, autorizado por el usuario)
+
+| Comprobación | Resultado |
+| --- | --- |
+| Trivy 0.74.0, imagen con caché (`0f06e501…`) | 60 HIGH en 18 CVE, 11 con corrección. |
+| Trivy 0.74.0, `--pull --no-cache` (`df786d93…`, Debian 13.8) | 49 HIGH en 13 CVE, 0 con corrección, 0 críticos; Python 0. Informe `39c3bb07…`. |
+| Stack local reconstruido sin caché | openssl 3.5.10 en el contenedor; `transfer-tests` 334 y `e2e_flow.py` 14 de 14 superados de nuevo. |
+
 ### Pendiente y bloqueos
 
-- **Bloqueado:** TR-09 / TRANSFER-F01-F02. El escaneo Trivy de la imagen vigente requiere autorizar la descarga de `aquasec/trivy:0.74.0`. El README marca la evidencia anterior como desfasada.
+- Ningún bloqueo. TRANSFER-F01 queda como riesgo residual sin corrección upstream.
 - Los riesgos residuales aceptados no cambian (`verify_aud`, sin límite de peticiones, Auth sin caché).

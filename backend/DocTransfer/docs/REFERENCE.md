@@ -1,6 +1,6 @@
 # DocTransfer
 
-> Evidencia transversal fechada: [verificación de entrega](../../../docs/release/README.md). Runtime Python sin pip/ensurepip; comprobación del grafo durante el build, herramientas en test/audit. Los escaneos fechados anteriores conservan su valor histórico y no describen esta imagen.
+> Evidencia transversal fechada: [verificación de entrega](../../../docs/release/README.md). Runtime Python sin pip/ensurepip; comprobación del grafo durante el build, herramientas en test/audit. El escaneo de imagen vigente es del 2026-12-17 (ver [Verificación de dependencias e imagen](#verificación-de-dependencias-e-imagen)).
 
 Historial personal de cargas y descargas de Blandskron Documental. FastAPI registra los eventos que informa el cliente; no recibe archivos, no los descarga ni acredita su recepción. El puerto local es 8007. Google Drive usa otro recorrido y no registra aquí todas sus importaciones.
 
@@ -166,30 +166,29 @@ CI valida Compose/UID/herramientas, arranque limpio, roles repetidos, auditoría
 
 ## Verificación de dependencias e imagen
 
-El runtime usa FastAPI 0.162.0, Starlette 1.10.0, PyJWT 2.15.1, cryptography 50.0.2, python-dotenv 1.2.4 y pip 26.3. pytest 9.0.3 queda solo en test. pip-audit 2.10.1 auditó el inventario congelado **antes** de instalar sus propias dependencias: no reportó avisos en las 30 distribuciones del runtime. Esto no equivale a ausencia general de vulnerabilidades.
+El runtime usa FastAPI 0.162.0, Starlette 1.10.0, PyJWT 2.15.1, cryptography 50.0.2 y python-dotenv 1.2.4. pip solo se usa durante la construcción y se desinstala del runtime junto con ensurepip. pytest 9.0.3 y ruff quedan solo en la etapa test. pip-audit 2.10.1 auditó el inventario congelado **antes** de instalar sus propias dependencias: sin avisos en las 29 distribuciones del runtime (2026-12-17). Esto no equivale a ausencia general de vulnerabilidades.
 
-> **Evidencia desfasada (TR-09).** El escaneo siguiente usó la base `sha256:4840d5…`; el `Dockerfile` actual fija `python:3.12-slim@sha256:5e2bdb…`. Sus conteos no describen la imagen vigente. La auditoría del 2026-12-17 repitió pip-audit (sin avisos en 29 distribuciones), pero no Trivy, que requiere descargar `aquasec/trivy`: TRANSFER-F01/F02 siguen abiertos hasta repetir el escaneo sobre la imagen actual.
+El 17 de diciembre de 2026 se reconstruyó el runtime con `--pull --no-cache` y se escaneó el artefacto exportado con Trivy 0.74.0 (`aquasec/trivy@sha256:62b1e65e8869bc4b4c6aa4fa2b21595256c7c2f6018a9d9ad61caf87187c1969`), solo HIGH/CRITICAL. Base: `python:3.12-slim@sha256:5e2bdb1b0d542d5039cffb8181c65930093949194a65c365dfb1b0fe13a4fa5b`, Debian 13.8. ImageID del informe: `sha256:df786d931a23ad9e28119f0eb34a2ac0b695a47258ad56f96b40dc56c9207a0d`. SHA-256 del informe JSON: `39c3bb075fc286a220558ff10a2efb0dff400a1600fd7f7a2110c784c6206aca`.
 
-El 6 de noviembre de 2026 se reconstruyó con --pull y se escaneó el artefacto exportado mediante Trivy 0.74.0, solo vulnerabilidades HIGH/CRITICAL. Base python:3.12-slim: `sha256:4840d514c583a4d3d8cad3940e68dee6f0f6f3635c12fcd0a3d74c21a5b93a54`. Manifiesto del runtime auditado: `sha256:28cdb65f8ccf693688c660abea53e980612c20f6a27d9d671f9a6a3d15a012e4`; ImageID del informe: `sha256:b7fb3fb73d59191cdaf82a1cdbf6910182ddc6c1a5ca3480966a7e32befd4b7f`. SHA-256 del informe JSON: `070a1493d2192e8eaa7e5f4a128707c038270d58f4e25bbadfdeca381321b23f`.
-
-| Alcance | Resultado observado | Seguimiento |
+| Alcance | Resultado observado | Disposición |
 | --- | --- | --- |
-| Debian 13.7, 87 paquetes detectados | 49 coincidencias altas por paquete; 13 CVE distintos; cero críticos y ninguna versión corregida indicada por Trivy. | TRANSFER-F01: reconstruir/repetir escaneo y resolver o registrar disposición antes de despliegue público. |
-| Python instalado | pip-audit sin avisos; setuptools no figura como distribución instalada. | Mantener auditoría del inventario realmente construido. |
-| Metadatos vendorizados | Trivy reporta CVE-2025-47273 en setuptools 70.3.0 e indica 78.1.1. pip 26.3 conserva esa declaración en _vendor/vendor.txt. | TRANSFER-F02: revisar actualización upstream y repetir escaneo. Instalar otro setuptools no sustituye esa copia ni demuestra corrección. |
+| Debian 13.8 | 49 coincidencias HIGH por paquete en 13 CVE distintos; cero críticos; Trivy no indica versión corregida para ninguno. | TRANSFER-F01 abierto: sin corrección upstream. Se reevalúa en cada reconstrucción antes de un despliegue público. |
+| Python instalado | Trivy y pip-audit sin avisos. | TRANSFER-F02 cerrado: el aviso de setuptools vendorizado en pip desapareció porque el runtime ya no contiene pip. |
 
-Los CVE distintos de Debian son CVE-2025-69720, CVE-2026-119373, CVE-2026-119374, CVE-2026-119379, CVE-2026-16742, CVE-2026-54369, CVE-2026-76642, CVE-2026-76844, CVE-2026-78408, CVE-2026-78409, CVE-2026-78410, CVE-2026-85091 y CVE-2026-9538. La suma es 50 coincidencias altas de Trivy contando el aviso vendorizado, no 50 vulnerabilidades únicas instaladas. No se validó explotación de cada aviso ni se trasladan estos conteos a otras imágenes; la evidencia de la reconstrucción transversal está en docs/release/.
+CVE distintos de Debian: CVE-2025-69720 (ncurses), CVE-2026-119373, CVE-2026-119374, CVE-2026-119379 y CVE-2026-119586 (sqlite), CVE-2026-16742 (systemd), CVE-2026-54369 (acl), CVE-2026-76642, CVE-2026-78408, CVE-2026-78409 y CVE-2026-78410 (util-linux), CVE-2026-91094 (dpkg) y CVE-2026-9538 (perl-base). No se validó la explotabilidad de cada aviso; el servicio no invoca sqlite, dpkg ni las herramientas de util-linux en tiempo de ejecución, pero los paquetes siguen presentes.
 
-Para reproducir el escaneo sin montar el socket Docker, construye el runtime con --pull, expórtalo mediante docker save y ejecuta Trivy sobre ese archivo; por ejemplo desde la raíz en bash:
+**Caché de construcción.** El mismo escaneo sobre una imagen construida con caché encontró 60 coincidencias en 18 CVE, 11 de ellas con corrección ya publicada (openssl 3.5.10, glibc 2.41-12+deb13u6, zstd y shadow). La capa `apt-get upgrade` reutilizaba la caché y `--pull` no la invalida. Construye con `--no-cache` antes de auditar o desplegar, y también `docker compose build --pull --no-cache document-transfer-service` para refrescar el stack local.
+
+Para reproducir el escaneo sin montar el socket Docker, construye el runtime sin caché, expórtalo con docker save y ejecuta Trivy sobre ese archivo. Por ejemplo, desde la raíz en bash:
 
 ```sh
-docker build --pull -t blandskron-transfer-audit backend/DocTransfer
+docker build --pull --no-cache --target runtime -t blandskron-transfer-audit backend/DocTransfer
 audit_dir="$(mktemp -d)"
 docker save -o "$audit_dir/runtime.tar" blandskron-transfer-audit
-docker run --rm -v "$audit_dir:/audit" -v blandskron-trivy-cache:/root/.cache/trivy aquasec/trivy:0.74.0 image --scanners vuln --severity HIGH,CRITICAL --format json --output /audit/trivy.json --input /audit/runtime.tar
+docker run --rm -v "$audit_dir:/audit" -v blandskron-trivy-cache:/root/.cache/trivy aquasec/trivy:0.74.0 image --skip-version-check --scanners vuln --severity HIGH,CRITICAL --format json --output /audit/trivy.json --input /audit/runtime.tar
 ```
 
-Usa un directorio temporal para estos artefactos y no los agregues a Git. El resultado depende de la imagen y de la base de avisos del momento. Los seguimientos son visibles; no se ocultan CVE, no se declara libre de riesgos la imagen y no se presenta esta comprobación como escaneo de secretos o auditoría exhaustiva del código.
+Usa un directorio temporal para estos artefactos y no los agregues a Git. El resultado depende de la imagen y de la base de avisos del momento. No se ocultan CVE, no se declara libre de riesgos la imagen y no se presenta esta comprobación como escaneo de secretos o auditoría exhaustiva del código.
 
 ## Licencia
 
