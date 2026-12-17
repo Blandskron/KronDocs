@@ -164,6 +164,42 @@ import { InlineAlert } from "@/shared/ui/kds/Alert.tsx";
 - [alert.css](../../styles/extensions/alert.css) deja el tono en el borde, el fondo y el título, y el mensaje en el color de texto (≥ 4,5:1 en ambos temas).
 - Los fallos de página completa siguen en `PageState` hasta KDS-E02-C15-T001.
 
+## ActionMenu
+
+[ActionMenu](../ActionMenu.tsx) es el menú de acciones (⋮) de tarjetas, filas y cuenta. Es una extensión FB-13 porque KDS aún no publica `k-menu`; la lógica vive en el hook headless [useMenuButton](../../hooks/useMenuButton.ts).
+
+```tsx
+import { ActionMenu } from "@/shared/ui/ActionMenu.tsx";
+
+<ActionMenu
+  label={`Acciones de ${document.title}`}
+  items={[
+    { id: "open", label: "Abrir", icon: FolderOpen, onSelect: open },
+    {
+      id: "move",
+      label: "Mover",
+      icon: FolderInput,
+      onSelect: move,
+      disabled: !canMove,
+    },
+    {
+      id: "delete",
+      label: "Eliminar",
+      icon: Trash2,
+      onSelect: askDelete,
+      danger: true,
+    },
+  ]}
+/>;
+```
+
+- Sigue el [patrón APG Menu Button](https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/): Enter, Espacio o ↓ abren en el primer ítem y ↑ en el último; ↑/↓ con ciclo, Inicio/Fin y búsqueda por letra; Escape cierra y devuelve el foco al botón; Tab cierra y deja avanzar el foco; elegir devuelve el foco al botón.
+- `label` nombra el botón y el menú: incluye el objeto («Acciones de Contrato.pdf») para distinguir menús repetidos.
+- Un ítem `disabled` sigue enfocable para que se anuncie, pero no actúa. `danger` solo cambia el tono: confirma con `ConfirmModal` lo que no se puede deshacer.
+- El menú se abre hacia arriba o se alinea al inicio del botón si no cabe en el viewport.
+- [menu.css](../../styles/extensions/menu.css) usa la superficie elevada y la elevación `--kd-shadow-overlay` (FB-06, en [tokens.css](../../styles/extensions/tokens.css)); en oscuro se apoya en borde y superficie.
+- No pongas enlaces ni controles de formulario dentro: cada ítem es una acción.
+
 ## Dialog
 
 [Dialog](Dialog.tsx) es el único diálogo modal. `ModalDialog` lo reexporta con la misma API y `ConfirmModal` lo compone con `Button`.

@@ -1,0 +1,72 @@
+/* FB-13 · ActionMenu. Posición relativa al disparador; el hook elige dirección
+   (data-placement) y alineación (data-align) según el espacio disponible. */
+.kron .action-menu {
+  position: relative;
+  display: inline-flex;
+}
+
+.kron .action-menu-list {
+  position: absolute;
+  z-index: var(--kron-overlay);
+  display: grid;
+  min-inline-size: 12rem;
+  max-inline-size: min(20rem, calc(100vw - 24px));
+  padding: var(--kron-space-1);
+  border: 1px solid var(--kron-divider);
+  border-radius: var(--kron-radius);
+  background: var(--kron-raised);
+  box-shadow: var(--kd-shadow-overlay);
+}
+
+.kron .action-menu-list[data-align="end"] {
+  inset-inline-end: 0;
+}
+
+.kron .action-menu-list[data-align="start"] {
+  inset-inline-start: 0;
+}
+
+.kron .action-menu-list[data-placement="bottom"] {
+  inset-block-start: calc(100% + var(--kron-space-1));
+}
+
+.kron .action-menu-list[data-placement="top"] {
+  inset-block-end: calc(100% + var(--kron-space-1));
+}
+
+.kron .action-menu-item {
+  display: flex;
+  gap: var(--kron-space-2);
+  align-items: center;
+  min-block-size: 2.5rem;
+  padding: var(--kron-space-2) var(--kron-space-3);
+  border: 0;
+  border-radius: calc(var(--kron-radius) * 0.75);
+  background: transparent;
+  color: var(--kron-text);
+  text-align: start;
+}
+
+.kron .action-menu-item:hover,
+.kron .action-menu-item:focus-visible {
+  background: var(--kron-surface);
+}
+
+.kron .action-menu-item[data-danger] {
+  color: var(--kron-error);
+}
+
+.kron .action-menu-item[aria-disabled="true"] {
+  opacity: var(--kron-disabled);
+  cursor: not-allowed;
+}
+
+@media (forced-colors: active) {
+  .kron .action-menu-list {
+    border-color: CanvasText;
+  }
+
+  .kron .action-menu-item:focus-visible {
+    outline: 2px solid Highlight;
+  }
+}

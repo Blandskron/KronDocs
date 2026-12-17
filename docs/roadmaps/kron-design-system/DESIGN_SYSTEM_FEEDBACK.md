@@ -11,14 +11,14 @@ Clasificación: **CMP** componente reutilizable, **TOK** nuevo token, **VAR** nu
 | FB-03 | VAR | Hover de botón sin subrayado para botones con icono o de toolbar | P2 | Mantener un indicador no cromático | Decisión documentada y captura en ambos temas | Propuesta para KDS. D-06: el botón cuadrado usa fondo |
 | FB-04 | TOK | Roles semánticos `ai`, `verified` y `pending` (texto, fondo y borde) | P1 | Contraste validado por `scripts/tokens.mjs` | Tokens en `themes.json` y prueba de contraste | Propuesta para KDS. Extensión en `extensions/tokens.css` y `extensions/badge.css`; citas en E06-C05 |
 | FB-05 | TOK | Pasos de espaciado 20 y 48 px | P2 | Sin romper alias existentes | Escala ampliada y lint | Propuesta para KDS |
-| FB-06 | TOK | Elevación para overlays (menús, popovers y toasts) | P1 | Visible en oscuro; respeta `forced-colors` | Token `--kron-shadow-overlay` y ficha de menú | E02-C09 |
+| FB-06 | TOK | Elevación para overlays (menús, popovers y toasts) | P1 | Visible en oscuro; respeta `forced-colors` | Token `--kron-shadow-overlay` y ficha de menú | Propuesta para KDS. Extensión `--kd-shadow-overlay` en `extensions/tokens.css` |
 | FB-07 | CMP | Cabecera de página (`k-page-header`) con eyebrow, título, descripción y acciones | P1 | Orden de lectura correcto y reflujo a 320 px | Ficha y plantilla actualizada | E04-C02 |
 | FB-08 | BUG | `.k-icon` con `filter: invert(1)` no sirve para SVG inline `currentColor` | P1 | Iconos que hereden `color` | Ficha de icono inline y documentación de uso con `lucide` | Propuesta para KDS |
 | FB-09 | CMP | Control segmentado (`k-segmented`) para tema y modos | P1 | `radiogroup` o botones `aria-pressed`, flechas | Ficha y prueba de teclado | E04-C09, E06-C01 |
 | FB-10 | CMP | Shell con barra lateral colapsable y drawer móvil | P0 | `<dialog>` para el drawer, retorno de foco y `inert` del fondo | Plantilla, E2E a 320, 768 y 1280 px | E04-C01, E04-C03 |
 | FB-11 | A11Y | Soporte `prefers-reduced-transparency` y `prefers-contrast: more` | P2 | Superficies sólidas y bordes reforzados | Prueba con emulación de medios | E08-C04 |
 | FB-12 | INT | Equivalente React de `data-k-tip` (ayuda contextual) | P2 | Sin dependencia de `interactions.js` | Fixture React en `examples/` | E02-C08 |
-| FB-13 | CMP | Menú de acciones (`k-menu`) con botón disparador | P1 | Patrón APG Menu Button, Escape y flechas | Ficha, axe y teclado | E02-C09 |
+| FB-13 | CMP | Menú de acciones (`k-menu`) con botón disparador | P1 | Patrón APG Menu Button, Escape y flechas | Ficha, axe y teclado | Propuesta para KDS. Extensión `shared/ui/ActionMenu.tsx` y `useMenuButton` |
 | FB-14 | CMP | Tabla responsive (apilada o con scroll accesible) y cabecera ordenable | P1 | `aria-sort` y caption | Ficha a 320 px | E02-C11, E07-C08 |
 | FB-15 | CMP | Estadística o KPI (`k-stat`) con `tabular-nums` | P2 | Etiqueta asociada al valor | Ficha | E05-C01 |
 | FB-16 | CMP | Barra de progreso determinada e indeterminada | P1 | `<progress>` nativo con etiqueta | Ficha y movimiento reducido | E02-C16 |

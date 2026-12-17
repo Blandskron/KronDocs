@@ -20,7 +20,7 @@ Alcance: **G** genérico del ecosistema KRON y **D** exclusivo del dominio docum
 | `CommandPalette` | `data-k-commands` | NA (se conserva React) | G | La versión KDS manipula DOM y no conoce permisos |
 | Pestañas de vistas | `data-k-tabs` / `.k-nav` | CA | G | Usar el patrón ARIA sin `interactions.js` (React gestiona el estado) |
 | Tooltip | `data-k-tip` | INV | G | Requiere un equivalente React (FB-12) |
-| Menú de acciones (⋮) | — | KDS | G | FB-13 |
+| Menú de acciones (⋮) | — | EX → KDS | G | `ActionMenu` listo (FB-13, FB-06); consumidores en E04-C07 y E05-C01-T003 |
 | `LibraryPagination` | Ruta y paginación (`k-nav`) | CA | G | |
 | Tablas (Auditoría, Ollama y Studio) | `.k-table` | CA | G | Responsive y orden: FB-14 |
 | Tarjeta de documento | `.k-card` | CA + EX | D | Sobre `Card` (E02); migra en E05-C01-T003 |

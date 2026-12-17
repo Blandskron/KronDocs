@@ -13,7 +13,6 @@ Solo aparecen tareas abiertas. La última columna indica qué otras tareas abier
 | [KDS-E02-C03-T002](stages/E02.md#kds-e02-c03-t002) | Patrón `FormSection` y guía de formularios | P2 | 2 | — |
 | [KDS-E02-C07-T002](stages/E02.md#kds-e02-c07-t002) | Notificaciones globales (toast) como extensión FB-01 | P2 | 3 | — |
 | [KDS-E02-C08-T001](stages/E02.md#kds-e02-c08-t001) | Investigar e implementar `Tooltip` accesible (FB-12) | P3 | 3 | — |
-| [KDS-E02-C09-T001](stages/E02.md#kds-e02-c09-t001) | `ActionMenu` (APG Menu Button) como extensión FB-13 | P1 | 5 | — |
 | [KDS-E02-C10-T002](stages/E02.md#kds-e02-c10-t002) | Migrar `<dialog>` propios de Google Drive a `Dialog` | P1 | 2 | — |
 | [KDS-E02-C11-T001](stages/E02.md#kds-e02-c11-t001) | `DataTable` sobre `.k-table` con modo responsive | P1 | 3 | — |
 | [KDS-E02-C12-T001](stages/E02.md#kds-e02-c12-t001) | `Pagination` sobre `k-nav` y migración de `LibraryPagination` | P2 | 2 | — |
@@ -45,7 +44,7 @@ Solo aparecen tareas abiertas. La última columna indica qué otras tareas abier
 | [KDS-E04-C04-T001](stages/E04.md#kds-e04-c04-t001) | Navegación principal: `aria-current`, permisos y orden | P1 | 2 | KDS-E04-C03-T001 |
 | [KDS-E04-C05-T001](stages/E04.md#kds-e04-c05-t001) | Navegación secundaria (subvistas de Documentos y Aplicaciones) | P1 | 2 | KDS-E04-C04-T001 |
 | [KDS-E04-C06-T001](stages/E04.md#kds-e04-c06-t001) | Evaluar breadcrumbs para rutas anidadas | P3 | 1 | KDS-E04-C05-T001 |
-| [KDS-E04-C07-T001](stages/E04.md#kds-e04-c07-t001) | Menú de usuario con `ActionMenu` | P2 | 2 | KDS-E02-C09-T001, KDS-E04-C03-T001 |
+| [KDS-E04-C07-T001](stages/E04.md#kds-e04-c07-t001) | Menú de usuario con `ActionMenu` | P2 | 2 | KDS-E04-C03-T001 |
 | [KDS-E04-C08-T001](stages/E04.md#kds-e04-c08-t001) | Investigar selector global de empresa | P2 | 3 | KDS-E04-C07-T001 |
 | [KDS-E04-C09-T001](stages/E04.md#kds-e04-c09-t001) | Selector de tema con `SegmentedControl` (FB-09) | P1 | 2 | KDS-E04-C03-T001 |
 | [KDS-E04-C10-T001](stages/E04.md#kds-e04-c10-t001) | Selector de densidad en la cuenta | P1 | 2 | KDS-E04-C09-T001 |
@@ -55,7 +54,7 @@ Solo aparecen tareas abiertas. La última columna indica qué otras tareas abier
 | [KDS-E04-C13-T002](stages/E04.md#kds-e04-c13-t002) | Recuperación de acceso y Google OIDC | P1 | 3 | KDS-E04-C13-T001 |
 | [KDS-E05-C01-T001](stages/E05.md#kds-e05-c01-t001) | Extraer subcomponentes de `DocumentSearchPage` sin cambio visual | P0 | 5 | KDS-E04-C12-T001 |
 | [KDS-E05-C01-T002](stages/E05.md#kds-e05-c01-t002) | Cabecera, toolbar y KPIs de la biblioteca | P1 | 3 | KDS-E05-C01-T001 |
-| [KDS-E05-C01-T003](stages/E05.md#kds-e05-c01-t003) | `DocumentResultCard` y vistas grid/lista | P1 | 3 | KDS-E05-C01-T002, KDS-E02-C09-T001 |
+| [KDS-E05-C01-T003](stages/E05.md#kds-e05-c01-t003) | `DocumentResultCard` y vistas grid/lista | P1 | 3 | KDS-E05-C01-T002 |
 | [KDS-E05-C02-T001](stages/E05.md#kds-e05-c02-t001) | Carpetas: árbol, creación y movimiento | P1 | 3 | KDS-E05-C01-T001 |
 | [KDS-E05-C03-T001](stages/E05.md#kds-e05-c03-t001) | Carga de documentos e importación Markdown/ZIP | P1 | 3 | KDS-E02-C16-T001 |
 | [KDS-E05-C04-T001](stages/E05.md#kds-e05-c04-t001) | Estados de procesamiento y OCR | P2 | 2 | KDS-E05-C03-T001 |
