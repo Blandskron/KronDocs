@@ -121,6 +121,29 @@ import { Card, Inset } from "@/shared/ui/kds/Card.tsx";
 - Card no es interactiva. No la envuelvas en un enlace ni pongas enlaces que contengan otros controles: coloca el enlace en el título y las acciones como botones.
 - Las tarjetas de dominio (documento, KPI, perfil, flashcard) migran en sus etapas y se apoyan en Card.
 
+## Badge
+
+[Badge](Badge.tsx) es una etiqueta de estado sobre `.k-badge`. `shared/components/Badge` lo reexporta con la misma API.
+
+```tsx
+import { Badge } from "@/shared/ui/kds/Badge.tsx";
+
+<Badge variant="danger">Fallido</Badge>
+<Badge variant="ai" icon={<Sparkles size={11} />}>Generado por IA</Badge>
+```
+
+| `variant`                   | `data-status` | Origen                                                         |
+| --------------------------- | ------------- | -------------------------------------------------------------- |
+| `neutral` (por defecto)     | —             | KDS, tono secundario                                           |
+| `success`, `warning`        | igual         | KDS                                                            |
+| `danger`                    | `error`       | KDS                                                            |
+| `info`, `accent`            | igual         | Extensión                                                      |
+| `ai`, `verified`, `pending` | igual         | Extensión FB-04 ([tokens](../../styles/extensions/tokens.css)) |
+
+- El texto nombra el estado; el color y el icono solo lo refuerzan. No uses un badge vacío ni solo un icono.
+- El icono es decorativo y se oculta con `aria-hidden`.
+- [badge.css](../../styles/extensions/badge.css) alinea icono y texto en fila y da a cada tono texto, fondo tenue y borde con contraste ≥ 4,5:1 en ambos temas.
+
 ## Dialog
 
 [Dialog](Dialog.tsx) es el único diálogo modal. `ModalDialog` lo reexporta con la misma API y `ConfirmModal` lo compone con `Button`.

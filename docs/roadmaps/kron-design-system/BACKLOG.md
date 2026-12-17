@@ -11,8 +11,7 @@ Solo aparecen tareas abiertas. La última columna indica qué otras tareas abier
 | [KDS-E00-C07-T001](stages/E00.md#kds-e00-c07-t001) | Analizar la composición del bundle JS y CSS | P2 | 2 | — |
 | [KDS-E00-C07-T002](stages/E00.md#kds-e00-c07-t002) | Medir Lighthouse local de landing y app autenticada | P1 | 2 | — |
 | [KDS-E02-C03-T002](stages/E02.md#kds-e02-c03-t002) | Patrón `FormSection` y guía de formularios | P2 | 2 | — |
-| [KDS-E02-C06-T001](stages/E02.md#kds-e02-c06-t001) | Adaptador `Badge` con `data-status` y tonos de extensión | P1 | 2 | — |
-| [KDS-E02-C07-T001](stages/E02.md#kds-e02-c07-t001) | Adaptador `InlineAlert` sobre `.k-alert` | P1 | 2 | KDS-E02-C06-T001 |
+| [KDS-E02-C07-T001](stages/E02.md#kds-e02-c07-t001) | Adaptador `InlineAlert` sobre `.k-alert` | P1 | 2 | — |
 | [KDS-E02-C07-T002](stages/E02.md#kds-e02-c07-t002) | Notificaciones globales (toast) como extensión FB-01 | P2 | 3 | KDS-E02-C07-T001 |
 | [KDS-E02-C08-T001](stages/E02.md#kds-e02-c08-t001) | Investigar e implementar `Tooltip` accesible (FB-12) | P3 | 3 | — |
 | [KDS-E02-C09-T001](stages/E02.md#kds-e02-c09-t001) | `ActionMenu` (APG Menu Button) como extensión FB-13 | P1 | 5 | — |

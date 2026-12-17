@@ -13,6 +13,7 @@
 @import "./extensions/dialog.css" layer(krondocs-extensions);
 @import "./extensions/choice.css" layer(krondocs-extensions);
 @import "./extensions/card.css" layer(krondocs-extensions);
+@import "./extensions/badge.css" layer(krondocs-extensions);
 
 /* Conservar las métricas y controles actuales hasta migrar cada componente. */
 @layer kron {

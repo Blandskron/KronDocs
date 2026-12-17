@@ -142,3 +142,33 @@ export const KdsInset = forwardRef<HTMLDivElement, KdsInsetProps>(
     });
   },
 );
+
+/**
+ * Estados de `.k-badge`. success, warning y error vienen de KDS; info, accent
+ * y los roles documentales ai, verified y pending son extensión (FB-04).
+ */
+export type KdsBadgeStatus =
+  | "success"
+  | "warning"
+  | "error"
+  | "info"
+  | "accent"
+  | "ai"
+  | "verified"
+  | "pending";
+
+export type KdsBadgeProps = ComponentPropsWithoutRef<"span"> & {
+  /** Sin estado, el badge es neutro. El texto debe nombrar el estado: el color solo lo refuerza. */
+  status?: KdsBadgeStatus;
+};
+
+export const KdsBadge = forwardRef<HTMLSpanElement, KdsBadgeProps>(
+  function KdsBadge({ status, className, ...props }, ref) {
+    return createElement("span", {
+      ...props,
+      ref,
+      "data-status": status,
+      className: ["k-badge", className].filter(Boolean).join(" "),
+    });
+  },
+);

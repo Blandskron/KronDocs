@@ -1,0 +1,55 @@
+/* KDS dibuja .k-badge como grilla de una celda; con icono y texto se alinea en fila. */
+.kron .k-badge {
+  --k-badge-tone: var(--kron-text);
+
+  display: inline-flex;
+  gap: var(--kron-space-1);
+  align-items: center;
+  border: 1px solid color-mix(in srgb, var(--k-badge-tone) 40%, transparent);
+  background: color-mix(in srgb, var(--k-badge-tone) 8%, var(--kron-bg));
+  color: var(--k-badge-tone);
+  font-weight: var(--kron-bold);
+  line-height: 1.35;
+  white-space: nowrap;
+}
+
+.kron .k-badge:not([data-status]) {
+  --k-badge-tone: var(--kron-secondary);
+}
+
+.kron .k-badge[data-status="success"] {
+  --k-badge-tone: var(--kron-success);
+}
+
+.kron .k-badge[data-status="warning"] {
+  --k-badge-tone: var(--kron-warning);
+}
+
+.kron .k-badge[data-status="error"] {
+  --k-badge-tone: var(--kron-error);
+}
+
+.kron .k-badge[data-status="info"] {
+  --k-badge-tone: var(--kron-info);
+}
+
+.kron .k-badge[data-status="accent"] {
+  --k-badge-tone: var(--accent);
+}
+
+/* FB-04: roles documentales definidos en extensions/tokens.css. */
+.kron .k-badge[data-status="ai"] {
+  --k-badge-tone: var(--ai-generated);
+}
+
+.kron .k-badge[data-status="verified"] {
+  --k-badge-tone: var(--verified-source);
+}
+
+.kron .k-badge[data-status="pending"] {
+  --k-badge-tone: var(--pending);
+}
+
+.kron .k-badge .badge-icon {
+  display: inline-flex;
+}

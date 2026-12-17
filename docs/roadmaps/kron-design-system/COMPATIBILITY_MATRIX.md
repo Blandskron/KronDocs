@@ -8,7 +8,6 @@ Alcance: **G** genérico del ecosistema KRON y **D** exclusivo del dominio docum
 
 | KronDocs | KDS | Estado | Alcance | Nota |
 |---|---|---|---|---|
-| `Badge` (9 tonos) | `.k-badge` + `data-status` | CA + EX | G/D | `ai`, `verified` y `pending` como extensión |
 | `textarea` (composer) | `.k-input` | CA + EX | D | Composer con autoaltura: extensión |
 | `PageHeader` | `.k-toolbar` | CA + EX | G | Falta eyebrow y descripción (FB-07) |
 | `PageState` (carga, vacío, error) | `.k-spinner`, `.k-skeleton`, `.k-alert` | CA | G | Estado vacío: falta (FB-01) |
