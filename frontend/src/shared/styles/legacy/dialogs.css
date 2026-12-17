@@ -235,10 +235,6 @@ dialog button:where(:not(.k-button)) {
   font-size: 12px;
 }
 
-.transfer-state.error {
-  color: var(--danger);
-}
-
 .transfer-actions {
   display: flex;
   flex-wrap: wrap;

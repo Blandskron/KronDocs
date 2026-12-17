@@ -1,4 +1,5 @@
 import { Button } from "@/shared/ui/kds/Button.tsx";
+import { InlineAlert } from "@/shared/ui/kds/Alert.tsx";
 
 export function TransferWarning({
   warning,
@@ -9,11 +10,15 @@ export function TransferWarning({
 }) {
   if (!warning) return null;
   return (
-    <p role="status" className="transfer-state error">
-      {warning}{" "}
-      <Button variant="ghost" onClick={onDismiss}>
-        Cerrar aviso
-      </Button>
-    </p>
+    <InlineAlert
+      status="warning"
+      action={
+        <Button variant="ghost" onClick={onDismiss}>
+          Cerrar aviso
+        </Button>
+      }
+    >
+      {warning}
+    </InlineAlert>
   );
 }

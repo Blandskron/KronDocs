@@ -2,6 +2,7 @@ import { FileText, Mic, Plus, Send, Square, Trash2 } from "lucide-react";
 import type { ChangeEvent, KeyboardEvent, RefObject } from "react";
 import { Button, IconButton } from "@/shared/ui/kds/Button.tsx";
 import { useDictation } from "./useDictation.ts";
+import { InlineAlert } from "@/shared/ui/kds/Alert.tsx";
 interface ComposerProps {
   fileInputRef: RefObject<HTMLInputElement | null>;
   isBusy: boolean;
@@ -120,9 +121,9 @@ export function ChatComposer({
         fuentes de cada respuesta.
       </p>
       {dictation.error && (
-        <p role="alert" className="composer-help">
+        <InlineAlert status="error" className="composer-alert">
           {dictation.error}
-        </p>
+        </InlineAlert>
       )}
       <input
         ref={fileInputRef}

@@ -509,8 +509,7 @@
   color: var(--foreground-muted);
 }
 
-.login-error,
-.message-export-status.error {
+.login-error {
   border: 1px solid var(--danger);
   background: var(--danger-subtle);
   color: var(--danger);

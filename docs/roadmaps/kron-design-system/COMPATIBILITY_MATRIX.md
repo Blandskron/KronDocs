@@ -11,7 +11,7 @@ Alcance: **G** genérico del ecosistema KRON y **D** exclusivo del dominio docum
 | `textarea` (composer) | `.k-input` | CA + EX | D | Composer con autoaltura: extensión |
 | `PageHeader` | `.k-toolbar` | CA + EX | G | Falta eyebrow y descripción (FB-07) |
 | `PageState` (carga, vacío, error) | `.k-spinner`, `.k-skeleton`, `.k-alert` | CA | G | Estado vacío: falta (FB-01) |
-| Alertas en línea (`role=status/alert`) | `.k-alert` + `data-status` | CA | G | |
+| Alertas en línea (`role=status/alert`) | `.k-alert` + `data-status` | CA | G | `InlineAlert` listo; los usos de features migran con su módulo (E04–E07) y revisan su rol |
 | Toasts o notificaciones globales | — | KDS | G | FB-01 |
 | `ThemeSwitcher` (3 estados) | — | EX → KDS | G | Selector segmentado: FB-09 |
 | Selector de modos de chat | — | EX → KDS | G | FB-09 |

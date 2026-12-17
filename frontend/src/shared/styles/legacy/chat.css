@@ -311,14 +311,6 @@ button.citation-chip:hover {
   border-color: color-mix(in srgb, var(--accent) 40%, var(--border));
 }
 
-.message-export-status {
-  width: min(920px, 100%);
-  margin: 0 auto;
-  padding: 12px 16px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-}
-
 .typing {
   display: flex;
   align-items: center;
@@ -537,6 +529,18 @@ button.citation-chip:hover {
   width: min(920px, 100%);
   margin-inline: auto;
   text-align: center;
+}
+
+/* Posición de las alertas del chat; el aspecto viene de InlineAlert. */
+.message-alert {
+  width: min(920px, 100%);
+  margin-inline: auto;
+}
+
+.message-history-alert,
+.composer-alert {
+  margin-block-start: var(--space-2);
+  text-align: start;
 }
 
 /* Agent Orchestrator & Code Mode components */

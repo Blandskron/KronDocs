@@ -11,8 +11,7 @@ Solo aparecen tareas abiertas. La última columna indica qué otras tareas abier
 | [KDS-E00-C07-T001](stages/E00.md#kds-e00-c07-t001) | Analizar la composición del bundle JS y CSS | P2 | 2 | — |
 | [KDS-E00-C07-T002](stages/E00.md#kds-e00-c07-t002) | Medir Lighthouse local de landing y app autenticada | P1 | 2 | — |
 | [KDS-E02-C03-T002](stages/E02.md#kds-e02-c03-t002) | Patrón `FormSection` y guía de formularios | P2 | 2 | — |
-| [KDS-E02-C07-T001](stages/E02.md#kds-e02-c07-t001) | Adaptador `InlineAlert` sobre `.k-alert` | P1 | 2 | — |
-| [KDS-E02-C07-T002](stages/E02.md#kds-e02-c07-t002) | Notificaciones globales (toast) como extensión FB-01 | P2 | 3 | KDS-E02-C07-T001 |
+| [KDS-E02-C07-T002](stages/E02.md#kds-e02-c07-t002) | Notificaciones globales (toast) como extensión FB-01 | P2 | 3 | — |
 | [KDS-E02-C08-T001](stages/E02.md#kds-e02-c08-t001) | Investigar e implementar `Tooltip` accesible (FB-12) | P3 | 3 | — |
 | [KDS-E02-C09-T001](stages/E02.md#kds-e02-c09-t001) | `ActionMenu` (APG Menu Button) como extensión FB-13 | P1 | 5 | — |
 | [KDS-E02-C10-T002](stages/E02.md#kds-e02-c10-t002) | Migrar `<dialog>` propios de Google Drive a `Dialog` | P1 | 2 | — |
@@ -20,7 +19,7 @@ Solo aparecen tareas abiertas. La última columna indica qué otras tareas abier
 | [KDS-E02-C12-T001](stages/E02.md#kds-e02-c12-t001) | `Pagination` sobre `k-nav` y migración de `LibraryPagination` | P2 | 2 | — |
 | [KDS-E02-C13-T001](stages/E02.md#kds-e02-c13-t001) | `Skeleton` y `Spinner` + `PageState` | P2 | 2 | — |
 | [KDS-E02-C14-T001](stages/E02.md#kds-e02-c14-t001) | `EmptyState` (FB-01) con primera acción | P1 | 2 | — |
-| [KDS-E02-C15-T001](stages/E02.md#kds-e02-c15-t001) | `ErrorState` y fallback de `ErrorBoundary` | P1 | 2 | KDS-E02-C07-T001 |
+| [KDS-E02-C15-T001](stages/E02.md#kds-e02-c15-t001) | `ErrorState` y fallback de `ErrorBoundary` | P1 | 2 | — |
 | [KDS-E02-C16-T001](stages/E02.md#kds-e02-c16-t001) | `Progress` determinado e indeterminado (FB-16) | P2 | 2 | — |
 | [KDS-E03-C01-T001](stages/E03.md#kds-e03-c01-t001) | Auditar landing: axe, Lighthouse, enlaces y promesas | P2 | 2 | — |
 | [KDS-E03-C02-T001](stages/E03.md#kds-e03-c02-t001) | Sincronizar `dist/` de KDS en `docs/assets/kds/` con versión y hash | P1 | 3 | KDS-E03-C01-T001 |
@@ -52,7 +51,7 @@ Solo aparecen tareas abiertas. La última columna indica qué otras tareas abier
 | [KDS-E04-C10-T001](stages/E04.md#kds-e04-c10-t001) | Selector de densidad en la cuenta | P1 | 2 | KDS-E04-C09-T001 |
 | [KDS-E04-C11-T001](stages/E04.md#kds-e04-c11-t001) | Paleta de comandos sobre tokens y `Dialog` | P1 | 3 | — |
 | [KDS-E04-C12-T001](stages/E04.md#kds-e04-c12-t001) | Layout responsive y puntos de corte unificados (VA-02) | P0 | 3 | KDS-E04-C03-T001 |
-| [KDS-E04-C13-T001](stages/E04.md#kds-e04-c13-t001) | Login, registro y configuración inicial | P1 | 5 | KDS-E02-C07-T001 |
+| [KDS-E04-C13-T001](stages/E04.md#kds-e04-c13-t001) | Login, registro y configuración inicial | P1 | 5 | — |
 | [KDS-E04-C13-T002](stages/E04.md#kds-e04-c13-t002) | Recuperación de acceso y Google OIDC | P1 | 3 | KDS-E04-C13-T001 |
 | [KDS-E05-C01-T001](stages/E05.md#kds-e05-c01-t001) | Extraer subcomponentes de `DocumentSearchPage` sin cambio visual | P0 | 5 | KDS-E04-C12-T001 |
 | [KDS-E05-C01-T002](stages/E05.md#kds-e05-c01-t002) | Cabecera, toolbar y KPIs de la biblioteca | P1 | 3 | KDS-E05-C01-T001 |

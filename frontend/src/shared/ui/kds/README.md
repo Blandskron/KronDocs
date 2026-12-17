@@ -144,6 +144,26 @@ import { Badge } from "@/shared/ui/kds/Badge.tsx";
 - El icono es decorativo y se oculta con `aria-hidden`.
 - [badge.css](../../styles/extensions/badge.css) alinea icono y texto en fila y da a cada tono texto, fondo tenue y borde con contraste ≥ 4,5:1 en ambos temas.
 
+## InlineAlert
+
+[InlineAlert](Alert.tsx) es un mensaje en línea sobre `.k-alert` con `status` `info` (por defecto), `success`, `warning` o `error`, un `title` opcional y una `action` opcional al final.
+
+```tsx
+import { InlineAlert } from "@/shared/ui/kds/Alert.tsx";
+
+<InlineAlert status="error">No se pudo sincronizar el historial.</InlineAlert>
+<InlineAlert status="error" urgent title="Sesión caducada">
+  Vuelve a iniciar sesión para guardar los cambios.
+</InlineAlert>
+```
+
+**Regla de rol.** Por defecto usa `role="status"`: el lector de pantalla lo anuncia sin interrumpir. Usa `urgent` (`role="alert"`) solo cuando el error bloquea lo que la persona intenta hacer ahora y necesita actuar de inmediato: un formulario que no se envió, una sesión caducada o un permiso denegado. El resultado de una acción en segundo plano, una exportación o un aviso informativo es `status`, aunque sea un error.
+
+- El rol lo decide `urgent`; un `role` pasado por props se ignora.
+- Monta la alerta cuando aparece el mensaje (renderizado condicional). Un contenedor vacío que cambia de texto también se anuncia, pero no lo dejes visible sin contenido.
+- [alert.css](../../styles/extensions/alert.css) deja el tono en el borde, el fondo y el título, y el mensaje en el color de texto (≥ 4,5:1 en ambos temas).
+- Los fallos de página completa siguen en `PageState` hasta KDS-E02-C15-T001.
+
 ## Dialog
 
 [Dialog](Dialog.tsx) es el único diálogo modal. `ModalDialog` lo reexporta con la misma API y `ConfirmModal` lo compone con `Button`.

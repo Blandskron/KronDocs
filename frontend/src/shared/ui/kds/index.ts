@@ -172,3 +172,21 @@ export const KdsBadge = forwardRef<HTMLSpanElement, KdsBadgeProps>(
     });
   },
 );
+
+export type KdsAlertStatus = "info" | "success" | "warning" | "error";
+
+export type KdsAlertProps = ComponentPropsWithoutRef<"div"> & {
+  status?: KdsAlertStatus;
+};
+
+/** Contenedor `.k-alert`. El rol lo decide InlineAlert; aquí no se fija. */
+export const KdsAlert = forwardRef<HTMLDivElement, KdsAlertProps>(
+  function KdsAlert({ status = "info", className, ...props }, ref) {
+    return createElement("div", {
+      ...props,
+      ref,
+      "data-status": status,
+      className: ["k-alert", className].filter(Boolean).join(" "),
+    });
+  },
+);

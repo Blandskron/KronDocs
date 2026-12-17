@@ -3,6 +3,7 @@ import type { Transfer } from "@/features/transfers/api/transfers.api.ts";
 import { Download, UploadCloud, X } from "lucide-react";
 import { Button, IconButton } from "@/shared/ui/kds/Button.tsx";
 import { ModalDialog } from "../ModalDialog.tsx";
+import { InlineAlert } from "@/shared/ui/kds/Alert.tsx";
 interface TransferModalProps {
   error?: string;
   isLoading?: boolean;
@@ -52,7 +53,7 @@ export function TransferModal({
       </h3>
 
       {isLoading && <p className="transfer-state">Cargando procesos...</p>}
-      {error && <p className="transfer-state error">{error}</p>}
+      {error && <InlineAlert status="error">{error}</InlineAlert>}
       {!isLoading && !visibleTransfers.length && (
         <p className="transfer-state">No hay cargas o descargas recientes.</p>
       )}
