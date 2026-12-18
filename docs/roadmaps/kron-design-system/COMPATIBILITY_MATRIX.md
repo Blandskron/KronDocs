@@ -22,7 +22,7 @@ Alcance: **G** genérico del ecosistema KRON y **D** exclusivo del dominio docum
 | Tooltip | `data-k-tip` | INV | G | Requiere un equivalente React (FB-12) |
 | Menú de acciones (⋮) | — | EX → KDS | G | `ActionMenu` listo (FB-13, FB-06); consumidores en E04-C07 y E05-C01-T003 |
 | `LibraryPagination` | Ruta y paginación (`k-nav`) | CA | G | |
-| Tablas (Auditoría, Ollama y Studio) | `.k-table` | CA | G | Responsive y orden: FB-14 |
+| Tablas (Auditoría, Ollama y Studio) | `.k-table` | CA + EX | G | `DataTable` listo (scroll o apilado, FB-14) y usado en Auditoría; Ollama y Studio migran en E06, el orden en E07-C08 |
 | Tarjeta de documento | `.k-card` | CA + EX | D | Sobre `Card` (E02); migra en E05-C01-T003 |
 | KPI Bento | — | EX → KDS | G | `k-stat` (FB-15) |
 | Avatar | `.k-avatar` | CD | G | |

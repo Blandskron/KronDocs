@@ -1,0 +1,75 @@
+/* DataTable (FB-14): región de desplazamiento y modo apilado sobre .k-table. */
+.k-data-table {
+  container: data-table / inline-size;
+  overflow-x: auto;
+}
+.k-data-table:focus-visible {
+  outline: 2px solid var(--kron-text);
+  outline-offset: -2px;
+}
+.k-data-table > .k-table :is(th, td) {
+  padding: 12px 16px;
+  vertical-align: top;
+}
+.k-data-table > .k-table td {
+  overflow-wrap: anywhere;
+}
+.k-data-table > .k-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+.k-data-table > .k-table tbody tr:hover {
+  background: var(--kron-surface);
+}
+.k-data-table caption {
+  padding: 12px 16px;
+  text-align: start;
+  font-weight: 600;
+}
+.k-data-table caption[data-hidden] {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@container data-table (max-width: 40rem) {
+  /* Los encabezados siguen disponibles para lectores de pantalla. */
+  .k-data-table[data-layout="stack"] thead {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .k-data-table[data-layout="stack"] > .k-table {
+    display: block;
+    min-width: 0;
+  }
+  .k-data-table[data-layout="stack"] :is(tbody, tr) {
+    display: block;
+  }
+  .k-data-table[data-layout="stack"] tbody tr {
+    padding: 8px 0;
+    border-bottom: 1px solid var(--kron-divider);
+  }
+  .k-data-table[data-layout="stack"] tbody tr:last-child {
+    border-bottom: 0;
+  }
+  .k-data-table[data-layout="stack"] > .k-table td {
+    display: grid;
+    grid-template-columns: minmax(6.5rem, 34%) minmax(0, 1fr);
+    gap: 12px;
+    inline-size: auto;
+    padding: 6px 16px;
+    border-bottom: 0;
+  }
+  .k-data-table[data-layout="stack"] td::before {
+    content: attr(data-label);
+    content: attr(data-label) / "";
+    color: var(--kron-secondary);
+    font-weight: 600;
+  }
+}

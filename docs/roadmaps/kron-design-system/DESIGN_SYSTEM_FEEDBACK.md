@@ -19,7 +19,7 @@ Clasificación: **CMP** componente reutilizable, **TOK** nuevo token, **VAR** nu
 | FB-11 | A11Y | Soporte `prefers-reduced-transparency` y `prefers-contrast: more` | P2 | Superficies sólidas y bordes reforzados | Prueba con emulación de medios | E08-C04 |
 | FB-12 | INT | Equivalente React de `data-k-tip` (ayuda contextual) | P2 | Sin dependencia de `interactions.js` | Fixture React en `examples/` | E02-C08 |
 | FB-13 | CMP | Menú de acciones (`k-menu`) con botón disparador | P1 | Patrón APG Menu Button, Escape y flechas | Ficha, axe y teclado | Propuesta para KDS. Extensión `shared/ui/ActionMenu.tsx` y `useMenuButton` |
-| FB-14 | CMP | Tabla responsive (apilada o con scroll accesible) y cabecera ordenable | P1 | `aria-sort` y caption | Ficha a 320 px | E02-C11, E07-C08 |
+| FB-14 | CMP | Tabla responsive (apilada o con scroll accesible) y cabecera ordenable | P1 | `aria-sort` y caption | Ficha a 320 px | Extensión `DataTable` en [table.css](../../../frontend/src/shared/styles/extensions/table.css); orden en E07-C08 |
 | FB-15 | CMP | Estadística o KPI (`k-stat`) con `tabular-nums` | P2 | Etiqueta asociada al valor | Ficha | E05-C01 |
 | FB-16 | CMP | Barra de progreso determinada e indeterminada | P1 | `<progress>` nativo con etiqueta | Ficha y movimiento reducido | E02-C16 |
 | FB-17 | CMP | Zona de carga de archivos | P2 | Input nativo accesible; arrastrar es opcional | Ficha y prueba de teclado | E05-C03 |

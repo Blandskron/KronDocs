@@ -16,6 +16,7 @@
 @import "./extensions/badge.css" layer(krondocs-extensions);
 @import "./extensions/alert.css" layer(krondocs-extensions);
 @import "./extensions/menu.css" layer(krondocs-extensions);
+@import "./extensions/table.css" layer(krondocs-extensions);
 
 /* Conservar las métricas y controles actuales hasta migrar cada componente. */
 @layer kron {

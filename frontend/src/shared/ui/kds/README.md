@@ -231,9 +231,45 @@ import { Dialog } from "@/shared/ui/kds/Dialog.tsx";
 ## Patrón validado en Auditoría
 
 - `KdsTextInput` conserva las propiedades de un campo de texto y la referencia a HTMLInputElement. Encierra el control en un label visible o vincúlalo con htmlFor. El filtro y sus efectos pertenecen a la página.
-- `KdsTable` conserva el marcado nativo. Dale un nombre, usa th con scope y sitúa la tabla en una región etiquetada con foco visible cuando necesite desplazamiento. Comprueba la flecha derecha y la salida con Mayús + Tab.
+- Las tablas de datos usan `DataTable` (sección siguiente). `KdsTable` queda para marcado nativo excepcional; las tablas Markdown del chat siguen en `SafeMarkdown`.
 - Mantén las extensiones específicas bajo selectores del consumidor. Antes de eliminar CSS compartido, busca usos en otras rutas y en contenido generado, como las tablas Markdown del chat.
 - Prueba los estados de carga, datos, vacío y error. Evita exportar filas anteriores cuando la consulta actual haya fallado. Verifica la descarga con datos sintéticos.
+
+## DataTable
+
+[DataTable](Table.tsx) es la tabla de datos sobre `.k-table` (extensión FB-14 en [table.css](../../styles/extensions/table.css)). Recibe columnas declarativas y genera `caption`, `th scope="col"` y la etiqueta de cada celda.
+
+```tsx
+import { DataTable, type DataTableColumn } from "@/shared/ui/kds/Table.tsx";
+
+const columns: DataTableColumn<Evento>[] = [
+  {
+    id: "fecha",
+    header: "Fecha",
+    cell: (e) => <time dateTime={e.at}>{e.at}</time>,
+  },
+  {
+    id: "detalle",
+    header: "Detalle",
+    className: "audit-detail",
+    cell: (e) => e.detail,
+  },
+];
+
+<DataTable
+  caption="Eventos de auditoría"
+  hideCaption
+  layout="stack"
+  columns={columns}
+  rows={items}
+  rowKey={(e) => e.id}
+/>;
+```
+
+- `caption` nombra la tabla. Usa `hideCaption` solo si la página ya muestra un título equivalente.
+- `layout="scroll"` (por defecto) desplaza en horizontal. Solo cuando el contenido desborda, el contenedor pasa a ser una región con el nombre del caption y entra en el orden de tabulación: las flechas desplazan y Tab o Mayús + Tab salen.
+- `layout="stack"` convierte cada fila en una ficha con todas sus columnas cuando el contenedor mide menos de 40rem (consulta de contenedor, no de viewport). Declara los roles de tabla para que los lectores de pantalla sigan anunciando filas y encabezados, y la etiqueta visual no se lee dos veces.
+- Anchos, alineación y tipografía de una columna van en su `className`, bajo un selector del consumidor. No hay orden por columnas: se añadirá con `aria-sort` en E07-C08.
 
 ## Tipografía
 

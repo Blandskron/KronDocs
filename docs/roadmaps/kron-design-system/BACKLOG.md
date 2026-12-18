@@ -13,7 +13,6 @@ Solo aparecen tareas abiertas. La última columna indica qué otras tareas abier
 | [KDS-E02-C03-T002](stages/E02.md#kds-e02-c03-t002) | Patrón `FormSection` y guía de formularios | P2 | 2 | — |
 | [KDS-E02-C07-T002](stages/E02.md#kds-e02-c07-t002) | Notificaciones globales (toast) como extensión FB-01 | P2 | 3 | — |
 | [KDS-E02-C08-T001](stages/E02.md#kds-e02-c08-t001) | Investigar e implementar `Tooltip` accesible (FB-12) | P3 | 3 | — |
-| [KDS-E02-C11-T001](stages/E02.md#kds-e02-c11-t001) | `DataTable` sobre `.k-table` con modo responsive | P1 | 3 | — |
 | [KDS-E02-C12-T001](stages/E02.md#kds-e02-c12-t001) | `Pagination` sobre `k-nav` y migración de `LibraryPagination` | P2 | 2 | — |
 | [KDS-E02-C13-T001](stages/E02.md#kds-e02-c13-t001) | `Skeleton` y `Spinner` + `PageState` | P2 | 2 | — |
 | [KDS-E02-C14-T001](stages/E02.md#kds-e02-c14-t001) | `EmptyState` (FB-01) con primera acción | P1 | 2 | — |
@@ -63,7 +62,7 @@ Solo aparecen tareas abiertas. La última columna indica qué otras tareas abier
 | [KDS-E05-C08-T001](stages/E05.md#kds-e05-c08-t001) | Asignaciones y bandejas (asignados, gestionados, notificaciones) | P1 | 3 | KDS-E05-C01-T001 |
 | [KDS-E05-C09-T001](stages/E05.md#kds-e05-c09-t001) | Firmas, aprobaciones y motivo obligatorio | P1 | 3 | KDS-E05-C08-T001 |
 | [KDS-E05-C10-T001](stages/E05.md#kds-e05-c10-t001) | Aplicación Google Drive e historial | P1 | 3 | — |
-| [KDS-E05-C10-T002](stages/E05.md#kds-e05-c10-t002) | Transferencias y exportación PDF | P2 | 3 | KDS-E02-C11-T001 |
+| [KDS-E05-C10-T002](stages/E05.md#kds-e05-c10-t002) | Transferencias y exportación PDF | P2 | 3 | — |
 | [KDS-E06-C01-T001](stages/E06.md#kds-e06-c01-t001) | Layout del chat, estado inicial y selector de modos | P1 | 5 | KDS-E04-C09-T001 |
 | [KDS-E06-C02-T001](stages/E06.md#kds-e06-c02-t001) | Burbujas de mensaje y composer (FB-18) | P1 | 3 | KDS-E06-C01-T001 |
 | [KDS-E06-C03-T001](stages/E06.md#kds-e06-c03-t001) | Historial de conversaciones en la barra lateral | P2 | 2 | KDS-E04-C03-T001 |
@@ -77,17 +76,17 @@ Solo aparecen tareas abiertas. La última columna indica qué otras tareas abier
 | [KDS-E06-C11-T001](stages/E06.md#kds-e06-c11-t001) | Mis artefactos y deep link `?artifact=` | P2 | 2 | KDS-E06-C10-T001 |
 | [KDS-E06-C12-T001](stages/E06.md#kds-e06-c12-t001) | Flashcards SM-2 offline | P2 | 2 | KDS-E06-C10-T001 |
 | [KDS-E06-C13-T001](stages/E06.md#kds-e06-c13-t001) | Cuestionarios interactivos | P2 | 2 | KDS-E06-C10-T001 |
-| [KDS-E06-C14-T001](stages/E06.md#kds-e06-c14-t001) | Configuración de modelos Ollama | P2 | 3 | KDS-E02-C11-T001, KDS-E02-C16-T001 |
+| [KDS-E06-C14-T001](stages/E06.md#kds-e06-c14-t001) | Configuración de modelos Ollama | P2 | 3 | KDS-E02-C16-T001 |
 | [KDS-E06-C15-T001](stages/E06.md#kds-e06-c15-t001) | Configuración de proveedor (Groq) y página de IA | P2 | 2 | KDS-E06-C14-T001 |
 | [KDS-E06-C16-T001](stages/E06.md#kds-e06-c16-t001) | Evaluar UI para integraciones MCP | P3 | 1 | KDS-E06-C07-T001 |
 | [KDS-E07-C01-T001](stages/E07.md#kds-e07-c01-t001) | Extraer secciones de `AdminPage` sin cambio visual | P0 | 5 | KDS-E04-C12-T001 |
 | [KDS-E07-C02-T001](stages/E07.md#kds-e07-c02-t001) | Empresas: alta y empresa activa | P1 | 2 | KDS-E07-C01-T001 |
-| [KDS-E07-C03-T001](stages/E07.md#kds-e07-c03-t001) | Usuarios: alta, listado y estado | P1 | 3 | KDS-E07-C01-T001, KDS-E02-C11-T001 |
+| [KDS-E07-C03-T001](stages/E07.md#kds-e07-c03-t001) | Usuarios: alta, listado y estado | P1 | 3 | KDS-E07-C01-T001 |
 | [KDS-E07-C04-T001](stages/E07.md#kds-e07-c04-t001) | Áreas (incluye corrección de copy VA-07) | P2 | 2 | KDS-E07-C01-T001 |
 | [KDS-E07-C05-T001](stages/E07.md#kds-e07-c05-t001) | Grupos, roles y permisos | P1 | 3 | KDS-E07-C01-T001 |
 | [KDS-E07-C06-T001](stages/E07.md#kds-e07-c06-t001) | Layout común de páginas de configuración | P2 | 2 | KDS-E02-C03-T002 |
 | [KDS-E07-C07-T001](stages/E07.md#kds-e07-c07-t001) | Auditoría: detalle legible, fechas locales y filtro | P2 | 3 | — |
-| [KDS-E07-C08-T001](stages/E07.md#kds-e07-c08-t001) | Tablas empresariales: orden y responsive (FB-14) | P2 | 3 | KDS-E02-C11-T001 |
+| [KDS-E07-C08-T001](stages/E07.md#kds-e07-c08-t001) | Tablas empresariales: orden y responsive (FB-14) | P2 | 3 | — |
 | [KDS-E07-C09-T001](stages/E07.md#kds-e07-c09-t001) | Evaluar filtros avanzados en Auditoría y Usuarios | P3 | 2 | KDS-E07-C07-T001 |
 | [KDS-E07-C10-T001](stages/E07.md#kds-e07-c10-t001) | Estados vacíos, carga y error en administración | P2 | 2 | KDS-E07-C05-T001 |
 | [KDS-E07-C11-T001](stages/E07.md#kds-e07-c11-t001) | Evaluar métricas administrativas | P3 | 2 | KDS-E07-C10-T001 |
