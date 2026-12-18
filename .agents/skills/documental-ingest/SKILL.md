@@ -10,3 +10,5 @@ Lee las [instrucciones del ámbito](../../../backend/RagDocEmbedding/AGENTS.md) 
 1. Revisa la carga desde web y Drive al cambiar multipart, respuestas o estados.
 2. Conserva E5, el prefijo de pasaje y las 384 dimensiones que espera Chat.
 3. Valida carga, OCR y reindexación con originales sintéticos, almacenamiento aislado y PostgreSQL.
+4. Mantén iguales los límites y formatos del servicio y de `upload-policy.ts` en la web. Comprueba el `415` previo al almacenamiento y el resultado por elemento del lote.
+5. Deja `sync-local` e `internal/embed-query` cerrados salvo configuración explícita, y retoma o registra el trabajo en [AUDIT.md](../../../backend/RagDocEmbedding/docs/AUDIT.md).

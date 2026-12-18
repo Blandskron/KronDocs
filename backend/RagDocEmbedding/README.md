@@ -1,6 +1,6 @@
 # RagDocEmbedding
 
-Recibe archivos individuales (`POST /api/v1/documents/upload` con idempotencia por `Idempotency-Key` y `content_sha256`) o lotes Markdown/ZIP (`POST /api/v1/documents/import-batch` con protección anti zip-bomb, symlinks y path-traversal), conserva el original, normaliza Markdown (YAML frontmatter, `[[wikilinks]]`, `#tags`), ejecuta chunking estructural con `metadata.page`/`section` y genera embeddings locales (`intfloat/multilingual-e5-small`) en CPU.
+Recibe archivos individuales (`POST /api/v1/documents/upload` con idempotencia por `Idempotency-Key` y `content_sha256`, y `415` para tipos no admitidos antes de almacenar) o lotes Markdown/ZIP (`POST /api/v1/documents/import-batch` con resultado por elemento, sin truncado y con protección anti zip-bomb, symlinks y path-traversal). Conserva el original, normaliza Markdown (YAML frontmatter, `[[wikilinks]]`, `#tags`), ejecuta chunking estructural con `metadata.page`/`section` y genera embeddings locales (`intfloat/multilingual-e5-small`, precargado al arrancar) en CPU. La sincronización de carpetas del servidor y `internal/embed-query` están desactivadas salvo configuración explícita.
 
 ## Recorrido
 
@@ -25,6 +25,7 @@ Puerto local **8003**.
 ## Guías
 
 - [Contrato HTTP y autorización](docs/REFERENCE.md#api-endpoints).
+- [Auditoría, hallazgos y mediciones](docs/AUDIT.md).
 - [Operación y configuración](docs/REFERENCE.md#running-the-service).
 - [Instrucciones del componente](AGENTS.md) y [skill documental-ingest](../../.agents/skills/documental-ingest/SKILL.md).
 - [Mapa del backend](../README.md) y [verificación de entrega](../../docs/release/README.md).
