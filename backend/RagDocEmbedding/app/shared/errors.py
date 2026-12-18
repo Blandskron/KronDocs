@@ -10,6 +10,10 @@ class ValidationError(AppError):
     pass
 
 
+class UnsupportedMediaType(AppError):
+    pass
+
+
 class ExternalServiceError(AppError):
     pass
 

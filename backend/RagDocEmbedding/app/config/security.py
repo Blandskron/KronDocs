@@ -130,6 +130,14 @@ def require_upload_user(user: dict = Depends(require_authenticated_user)) -> dic
     return user
 
 
+def require_local_sync_user(user: dict = Depends(require_authenticated_user)) -> dict:
+    """Reading a server folder is an operator task: superadmin or admin of the active tenant."""
+    tenant_id = active_tenant_id(user)
+    if not (is_superadmin_user(user) or (tenant_id and is_tenant_admin(user, tenant_id))):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Tenant administration required.")
+    return user
+
+
 def can_manage_document(user: dict, document: Document) -> bool:
     metadata = document.metadata or {}
     tenant_id = str(document.tenant_id or metadata.get("tenant_id") or "")

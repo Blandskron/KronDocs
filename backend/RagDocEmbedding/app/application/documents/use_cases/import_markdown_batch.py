@@ -8,6 +8,8 @@ import zipfile
 
 from app.application.documents.use_cases.upload_document import UploadDocument
 from app.infrastructure.extractors.markdown_normalizer import is_ignored_vault_path
+from app.shared.constants import MAX_BATCH_ENTRY_BYTES
+from app.shared.errors import AppError, DocumentRelationConflict, ExtractionError
 
 MAX_BATCH_FILES = 100
 MAX_ZIP_UNCOMPRESSED_BYTES = 20 * 1024 * 1024  # 20 MiB
@@ -18,7 +20,7 @@ ALLOWED_BATCH_EXTENSIONS = {".md", ".markdown", ".txt"}
 @dataclass(frozen=True)
 class BatchItemResult:
     path_rel: str
-    status: str  # "created" | "reused" | "rejected"
+    status: str  # "created" | "reused" | "rejected" | "failed"
     document_id: str | None = None
     reason: str | None = None
 
@@ -29,6 +31,7 @@ class BatchImportSummary:
     created: int = 0
     reused: int = 0
     rejected: int = 0
+    failed: int = 0
     items: list[BatchItemResult] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
@@ -37,6 +40,7 @@ class BatchImportSummary:
             "created": self.created,
             "reused": self.reused,
             "rejected": self.rejected,
+            "failed": self.failed,
             "items": [
                 {
                     "path_rel": item.path_rel,
@@ -123,6 +127,10 @@ class ImportMarkdownBatch:
                     summary.rejected += 1
                     summary.items.append(BatchItemResult(path_rel=name, status="rejected", reason="UNSUPPORTED_EXTENSION"))
                     continue
+                if info.file_size > MAX_BATCH_ENTRY_BYTES:
+                    summary.rejected += 1
+                    summary.items.append(BatchItemResult(path_rel=name, status="rejected", reason="FILE_TOO_LARGE"))
+                    continue
 
                 raw_content = archive.read(info)
                 self._ingest_single(
@@ -159,6 +167,10 @@ class ImportMarkdownBatch:
             if ext not in ALLOWED_BATCH_EXTENSIONS:
                 summary.rejected += 1
                 summary.items.append(BatchItemResult(path_rel=path_rel, status="rejected", reason="UNSUPPORTED_EXTENSION"))
+                continue
+            if len(raw_content) > MAX_BATCH_ENTRY_BYTES:
+                summary.rejected += 1
+                summary.items.append(BatchItemResult(path_rel=path_rel, status="rejected", reason="FILE_TOO_LARGE"))
                 continue
             self._ingest_single(
                 summary=summary,
@@ -215,8 +227,21 @@ class ImportMarkdownBatch:
             mime_type=mime_type,
             file=io.BytesIO(raw_content),
             metadata=meta,
-            process=process,
+            process=False,
             idempotency_key=idempotency_key,
         )
+        if process:
+            # One unreadable note must not hide the outcome of the rest of the batch.
+            try:
+                self._upload.ingest(doc.document_id)
+            except DocumentRelationConflict:
+                raise
+            except AppError as exc:
+                summary.failed += 1
+                reason = "EXTRACTION_FAILED" if isinstance(exc, ExtractionError) else "PROCESSING_FAILED"
+                summary.items.append(
+                    BatchItemResult(path_rel=path_rel, status="failed", document_id=doc.document_id, reason=reason)
+                )
+                return
         summary.created += 1
         summary.items.append(BatchItemResult(path_rel=path_rel, status="created", document_id=doc.document_id))

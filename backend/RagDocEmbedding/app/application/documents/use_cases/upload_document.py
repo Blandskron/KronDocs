@@ -111,7 +111,10 @@ class UploadDocument:
             raise
 
         if process:
-            self._ingestion.execute(document.document_id)
+            self.ingest(document.document_id)
             return replace(document, status=DocumentStatus.PROCESSED)
 
         return document
+
+    def ingest(self, document_id: str) -> None:
+        self._ingestion.execute(document_id)

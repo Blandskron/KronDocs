@@ -1,10 +1,28 @@
 import json
-import mimetypes
+from pathlib import Path
 
 from fastapi import UploadFile
 
-from app.shared.constants import MAX_METADATA_BYTES
-from app.shared.errors import PayloadTooLarge, ValidationError
+from app.shared.constants import MAX_METADATA_BYTES, SUPPORTED_MIME_TYPES
+from app.shared.errors import PayloadTooLarge, UnsupportedMediaType, ValidationError
+
+# Browsers and OSes often declare octet-stream, text/x-markdown or application/vnd.ms-excel (.csv on
+# Windows); the extension then decides. Unknown pairs are refused before anything is stored.
+EXTENSION_MIME_TYPES = {
+    ".pdf": "application/pdf",
+    ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    ".pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+    ".txt": "text/plain",
+    ".md": "text/markdown",
+    ".markdown": "text/markdown",
+    ".csv": "text/csv",
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".tif": "image/tiff",
+    ".tiff": "image/tiff",
+}
 
 
 def parse_metadata(metadata: str | None) -> dict:
@@ -21,5 +39,15 @@ def parse_metadata(metadata: str | None) -> dict:
     return payload
 
 
+def resolve_mime_type(declared: str | None, filename: str | None) -> str:
+    clean = (declared or "").split(";", 1)[0].strip().lower()
+    if clean in SUPPORTED_MIME_TYPES:
+        return clean
+    by_extension = EXTENSION_MIME_TYPES.get(Path(filename or "").suffix.lower())
+    if by_extension is None:
+        raise UnsupportedMediaType("Unsupported document type.")
+    return by_extension
+
+
 def detect_mime_type(file: UploadFile) -> str:
-    return file.content_type or mimetypes.guess_type(file.filename or "")[0] or "application/octet-stream"
+    return resolve_mime_type(file.content_type, file.filename)

@@ -28,25 +28,33 @@ def get_internal_embedding_provider():
     return LocalEmbeddingProvider()
 
 
-@router.post("/embed-query", response_model=EmbedQueryResponse)
+@router.post(
+    "/embed-query", response_model=EmbedQueryResponse,
+    responses={403: {"description": "Invalid service token."}, 404: {"description": "EMBEDDING_INTERNAL_TOKEN is not set."}},
+)
 def embed_query(
     payload: EmbedQueryRequest,
     x_internal_service_token: str | None = Header(default=None, alias="X-Internal-Service-Token"),
     settings: Settings = Depends(get_settings),
     provider=Depends(get_internal_embedding_provider),
 ) -> EmbedQueryResponse:
+    # Fail closed: without a shared secret the route stays off, even behind the web gateway.
     expected = settings.embedding_internal_token.strip()
-    if expected:
-        provided = (x_internal_service_token or "").strip()
-        if not provided or not hmac.compare_digest(provided, expected):
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Token de servicio interno inválido o ausente.",
-            )
+    if not expected:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="El servicio interno de embeddings no está habilitado.",
+        )
+    provided = (x_internal_service_token or "").strip()
+    if not provided or not hmac.compare_digest(provided.encode(), expected.encode()):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Token de servicio interno inválido o ausente.",
+        )
     clean_text = payload.text.strip()
     if not clean_text:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail="El texto de consulta no puede estar vacío.",
         )
     vector = provider.embed_query(clean_text)

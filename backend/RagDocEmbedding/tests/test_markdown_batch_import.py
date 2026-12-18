@@ -81,3 +81,75 @@ def test_zip_batch_import_rejects_malicious_and_deduplicates_on_reimport(tmp_pat
     assert second.created == 0
     assert second.reused == 1
     assert len(writer.docs) == 1
+
+
+class _FailingEmptyNotes:
+    def __init__(self, storage, error=None):
+        self.storage = storage
+        self.error = error
+        self.calls: list[str] = []
+
+    def execute(self, document_id):
+        self.calls.append(document_id)
+        if self.error is not None:
+            raise self.error
+
+
+def test_batch_rejects_oversized_notes_instead_of_truncating(tmp_path, monkeypatch):
+    from app.application.documents.use_cases import import_markdown_batch
+
+    monkeypatch.setattr(import_markdown_batch, "MAX_BATCH_ENTRY_BYTES", 64)
+    writer = _InMemoryWriter()
+    importer = ImportMarkdownBatch(UploadDocument(writer, LocalDocumentStorage(str(tmp_path)), _NoOpIngestion()))
+    meta = {"owner_user_id": "42", "tenant_id": "t1"}
+
+    files = importer.execute_files(
+        [("grande.md", b"# Nota\n" + b"a" * 64), ("chica.md", b"# Nota chica")], base_metadata=meta, process=False,
+    )
+    archive = importer.execute_zip(
+        _build_zip([("vault/grande.md", bytes(range(65)), False)]), base_metadata=meta, process=False,
+    )
+
+    assert [(i.path_rel, i.status, i.reason) for i in files.items] == [
+        ("grande.md", "rejected", "FILE_TOO_LARGE"), ("chica.md", "created", None),
+    ]
+    assert [(i.status, i.reason) for i in archive.items] == [("rejected", "FILE_TOO_LARGE")]
+    assert [doc.filename for doc in writer.docs] == ["chica.md"]
+
+
+def test_batch_reports_failed_items_and_keeps_importing(tmp_path):
+    from app.shared.errors import ExtractionError, ExternalServiceError
+
+    meta = {"owner_user_id": "42", "tenant_id": "t1"}
+    for error, reason in ((ExtractionError("Document contains no extractable text."), "EXTRACTION_FAILED"),
+                          (ExternalServiceError("model down"), "PROCESSING_FAILED")):
+        writer = _InMemoryWriter()
+        ingestion = _FailingEmptyNotes(tmp_path)
+        importer = ImportMarkdownBatch(UploadDocument(writer, LocalDocumentStorage(str(tmp_path / reason)), ingestion))
+
+        def fail_first(document_id, _calls=ingestion.calls, _error=error):
+            _calls.append(document_id)
+            if len(_calls) == 1:
+                raise _error
+
+        ingestion.execute = fail_first
+        summary = importer.execute_files(
+            [("vacia.md", b"   "), ("buena.md", b"# Nota sintetica")], base_metadata=meta, process=True,
+        ).to_dict()
+
+        assert (summary["created"], summary["failed"], summary["rejected"]) == (1, 1, 0)
+        assert summary["items"][0] == {"path_rel": "vacia.md", "status": "failed", "document_id": "doc-1", "reason": reason}
+        assert summary["items"][1]["status"] == "created"
+        assert ingestion.calls == ["doc-1", "doc-2"]
+
+
+def test_batch_stops_when_tenant_or_area_changed(tmp_path):
+    import pytest
+
+    from app.shared.errors import DocumentRelationConflict
+
+    ingestion = _FailingEmptyNotes(tmp_path, DocumentRelationConflict("La empresa o el área cambió."))
+    importer = ImportMarkdownBatch(UploadDocument(_InMemoryWriter(), LocalDocumentStorage(str(tmp_path)), ingestion))
+    with pytest.raises(DocumentRelationConflict):
+        importer.execute_files([("a.md", b"# A"), ("b.md", b"# B")], base_metadata={"owner_user_id": "42"}, process=True)
+    assert len(ingestion.calls) == 1

@@ -24,6 +24,8 @@ class Settings(BaseSettings):
     auth_jwt_algorithm: str = "RS256"
     auth_identity_url: str = "http://127.0.0.1:8001/api/users/me/"
     embedding_internal_token: str = ""
+    local_sync_base_path: str = ""
+    local_sync_state_dir: str = ""
 
     @model_validator(mode="after")
     def validate_chunk_overlap(self):
