@@ -2,6 +2,7 @@ import { FileText, Mic, Plus, Send, Square, Trash2 } from "lucide-react";
 import type { ChangeEvent, KeyboardEvent, RefObject } from "react";
 import { Button, IconButton } from "@/shared/ui/kds/Button.tsx";
 import { useDictation } from "./useDictation.ts";
+import { DOCUMENT_ACCEPT } from "@/features/documents/lib/upload-policy.ts";
 import { InlineAlert } from "@/shared/ui/kds/Alert.tsx";
 interface ComposerProps {
   fileInputRef: RefObject<HTMLInputElement | null>;
@@ -130,6 +131,7 @@ export function ChatComposer({
         className="hidden-file"
         aria-label="Archivo adjunto"
         type="file"
+        accept={DOCUMENT_ACCEPT}
         onChange={onFileChange}
       />
     </footer>

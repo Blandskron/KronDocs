@@ -93,6 +93,7 @@ import { listUsers } from "@/features/auth/api/user-management.api";
 import { LibraryPagination } from "@/features/document-library/ui/LibraryPagination.tsx";
 import { waitForDocumentProcessed } from "@/features/documents/api/document-status.poller";
 import { uploadDocument } from "@/features/documents/api/document.api";
+import { DOCUMENT_ACCEPT } from "@/features/documents/lib/upload-policy.ts";
 import { isDocumentProcessed } from "@/features/documents/lib/document-status.ts";
 import { openGoogleDrivePicker } from "@/features/google-drive-import/google-picker.ts";
 import { useDriveConnection } from "@/features/google-drive-import/useDriveConnection.ts";
@@ -556,6 +557,7 @@ export function DocumentSearchPage({
         <input
           type="file"
           ref={fileInputRef}
+          accept={DOCUMENT_ACCEPT}
           onChange={handleUploadFile}
           style={{ display: "none" }}
         />

@@ -5,7 +5,7 @@ import { createTransferController } from "../src/features/transfers/transfer-con
 
 const settle = () => new Promise((resolve) => setImmediate(resolve));
 const pending = () => { let resolve; const promise = new Promise((done) => { resolve = done; }); return { promise, resolve }; };
-const file = { name: "synthetic.txt", size: 0 };
+const file = { name: "synthetic.txt", size: 1 };
 const document = { documentId: "synthetic", filename: file.name, status: "PROCESSED" };
 
 for (const kind of ["upload", "chat", "download"]) {

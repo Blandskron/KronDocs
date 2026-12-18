@@ -42,7 +42,8 @@
   box-shadow: var(--shadow);
 }
 
-.application-row > span:not(.application-icon) {
+.application-row > span:not(.application-icon),
+.ui-batch-card-header > span {
   display: grid;
   flex: 1;
   gap: 5px;
@@ -467,6 +468,18 @@
   display: flex;
   align-items: center;
   gap: 12px;
+}
+
+.ui-batch-issues {
+  max-height: 12rem;
+  margin: 6px 0 0;
+  padding-left: 1.1rem;
+  overflow-y: auto;
+}
+
+.ui-batch-path {
+  overflow-wrap: anywhere;
+  font-family: var(--font-mono);
 }
 
 .ui-template-btn {

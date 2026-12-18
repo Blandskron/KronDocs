@@ -16,6 +16,10 @@ import { useEffect, useState } from "react";
 
 import { env } from "@/app/config/env.ts";
 import { useAuthContext } from "@/app/providers/AuthProvider.tsx";
+import {
+  hasTenantPermission,
+  isTenantAdmin,
+} from "@/entities/auth/model/auth.user.ts";
 import { appRoutes } from "@/app/router/routes.ts";
 import { useConversations } from "@/features/conversations/hooks/useConversations.ts";
 import { openGoogleDrivePicker } from "@/features/google-drive-import/google-picker.ts";
@@ -174,6 +178,10 @@ export function ApplicationsPage({
           <ApplicationsList
             onNavigate={onNavigate}
             documentClient={documentClient}
+            canUpload={
+              isTenantAdmin(currentUser) ||
+              hasTenantPermission(currentUser, "upload_documents")
+            }
           />
         )}
       </main>
@@ -184,8 +192,10 @@ export function ApplicationsPage({
 function ApplicationsList({
   onNavigate,
   documentClient,
+  canUpload,
 }: PageProps & {
   documentClient: ReturnType<typeof useAuthContext>["documentClient"];
+  canUpload: boolean;
 }) {
   return (
     <section className="applications-content">
@@ -218,7 +228,10 @@ function ApplicationsList({
           <ChevronRight size={18} />
         </button>
 
-        <MarkdownBatchImportCard documentClient={documentClient} />
+        <MarkdownBatchImportCard
+          documentClient={documentClient}
+          canUpload={canUpload}
+        />
       </div>
     </section>
   );
