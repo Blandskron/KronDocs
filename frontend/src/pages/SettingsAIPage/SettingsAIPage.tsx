@@ -33,7 +33,9 @@ const STATUS_LABELS: Record<string, string> = {
 };
 
 export function SettingsAIPage({ onNavigate }: PageProps) {
-  const { authClient, currentUser, logout } = useAuthContext();
+  const { workspaceControlClient, authClient, currentUser, logout } =
+    useAuthContext();
+  const aiClient = workspaceControlClient ?? authClient;
   const [sidebarOpen, setSidebarOpen] = useSidebarState();
   const [settings, setSettings] = useState<GroqSettings | null>(null);
   const [activeProvider, setActiveProvider] = useState<"groq" | "ollama">(
@@ -65,8 +67,8 @@ export function SettingsAIPage({ onNavigate }: PageProps) {
       setError(null);
       try {
         const [data, providerState] = await Promise.all([
-          getGroqSettings(authClient, { signal }),
-          getActiveAIProvider(authClient, { signal }).catch(() => ({
+          getGroqSettings(aiClient, { signal }),
+          getActiveAIProvider(aiClient, { signal }).catch(() => ({
             active_provider: "groq" as const,
             available_providers: ["groq", "ollama"] as Array<"groq" | "ollama">,
           })),
@@ -76,7 +78,7 @@ export function SettingsAIPage({ onNavigate }: PageProps) {
         setActiveProvider(providerState.active_provider);
         if (data.configured) {
           try {
-            const modelsResp = await listGroqModels(authClient, { signal });
+            const modelsResp = await listGroqModels(aiClient, { signal });
             if (
               !signal?.aborted &&
               modelsResp.result === "ok" &&
@@ -105,7 +107,7 @@ export function SettingsAIPage({ onNavigate }: PageProps) {
         }
       }
     },
-    [authClient, applySettings],
+    [aiClient, applySettings],
   );
 
   useEffect(() => {
@@ -127,7 +129,7 @@ export function SettingsAIPage({ onNavigate }: PageProps) {
     setError(null);
     setNotice(null);
     try {
-      const updated = await putGroqCredentials(authClient, trimmed);
+      const updated = await putGroqCredentials(aiClient, trimmed);
       setApiKeyInput("");
       applySettings(updated);
       setNotice(
@@ -148,7 +150,7 @@ export function SettingsAIPage({ onNavigate }: PageProps) {
     setError(null);
     setNotice(null);
     try {
-      const updated = await patchGroqSettings(authClient, {
+      const updated = await patchGroqSettings(aiClient, {
         model: modelInput.trim(),
         params: {
           max_tokens: Number(maxTokens),
@@ -173,7 +175,7 @@ export function SettingsAIPage({ onNavigate }: PageProps) {
     setNotice(null);
     try {
       const result = await testGroqConnection(
-        authClient,
+        aiClient,
         modelInput.trim() || undefined,
       );
       if (result.models && result.models.length > 0) {
@@ -188,7 +190,7 @@ export function SettingsAIPage({ onNavigate }: PageProps) {
           result.reason || `La prueba devolvió estado: ${result.result}.`,
         );
       }
-      const refreshed = await getGroqSettings(authClient);
+      const refreshed = await getGroqSettings(aiClient);
       applySettings(refreshed);
     } catch (caught) {
       setError(
@@ -204,7 +206,7 @@ export function SettingsAIPage({ onNavigate }: PageProps) {
     setError(null);
     setNotice(null);
     try {
-      const updated = await deleteGroqCredentials(authClient);
+      const updated = await deleteGroqCredentials(aiClient);
       setApiKeyInput("");
       setAvailableModels([]);
       applySettings(updated);
@@ -263,7 +265,7 @@ export function SettingsAIPage({ onNavigate }: PageProps) {
                 onClick={() => {
                   setBusy(true);
                   setError(null);
-                  void setActiveAIProvider(authClient, "groq")
+                  void setActiveAIProvider(aiClient, "groq")
                     .then((res) => {
                       setActiveProvider(res.active_provider);
                       setNotice("Proveedor activo cambiado a Groq.");
@@ -281,7 +283,7 @@ export function SettingsAIPage({ onNavigate }: PageProps) {
                 onClick={() => {
                   setBusy(true);
                   setError(null);
-                  void setActiveAIProvider(authClient, "ollama")
+                  void setActiveAIProvider(aiClient, "ollama")
                     .then((res) => {
                       setActiveProvider(res.active_provider);
                       setNotice(
@@ -316,7 +318,7 @@ export function SettingsAIPage({ onNavigate }: PageProps) {
 
         {!loading && activeProvider === "ollama" && (
           <OllamaConfigPanel
-            authClient={authClient}
+            authClient={aiClient}
             onNotice={setNotice}
             onError={setError}
           />

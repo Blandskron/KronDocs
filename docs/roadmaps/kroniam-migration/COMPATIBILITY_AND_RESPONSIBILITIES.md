@@ -4,7 +4,10 @@
 
 Este documento establece:
 1. Qué responsabilidades pertenecen a **KronIAM** como proveedor universal de identidad y acceso, y cuáles deben permanecer en el dominio de **KronDocs**.
-2. La comparación verificada entre las necesidades reales de KronDocs y lo que **efectivamente ofrece hoy** la imagen oficial publicada `blandskron/kroniam:0.1.0.dev1` (`sha256:c713605d09195ec514871375ca3ec69e6b487b735c26ce21712d2803e320f04d`, commit `df85c31`, inspeccionado el `2026-12-21`).
+2. La comparación verificada entre las necesidades reales de KronDocs y lo que **efectivamente ofrece hoy** la imagen oficial publicada `blandskron/kroniam:0.3.0.dev1` (`sha256:8498c8994ca7f792c44ca73eaa65248674e04ceab943c0178e51e7b129e7cfa6`, commit `82409c6`, verificada en vivo el `2026-12-21`; inicialmente diagnosticada sobre `0.1.0.dev1`).
+
+> [!TIP]
+> **Actualización verificada (`blandskron/kroniam:0.3.0.dev1`):** La nueva versión publicada ya entrega el proveedor OIDC/OAuth 2.0 completo (`/.well-known/openid-configuration`, `/oauth/jwks.json`, `/oauth/authorize` con PKCE `S256`, `/oauth/token`, `/oauth/userinfo`, `/oauth/revoke`, `/oauth/introspect` RFC 7662 y `/oauth/logout` RP-Initiated Logout), soporte container-to-container `KRONIAM_INTERNAL_URL` preservando el `issuer` canónico (`KRONIAM_PUBLIC_URL`), y registro declarativo idempotente por CLI (`kroniam register-application <manifest.toml>`). Con ello quedan **cerrados `MP-01`..`MP-04` y desbloqueada la Fase `F3`**; siguen pendientes para `F4`–`F6` los hitos `E4`–`E6` (`MP-05`..`MP-10`).
 
 ---
 

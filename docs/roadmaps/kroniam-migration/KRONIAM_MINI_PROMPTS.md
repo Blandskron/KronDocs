@@ -5,7 +5,9 @@
 Cada mini-prompt de este catálogo corresponde **exclusivamente a capacidades propias de un proveedor IAM/CIAM universal**. Se han excluido deliberadamente todas las capacidades específicas del dominio documental (proveedores LLM Groq/Ollama, áreas jerárquicas de documentos, metadatos tributarios y bitácoras de negocio documental/agentes), que permanecen en KronDocs (`WorkspaceControl`).
 
 > [!IMPORTANT]
-> **Modo de uso:** Ejecuta cada mini-prompt de forma independiente dentro del repositorio [`https://github.com/Blandskron/KronIAM`](https://github.com/Blandskron/KronIAM) respetando el orden de bloques de su `docs/13-roadmap.md`. Ningún prompt introduce vocabulario, permisos ni dependencias de ningún producto consumidor concreto.
+> **Modo de uso:** Ejecuta cada mini-prompt pendiente de forma independiente dentro del repositorio [`https://github.com/Blandskron/KronIAM`](https://github.com/Blandskron/KronIAM) respetando el orden de bloques de su `docs/13-roadmap.md`. Ningún prompt introduce vocabulario, permisos ni dependencias de ningún producto consumidor concreto.
+>
+> **Estado verificado con `blandskron/kroniam:0.3.0.dev1` (`2026-12-21`):** **`MP-01`, `MP-02`, `MP-03` y `MP-04` ya fueron implementados y verificados en vivo** (OIDC/OAuth 2.0 completo, `KRONIAM_INTERNAL_URL`, roles por aplicación y `kroniam register-application <manifest.toml>`). Los mini-prompts aún pendientes en upstream son **`MP-05` a `MP-10`** (`E4`–`E6` y multi-arch/licencia).
 
 ---
 

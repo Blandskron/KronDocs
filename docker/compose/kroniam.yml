@@ -2,8 +2,9 @@
 # Base `docker compose up -d --build` remains 100% unaffected unless `--profile kroniam-preview` is enabled.
 # Usage:
 #   docker compose -f compose.yaml -f docker/compose/kroniam.yml --profile kroniam-preview up -d
-# Setup code (first run):
-#   docker compose -f compose.yaml -f docker/compose/kroniam.yml --profile kroniam-preview exec kroniam kroniam setup-code
+# Bootstrap owner + application (first run):
+#   docker compose -f compose.yaml -f docker/compose/kroniam.yml --profile kroniam-preview exec kroniam kroniam create-owner --email admin@krondocs.local --name "KronDocs Admin" --password-file <file> --exists-ok
+#   docker compose -f compose.yaml -f docker/compose/kroniam.yml --profile kroniam-preview exec kroniam sh -c 'cp /etc/kroniam/krondocs-application.toml /data/krondocs-application.toml && kroniam register-application /data/krondocs-application.toml'
 
 services:
   kroniam-db-init:
@@ -29,7 +30,7 @@ services:
         condition: service_completed_successfully
 
   kroniam:
-    image: blandskron/kroniam:0.1.0.dev1@sha256:c713605d09195ec514871375ca3ec69e6b487b735c26ce21712d2803e320f04d
+    image: blandskron/kroniam:0.3.0.dev1@sha256:8498c8994ca7f792c44ca73eaa65248674e04ceab943c0178e51e7b129e7cfa6
     profiles: ["kroniam-preview"]
     container_name: kroniam-preview
     read_only: true
@@ -40,6 +41,7 @@ services:
     environment:
       KRONIAM_PROFILE: local
       KRONIAM_PUBLIC_URL: ${KRONIAM_PUBLIC_URL:-http://localhost:${KRONIAM_HOST_PORT:-8085}}
+      KRONIAM_INTERNAL_URL: ${KRONIAM_INTERNAL_URL:-http://kroniam:8000}
       KRONIAM_DATABASE_URL_FILE: /run/blandskron-secrets/kroniam_database_url
       KRONIAM_MASTER_KEY_FILE: /run/blandskron-secrets/kroniam_master_key
       KRONIAM_SECRET_KEY_FILE: /run/blandskron-secrets/kroniam_secret_key
@@ -52,6 +54,7 @@ services:
     volumes:
       - kroniam_data:/data
       - runtime_secrets:/run/blandskron-secrets:ro
+      - ./docker/kroniam:/etc/kroniam:ro
     mem_limit: 512m
     cpus: 1.0
     pids_limit: 128

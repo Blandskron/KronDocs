@@ -93,7 +93,9 @@ const AUDIT_COLUMNS: DataTableColumn<AuditLogEntry>[] = [
 ];
 
 export function AuditLogsPage({ onNavigate }: PageProps) {
-  const { authClient, currentUser, logout } = useAuthContext();
+  const { workspaceControlClient, authClient, currentUser, logout } =
+    useAuthContext();
+  const auditClient = workspaceControlClient ?? authClient;
   const [sidebarOpen, setSidebarOpen] = useSidebarState();
   const [items, setItems] = useState<AuditLogEntry[]>([]);
   const [total, setTotal] = useState(0);
@@ -108,7 +110,7 @@ export function AuditLogsPage({ onNavigate }: PageProps) {
       setLoading(true);
       setError(null);
       try {
-        const page = await fetchAuditLogs(authClient, {
+        const page = await fetchAuditLogs(auditClient, {
           action: deferredActionFilter.trim() || undefined,
           limit: PAGE_SIZE,
           offset,
@@ -134,7 +136,7 @@ export function AuditLogsPage({ onNavigate }: PageProps) {
         }
       }
     },
-    [authClient, deferredActionFilter, offset],
+    [auditClient, deferredActionFilter, offset],
   );
 
   useEffect(() => {

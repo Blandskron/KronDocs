@@ -1,5 +1,6 @@
 import logging
 from contextlib import asynccontextmanager
+import threading
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -8,6 +9,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.config.logging import configure_logging
 from app.config.settings import get_settings
+from app.domain.ollama_integrations import resume_interrupted_pulls
 from app.infrastructure.database.connection import Database
 from app.interfaces.api.router import api_router
 
@@ -27,6 +29,8 @@ async def lifespan(app: FastAPI):
     try:
         database.open()
         app.state.database = database
+        if settings.app_env != "test":
+            threading.Thread(target=resume_interrupted_pulls, args=(database,), daemon=True).start()
         yield
     finally:
         database.close()
@@ -43,6 +47,14 @@ app.add_middleware(
 )
 
 app.include_router(api_router)
+
+
+@app.middleware("http")
+async def add_no_store_headers(request: Request, call_next):
+    response = await call_next(request)
+    if request.url.path.startswith(("/api/audit-logs", "/api/integrations")):
+        response.headers.setdefault("Cache-Control", "no-store")
+    return response
 
 
 def _route(request: Request) -> str:

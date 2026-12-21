@@ -1,0 +1,43 @@
+# Declarative OIDC/OAuth 2.0 application manifest for KronDocs on KronIAM >= 0.3.0.dev1.
+# Applied idempotently with:
+#   kroniam register-application /etc/kroniam/krondocs-application.toml
+# Note: secret_file is resolved relative to this manifest directory unless mounted writable;
+# for read-only /etc/kroniam mounts, copy or symlink to /data/krondocs-application.toml,
+# or pass a writable directory so KronIAM can write the confidential API client secret.
+
+code = "krondocs"
+name = "KronDocs"
+resource = "http://localhost:3000"
+
+[[roles]]
+code = "tenant-admin"
+name = "Tenant Administrator"
+
+[[roles]]
+code = "leader"
+name = "Area Leader"
+
+[[roles]]
+code = "user"
+name = "Standard User"
+
+[[roles]]
+code = "superadmin"
+name = "Platform Superadmin"
+
+[[clients]]
+name = "KronDocs Web"
+kind = "frontend"
+redirect_uris = [
+  "http://localhost:3000/auth/callback",
+  "http://127.0.0.1:3000/auth/callback",
+]
+post_logout_redirect_uris = [
+  "http://localhost:3000/login",
+  "http://127.0.0.1:3000/login",
+]
+
+[[clients]]
+name = "KronDocs Backend Introspection"
+kind = "api"
+secret_file = "krondocs-api.secret"

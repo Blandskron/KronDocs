@@ -247,6 +247,10 @@ jobs:
               "APP_ENV", "APP_NAME", "LOG_LEVEL", "CORS_ORIGINS", "DATABASE_URL", "PGPASSWORD",
               "DB_POOL_MIN_SIZE", "DB_POOL_MAX_SIZE", "DB_TIMEOUT_SECONDS",
               "AUTH_PROVIDER", "AUTH_JWT_PUBLIC_KEY_PATH", "AUTH_JWT_ALGORITHM", "AUTH_IDENTITY_URL",
+              "KRONIAM_ISSUER", "KRONIAM_INTERNAL_URL", "KRONIAM_AUDIENCE", "KRONIAM_CLIENT_ID",
+              "KRONIAM_CLIENT_SECRET_FILE",
+              "SECRETS_ENCRYPTION_KEY", "SECRETS_ENCRYPTION_KEY_FILE", "SECRETS_KEY_ID",
+              "SECRETS_PREVIOUS_KEYS", "OLLAMA_BASE_URL",
           }
           assert workspace_env["DATABASE_URL"] == "postgresql+psycopg://workspace_control_runtime@postgres:5432/documents_db"
           assert workspace_env["AUTH_PROVIDER"] == "legacy"
