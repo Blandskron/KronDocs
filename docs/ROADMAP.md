@@ -7,7 +7,11 @@ Este roadmap solo recoge trabajo pendiente.
 
 ## En curso — Adopción de KronDesignSystem
 
-La única iniciativa abierta es la adopción de `@blandskron/design-system` en el frontend: [plan, estado y riesgos](roadmaps/kron-design-system/README.md) · [backlog](roadmaps/kron-design-system/BACKLOG.md).
+Adopción de `@blandskron/design-system` en el frontend: [plan, estado y riesgos](roadmaps/kron-design-system/README.md) · [backlog](roadmaps/kron-design-system/BACKLOG.md).
+
+## Planificado — Migración de Auth interno hacia KronIAM
+
+Diagnóstico y roadmap por fases (F0–F6) para sustituir `backend/Auth` por la imagen oficial `blandskron/kroniam`, con contratos, rollback y mini-prompts para KronIAM: [plan y diagnóstico](roadmaps/kroniam-migration/README.md) · [backlog](roadmaps/kroniam-migration/BACKLOG.md). Ningún componente crítico se ha sustituido todavía.
 
 ## Completado
 
