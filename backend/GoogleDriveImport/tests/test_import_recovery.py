@@ -56,7 +56,7 @@ def imports(runtime_url, identities, engine):
             filename="file.txt",
             mime_type="text/plain",
             export_mime_type=None,
-            metadata=SimpleNamespace(mime_type="text/plain"),
+            metadata=SimpleNamespace(mime_type="text/plain", version="7"),
         )
 
     def upload(**kwargs):
@@ -126,6 +126,24 @@ def imports(runtime_url, identities, engine):
 
 def run(context, payload):
     return context.service.import_files(context.user.user_id, "synthetic", payload)
+
+
+def test_delta_uses_journal_and_never_invents_versions(imports):
+    from app.interfaces.api.v1.schemas.google_drive_schema import DeltaRequest
+
+    payload = DeltaRequest(remote_files=[{"id": "delta-file"}], existing_by_file_id={})
+    service = imports.service
+    service._google_client.get_file_metadata = lambda *a, **kw: SimpleNamespace(version="7")
+    args = (imports.user.user_id, "synthetic", payload)
+    result = service.sync_delta(*args)
+    assert result["imported"][0]["document_id"] == imports.documents[0]
+    assert service.sync_delta(*args)["unchanged_ids"] == ["delta-file"]
+    service._google_client.get_file_metadata = lambda *a, **kw: SimpleNamespace(version="8")
+    payload.existing_by_file_id["delta-file"] = {"document_id": "foreign", "version_number": 70}
+    changed = service.sync_delta(*args)
+    assert not changed["versioned"] and not changed["imported"]
+    assert changed["ambiguous"] == [{"google_file_id": "delta-file", "status": "REVIEW_REQUIRED"}]
+    assert len(imports.documents) == len(imports.downloads) == 1
 
 
 def test_operation_replay_does_not_repeat_upload_or_download(imports):

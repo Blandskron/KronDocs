@@ -26,8 +26,8 @@ class CredentialLifecycle:
             values = self._credential_values(payload)
             self._repository.check_identity()
             account = self._google_client.get_userinfo(payload["access_token"])
-            subject = account.get("permissionId")
-            if not isinstance(subject, str) or not subject or len(subject) > 256:
+            subject = account.get("permissionId") if isinstance(account, dict) else None
+            if not isinstance(subject, str) or not subject.strip() or not subject.isprintable() or len(subject) > 256:
                 raise ValidationError("Google Drive account identity is unavailable.")
             if not values["refresh_token_encrypted"]:
                 if (lease.grant_status != "ACTIVE" or lease.provider_account_id != subject
@@ -37,7 +37,10 @@ class CredentialLifecycle:
                 if not lease.refresh_token_encrypted:
                     raise ReauthorizationRequired("Offline authorization is required.")
                 values["refresh_token_encrypted"] = lease.refresh_token_encrypted
-            values.update(provider_account_id=subject, provider_account_email=account.get("emailAddress"),
+            email = account.get("emailAddress")
+            if email is not None and (not isinstance(email, str) or len(email) > 320 or not email.isprintable()):
+                raise ValidationError("Unexpected Google account metadata.")
+            values.update(provider_account_id=subject, provider_account_email=email,
                           oauth_client_id=self._settings.google_oauth_client_id, grant_status="ACTIVE")
             self._repository.finish_credentials(lease, values)
         except Exception:
@@ -58,7 +61,7 @@ class CredentialLifecycle:
                     status = "REAUTH_REQUIRED"
         return {"connected": status == "ACTIVE", "enabled": self._settings.google_drive_enabled,
                 "grant_status": status, "version": connection.version if connection else 0,
-                "busy": bool(connection and connection.lease_token and connection.lease_until > datetime.now(UTC)),
+                "busy": bool(connection and connection.lease_token and connection.lease_until and connection.lease_until > datetime.now(UTC)),
                 "provider_account_email": connection.provider_account_email if connection else None,
                 "provider_account_id": connection.provider_account_id if connection else None,
                 "oauth_client_id": self._settings.google_oauth_client_id,
@@ -100,7 +103,7 @@ class CredentialLifecycle:
             ):
                 raise ValidationError("Unexpected Google token response.")
         expires = payload.get("expires_in")
-        if type(expires) is not int or not 1 <= expires <= 86400:
+        if not isinstance(expires, int) or isinstance(expires, bool) or not 1 <= expires <= 86400:
             raise ValidationError("Unexpected Google token expiration.")
         scopes = payload.get("scope", " ".join(self._settings.google_oauth_scope_list))
         if not isinstance(scopes, str) or scopes.split() != self._settings.google_oauth_scope_list:
@@ -123,6 +126,7 @@ class CredentialLifecycle:
                     raise ReauthorizationRequired("Offline authorization is required.")
                 payload = self._google_client.refresh_access_token(refresh)
                 values = self._credential_values(payload)
+                self._repository.check_identity()
                 account = self._google_client.get_userinfo(payload["access_token"])
                 if account.get("permissionId") != lease.provider_account_id:
                     raise ReauthorizationRequired("Google Drive identity changed.")

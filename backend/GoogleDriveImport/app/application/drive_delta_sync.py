@@ -7,6 +7,27 @@ from typing import Any
 
 
 @dataclass(frozen=True)
+class DeltaPlan:
+    new_files: list
+    unchanged_ids: list[str]
+    review: list[dict[str, str]]
+
+
+def plan_delta(files, existing, versions, current_version):
+    """Client metadata may veto an upload, never authorize a replacement."""
+    plan = DeltaPlan([], [], [])
+    for item in files:
+        key = item.file_id
+        if key not in versions and key not in existing:
+            plan.new_files.append(item)
+        elif versions.get(key) and versions[key] == current_version(key):
+            plan.unchanged_ids.append(key)
+        else:
+            plan.review.append({"google_file_id": key, "status": "REVIEW_REQUIRED"})
+    return plan
+
+
+@dataclass(frozen=True)
 class DriveDeltaResult:
     to_import: list[dict[str, Any]]
     unchanged_ids: list[str]
@@ -104,13 +125,14 @@ def execute_drive_delta_sync(
                         "idempotency_key": idem_key,
                     }
                 )
-        except TimeoutError as exc:
+        except TimeoutError:
+            dedup.add(idem_key)
             ambiguous.append(
                 {
                     "google_file_id": file_id,
                     "status": "AMBIGUOUS",
                     "idempotency_key": idem_key,
-                    "error": str(exc) or "Ambiguous upstream response; requires manual review.",
+                    "error": "Ambiguous upstream response; requires manual review.",
                 }
             )
 

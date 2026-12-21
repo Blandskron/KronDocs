@@ -30,21 +30,26 @@ export function useDriveConnection(client: MaybeClient, scope: string | null) {
       busy: Boolean(client),
     });
     if (client) {
-      const task =
-        completeDriveAuthorization(client, scope) ||
-        getGoogleDriveConnection(client);
+      const callback = completeDriveAuthorization(client, scope);
+      const task = callback || getGoogleDriveConnection(client);
       task
         .then((connection) => {
           clearDriveCallback(client, task);
           if (epoch.current === generation)
             setState({ connection, error: "", busy: false });
         })
-        .catch((error) => {
+        .catch(async (error) => {
           clearDriveCallback(client, task);
+          if (epoch.current !== generation) return;
+          const connection = callback
+            ? await getGoogleDriveConnection(client).catch(() => ({
+                connected: false,
+              }))
+            : { connected: false };
           if (epoch.current === generation)
             setState({
-              connection: { connected: false },
-              error: error.message,
+              connection,
+              error: toError(error).message,
               busy: false,
             });
         });

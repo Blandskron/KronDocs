@@ -24,6 +24,8 @@ Puerto local **8017**.
 
 La integración arranca deshabilitada. La guía de operación explica cómo habilitar OAuth y recuperar importaciones.
 
+La [sincronización incremental](docs/REFERENCE.md#sincronización-incremental) usa el diario de importación para archivos nuevos. Si cambia una revisión o no puede confirmarse la versión anterior, revisa el resultado antes de volver a importar. La API no crea versiones en Biblioteca automáticamente.
+
 ## Guías
 
 - [Contrato HTTP y autorización](docs/REFERENCE.md#endpoints).

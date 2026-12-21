@@ -34,6 +34,7 @@ test("PKCE verifier stays in tab storage; callback coalesces and strips OAuth qu
   view.location.href += "?code=synthetic-code&state=" + "s".repeat(43) + "&iss=https%3A%2F%2Faccounts.google.com&keep=yes";
   const first = completeDriveAuthorization(client, "session-one", view);
   assert.equal(first, completeDriveAuthorization(client, "session-one", view));
+  assert.equal(completeDriveAuthorization(client, "other-tenant", view), null);
   assert.equal(view.location.href, "https://portfolio.test/documents?keep=yes");
   assert.equal((await first).connected, true);
   assert.equal(calls.length, 2);

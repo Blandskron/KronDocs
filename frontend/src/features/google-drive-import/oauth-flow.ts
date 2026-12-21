@@ -7,7 +7,10 @@ import type { DriveConnection } from "./types.ts";
 
 const storageKey = "blandskron.drive.oauth.v1";
 const ttl = 5 * 60 * 1000;
-const pending = new WeakMap<ApiClient, Promise<DriveConnection>>();
+const pending = new WeakMap<
+  ApiClient,
+  { scope: string | null; task: Promise<DriveConnection> }
+>();
 const base64url = (bytes: Uint8Array) =>
   btoa(String.fromCharCode(...bytes))
     .replaceAll("+", "-")
@@ -44,6 +47,16 @@ export async function startDriveAuthorization(
   const redirect = new URL(payload.redirect_uri);
   if (
     authorization.origin !== "https://accounts.google.com" ||
+    authorization.username ||
+    authorization.password ||
+    authorization.hash ||
+    redirect.username ||
+    redirect.password ||
+    redirect.search ||
+    redirect.hash ||
+    ["state", "code_challenge", "code_challenge_method", "redirect_uri"].some(
+      (name) => authorization.searchParams.getAll(name).length !== 1,
+    ) ||
     authorization.pathname !== "/o/oauth2/v2/auth" ||
     !/^[A-Za-z0-9_-]{43}$/.test(payload.state) ||
     authorization.searchParams.get("state") !== payload.state ||
@@ -89,7 +102,11 @@ export function completeDriveAuthorization(
   const isCallback = ["code", "state", "error"].some((name) =>
     params.has(name),
   );
-  if (!isCallback) return pending.get(client) || null;
+  if (!isCallback) {
+    const saved = pending.get(client);
+    return saved && saved.scope === scope ? saved.task : null;
+  }
+  const paramsHasError = params.has("error");
   const duplicate = fields.some((name) => params.getAll(name).length > 1);
   const values = Object.fromEntries(params);
   fields.forEach((name) => url.searchParams.delete(name));
@@ -118,14 +135,17 @@ export function completeDriveAuthorization(
       !scope ||
       !attempt ||
       attempt.scope !== scope ||
+      !Number.isSafeInteger(attempt.createdAt) ||
+      !/^[A-Za-z0-9_-]{43}$/.test(attempt.state) ||
       attempt.state !== values.state ||
       attempt.callbackPath !== url.pathname ||
       Date.now() - attempt.createdAt > ttl ||
       Date.now() < attempt.createdAt ||
       !/^[A-Za-z0-9_-]{43}$/.test(attempt.verifier) ||
       !values.code ||
-      values.error ||
-      (values.iss && values.iss !== "https://accounts.google.com")
+      !/^[\x21-\x7e]{1,4096}$/.test(values.code) ||
+      paramsHasError ||
+      (values.iss !== undefined && values.iss !== "https://accounts.google.com")
     )
       throw fail();
     return connectGoogleDrive(client, {
@@ -135,7 +155,7 @@ export function completeDriveAuthorization(
       ...(values.iss ? { issuer: values.iss } : {}),
     });
   });
-  pending.set(client, task);
+  pending.set(client, { scope, task });
   return task;
 }
 
@@ -143,5 +163,6 @@ export function clearDriveCallback(
   client: MaybeClient,
   task?: Promise<DriveConnection>,
 ) {
-  if (client && (!task || pending.get(client) === task)) pending.delete(client);
+  if (client && (!task || pending.get(client)?.task === task))
+    pending.delete(client);
 }

@@ -1,3 +1,4 @@
+import { DriveConnectionNotice } from "./DriveConnectionNotice.tsx";
 import { Cloud, X } from "lucide-react";
 import { Button, IconButton } from "@/shared/ui/kds/Button.tsx";
 import { Dialog } from "@/shared/ui/kds/Dialog.tsx";
@@ -15,6 +16,7 @@ export function GoogleDriveImportModal({
   selectedFiles = [],
   onClose,
   onConnect,
+  onRefresh,
   onDisconnect,
   operationScope,
   onFileIdsChange,
@@ -51,31 +53,12 @@ export function GoogleDriveImportModal({
           isBusy={isBusy}
           onRetry={onImport}
         />
-        {!connection?.enabled && (
-          <p role="status">La integración Google Drive está deshabilitada.</p>
-        )}
-        {connection?.grantStatus === "LEGACY" && (
-          <p role="status">
-            La conexión anterior requiere revisión de cifrado o una nueva
-            autorización.
-          </p>
-        )}
-        {connection?.grantStatus === "REAUTH_REQUIRED" && (
-          <p role="status">Autoriza Google Drive nuevamente para continuar.</p>
-        )}
-        {connection?.grantStatus === "REVOKE_PENDING" && (
-          <p role="status">
-            Desconexión pendiente de confirmar con Google. Puedes reintentarla.
-          </p>
-        )}
-        {(connection.version || 0) > 0 &&
-          connection?.grantStatus !== "DISCONNECTED" && (
-            <Button disabled={isBusy || connection.busy} onClick={onDisconnect}>
-              {connection.grantStatus === "REVOKE_PENDING"
-                ? "Reintentar desconexión"
-                : "Desconectar Google Drive"}
-            </Button>
-          )}
+        <DriveConnectionNotice
+          connection={connection}
+          isBusy={isBusy}
+          onRefresh={onRefresh}
+          onDisconnect={onDisconnect}
+        />
         <div
           className={`google-drive-status ${connection?.connected ? "connected" : ""}`}
         >
@@ -92,6 +75,7 @@ export function GoogleDriveImportModal({
             disabled={
               isBusy ||
               !connection?.enabled ||
+              connection.busy ||
               connection?.grantStatus === "REVOKE_PENDING"
             }
             onClick={onConnect}

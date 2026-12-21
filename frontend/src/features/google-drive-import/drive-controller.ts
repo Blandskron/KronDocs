@@ -101,7 +101,7 @@ export function createDriveController({
           files.length > 25 ||
           files.some(
             (file) =>
-              !/^[A-Za-z0-9_-]{1,128}$/.test(file.fileId || file.id || ""),
+              !/^[A-Za-z0-9_-]{1,256}$/.test(file.fileId || file.id || ""),
           ) ||
           new Set(files.map((file) => file.fileId || file.id)).size !==
             files.length
@@ -127,12 +127,14 @@ export function createDriveController({
         const warning =
           result.status === "REVIEW_REQUIRED"
             ? "La carga tiene un resultado incierto. Revisa el historial antes de reintentar."
-            : getImportWarning(result);
+            : result.status === "PURGED"
+              ? "La operación ya fue archivada. Revisa el historial antes de continuar."
+              : getImportWarning(result);
         changed({
           error: warning,
           success: warning ? "" : "Documentos enviados a procesamiento.",
         });
-        if (result.status !== "REVIEW_REQUIRED")
+        if (["COMPLETED", "PARTIAL"].includes(result.status))
           await completed?.(result, current);
       });
     },

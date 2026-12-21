@@ -13,7 +13,7 @@ def health():
     return {"status": "ok", "service": "google-drive-import-service"}
 
 
-@router.get("/health/db")
+@router.get("/health/db", responses={503: {"description": "Drive dependencies unavailable"}})
 def readiness(request: Request, settings: Settings = Depends(get_settings), session: Session = Depends(get_session)):
     try:
         check_dependencies(settings, session)
