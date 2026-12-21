@@ -1,0 +1,62 @@
+import logging
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from sqlalchemy.exc import SQLAlchemyError
+
+from app.config.logging import configure_logging
+from app.config.settings import get_settings
+from app.infrastructure.database.connection import Database
+from app.interfaces.api.router import api_router
+
+settings = get_settings()
+logger = logging.getLogger("app.errors")
+database = Database(
+    settings.database_url,
+    settings.db_pool_min_size,
+    settings.db_pool_max_size,
+    settings.db_timeout_seconds,
+)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    configure_logging(settings.log_level)
+    try:
+        database.open()
+        app.state.database = database
+        yield
+    finally:
+        database.close()
+
+
+app = FastAPI(title=settings.app_name, version="0.1.0", lifespan=lifespan)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origins,
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
+    allow_headers=["Authorization", "Content-Type", "X-CSRFToken"],
+)
+
+app.include_router(api_router)
+
+
+def _route(request: Request) -> str:
+    route = request.scope.get("route")
+    return getattr(route, "path", "unmatched")
+
+
+@app.exception_handler(SQLAlchemyError)
+async def database_error_handler(request: Request, exc: SQLAlchemyError) -> JSONResponse:
+    logger.error(
+        "Database operation failed: %s %s %s sqlstate=%s",
+        request.method,
+        _route(request),
+        type(exc).__name__,
+        getattr(getattr(exc, "orig", None), "sqlstate", None),
+    )
+    return JSONResponse(status_code=500, content={"detail": "Database operation failed."})

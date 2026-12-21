@@ -29,6 +29,7 @@ conversation_base_url=$(js_string "${VITE_CONVERSATION_BASE_URL:-http://localhos
 profile_base_url=$(js_string "${VITE_PROFILE_BASE_URL:-http://localhost:8015}")
 knowledge_studio_base_url=$(js_string "${VITE_KNOWLEDGE_STUDIO_BASE_URL:-http://localhost:8018}")
 agent_orchestrator_base_url=$(js_string "${VITE_AGENT_ORCHESTRATOR_BASE_URL:-http://localhost:8019}")
+workspace_control_base_url=$(js_string "${VITE_WORKSPACE_CONTROL_BASE_URL:-http://localhost:8020}")
 
 cat > /tmp/runtime-config.js <<EOF
 window.__BLANDSKRON_CONFIG__ = {
@@ -48,6 +49,7 @@ window.__BLANDSKRON_CONFIG__ = {
   VITE_CONVERSATION_BASE_URL: "${conversation_base_url}",
   VITE_PROFILE_BASE_URL: "${profile_base_url}",
   VITE_KNOWLEDGE_STUDIO_BASE_URL: "${knowledge_studio_base_url}",
-  VITE_AGENT_ORCHESTRATOR_BASE_URL: "${agent_orchestrator_base_url}"
+  VITE_AGENT_ORCHESTRATOR_BASE_URL: "${agent_orchestrator_base_url}",
+  VITE_WORKSPACE_CONTROL_BASE_URL: "${workspace_control_base_url}"
 };
 EOF

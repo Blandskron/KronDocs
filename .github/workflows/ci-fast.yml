@@ -110,6 +110,7 @@ jobs:
           assert all(name.startswith("VITE_") for name in frontend["environment"])
           assert "VITE_KNOWLEDGE_STUDIO_BASE_URL" in frontend["environment"]
           assert "VITE_AGENT_ORCHESTRATOR_BASE_URL" in frontend["environment"]
+          assert "VITE_WORKSPACE_CONTROL_BASE_URL" in frontend["environment"]
           assert frontend["ports"][0]["target"] == 8080
           assert frontend["ports"][0]["host_ip"] == "127.0.0.1"
           conversation_env = services["conversation-service"]["environment"]
@@ -240,6 +241,19 @@ jobs:
           assert transfer["depends_on"]["transfer-db-role"]["condition"] == "service_completed_successfully"
           assert transfer["cap_drop"] == ["ALL"]
           assert "no-new-privileges:true" in transfer["security_opt"]
+          workspace = services["workspace-control-service"]
+          workspace_env = workspace["environment"]
+          assert set(workspace_env) == {
+              "APP_ENV", "APP_NAME", "LOG_LEVEL", "CORS_ORIGINS", "DATABASE_URL", "PGPASSWORD",
+              "DB_POOL_MIN_SIZE", "DB_POOL_MAX_SIZE", "DB_TIMEOUT_SECONDS",
+              "AUTH_PROVIDER", "AUTH_JWT_PUBLIC_KEY_PATH", "AUTH_JWT_ALGORITHM", "AUTH_IDENTITY_URL",
+          }
+          assert workspace_env["DATABASE_URL"] == "postgresql+psycopg://workspace_control_runtime@postgres:5432/documents_db"
+          assert workspace_env["AUTH_PROVIDER"] == "legacy"
+          assert workspace["depends_on"]["workspace-control-db-role"]["condition"] == "service_completed_successfully"
+          assert workspace["read_only"] is True and workspace["cap_drop"] == ["ALL"]
+          assert "no-new-privileges:true" in workspace["security_opt"]
+          assert "health/db" in " ".join(workspace["healthcheck"]["test"])
           for name, service in services.items():
               mounts = {volume["source"]: volume for volume in service.get("volumes", [])}
               assert all(port.get("host_ip") == "127.0.0.1" for port in service.get("ports", [])), name
@@ -250,7 +264,7 @@ jobs:
               if service.get("environment", {}).get("AUTH_JWT_PUBLIC_KEY_PATH") == "/app/auth_keys/public.pem":
                   assert mounts["auth_verification_keys"]["read_only"], name
           PY
-      - name: Comprobar perfiles opcionales (studio, agents, code-mode, local-llm)
+      - name: Comprobar perfiles opcionales (studio, agents, code-mode, local-llm, kroniam-preview)
         run: |
           OLLAMA_HOST_PORT=11435 docker compose --env-file "$VERIFICATION_ENV_FILE" \
             -f compose.yaml \
@@ -258,7 +272,8 @@ jobs:
             -f docker/compose/agents.yml \
             -f docker/compose/code-mode.yml \
             -f docker/compose/ollama.yml \
-            --profile studio --profile agents --profile code-mode --profile local-llm \
+            -f docker/compose/kroniam.yml \
+            --profile studio --profile agents --profile code-mode --profile local-llm --profile kroniam-preview \
             config --format json > /tmp/blandskron-compose-optional.json
           python3 - <<'PY'
           import json
@@ -270,9 +285,15 @@ jobs:
           ollama = services["ollama"]
           assert str(ollama["ports"][0]["published"]) == "11435"
           assert ollama["ports"][0]["host_ip"] == "127.0.0.1"
+          kroniam = services["kroniam"]
+          assert kroniam["read_only"] is True and kroniam["cap_drop"] == ["ALL"]
+          assert "no-new-privileges:true" in kroniam["security_opt"]
+          assert kroniam["ports"][0]["host_ip"] == "127.0.0.1"
+          assert kroniam["environment"]["KRONIAM_DATABASE_URL_FILE"] == "/run/blandskron-secrets/kroniam_database_url"
           runtime_sh = Path("frontend/docker-entrypoint.d/20-runtime-config.sh").read_text()
           assert "VITE_KNOWLEDGE_STUDIO_BASE_URL" in runtime_sh
           assert "VITE_AGENT_ORCHESTRATOR_BASE_URL" in runtime_sh
+          assert "VITE_WORKSPACE_CONTROL_BASE_URL" in runtime_sh
           assert "VITE_AUTH_SESSION_MODE" in runtime_sh
           PY
 
@@ -500,6 +521,7 @@ jobs:
           "${compose[@]}" exec -T postgres psql -U postgres -d documents_db -v ON_ERROR_STOP=1 < scripts/database/tests/hnsw_and_fts_indexes.sql
           "${compose[@]}" exec -T postgres psql -U postgres -d documents_db -v ON_ERROR_STOP=1 < scripts/database/tests/studio_schema_integrity.sql
           "${compose[@]}" exec -T postgres psql -U postgres -d documents_db -v ON_ERROR_STOP=1 < scripts/database/tests/agents_schema_integrity.sql
+          "${compose[@]}" exec -T postgres psql -U postgres -d documents_db -v ON_ERROR_STOP=1 < scripts/database/tests/workspace_principals.sql
           node scripts/release/verify_postgres_upgrade.mjs
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()

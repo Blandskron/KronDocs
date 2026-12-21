@@ -22,6 +22,7 @@ services:
       VITE_PROFILE_BASE_URL: http://localhost:8015
       VITE_KNOWLEDGE_STUDIO_BASE_URL: ${VITE_KNOWLEDGE_STUDIO_BASE_URL:-http://localhost:8018}
       VITE_AGENT_ORCHESTRATOR_BASE_URL: ${VITE_AGENT_ORCHESTRATOR_BASE_URL:-http://localhost:8019}
+      VITE_WORKSPACE_CONTROL_BASE_URL: ${VITE_WORKSPACE_CONTROL_BASE_URL:-http://localhost:8020}
     ports:
       - "127.0.0.1:3000:8080"
     read_only: true
@@ -61,4 +62,6 @@ services:
       conversation-service:
         condition: service_healthy
       profile-service:
+        condition: service_healthy
+      workspace-control-service:
         condition: service_healthy

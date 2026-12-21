@@ -111,12 +111,23 @@ BACKEND_SERVICES = [
         "needs_auth": True,
         "extra_ruff_paths": "/drive-checks",
     },
+    {
+        "name": "workspace-control",
+        "dir": "backend/WorkspaceControl",
+        "test_service": "workspace-control-tests",
+        "audit_service": "workspace-control-audit",
+        "role_service": "workspace-control-db-role",
+        "app_service": "workspace-control-service",
+        "needs_auth": True,
+        "extra_ruff_paths": "",
+    },
 ]
 
 SERVICE_SCRIPT_PREFIXES = {
     "profile": ("scripts/profile/", "scripts/database/profile/"),
     "export": ("scripts/export/", "scripts/database/export/"),
     "drive": ("scripts/drive/", "scripts/database/drive/"),
+    "workspace-control": ("scripts/database/workspace-control/",),
     "conversation": ("scripts/database/conversation/",),
     "rag-chat": ("scripts/database/rag-chat/",),
     "embedding": ("scripts/database/embedding/",),

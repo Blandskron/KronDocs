@@ -1,0 +1,83 @@
+services:
+  workspace-control-db-role:
+    image: ${COMPOSE_PROJECT_NAME}-postgres
+    pull_policy: never
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD:-}
+      WORKSPACE_CONTROL_DB_PASSWORD: ${WORKSPACE_CONTROL_DB_PASSWORD:-blandskron-local-workspace-control}
+    volumes:
+      - ../../scripts/database/workspace-control:/workspace-control-db:ro
+      - runtime_secrets:/run/blandskron-secrets:ro
+    command:
+      [
+        "sh",
+        "-c",
+        "export PGPASSWORD=\"$${PGPASSWORD:-$$(cat /run/blandskron-secrets/postgres_password)}\" && exec psql -h postgres -U postgres -d documents_db -v ON_ERROR_STOP=1 -f /workspace-control-db/provision_role.sql",
+      ]
+    depends_on:
+      database-schema:
+        condition: service_completed_successfully
+
+  workspace-control-service:
+    build:
+      context: ../../backend/WorkspaceControl
+      dockerfile: Dockerfile
+    container_name: workspace-control-service
+    read_only: true
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=16777216,uid=10012,gid=10012,mode=0700
+    environment:
+      APP_ENV: ${APP_ENV:-local}
+      APP_NAME: workspace-control-service
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      CORS_ORIGINS: '${WORKSPACE_CONTROL_CORS_ORIGINS:-["http://localhost:3000","http://127.0.0.1:3000"]}'
+      DATABASE_URL: postgresql+psycopg://workspace_control_runtime@postgres:5432/documents_db
+      PGPASSWORD: ${WORKSPACE_CONTROL_DB_PASSWORD:-blandskron-local-workspace-control}
+      DB_POOL_MIN_SIZE: ${WORKSPACE_CONTROL_DB_POOL_MIN_SIZE:-1}
+      DB_POOL_MAX_SIZE: ${WORKSPACE_CONTROL_DB_POOL_MAX_SIZE:-10}
+      DB_TIMEOUT_SECONDS: ${WORKSPACE_CONTROL_DB_TIMEOUT_SECONDS:-30}
+      AUTH_PROVIDER: ${AUTH_PROVIDER:-legacy}
+      AUTH_JWT_PUBLIC_KEY_PATH: /app/auth_keys/public.pem
+      AUTH_JWT_ALGORITHM: RS256
+      AUTH_IDENTITY_URL: http://auth-service:8001/api/users/me/
+    ports:
+      - "127.0.0.1:8020:8000"
+    volumes:
+      - auth_verification_keys:/app/auth_keys:ro
+    mem_limit: 384m
+    cpus: 1.0
+    pids_limit: 128
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health/db', timeout=3)\"",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    depends_on:
+      workspace-control-db-role:
+        condition: service_completed_successfully
+      auth-service:
+        condition: service_healthy
+
+  workspace-control-audit:
+    profiles: ["test"]
+    build:
+      context: ../../backend/WorkspaceControl
+      target: audit
+
+  workspace-control-tests:
+    profiles: ["test"]
+    build:
+      context: ../../backend/WorkspaceControl
+      target: test
+    environment:
+      DATABASE_URL: postgresql+psycopg://workspace_control_runtime@postgres:5432/documents_db
+      PGPASSWORD: ${WORKSPACE_CONTROL_DB_PASSWORD:-blandskron-local-workspace-control}
+    depends_on:
+      workspace-control-service:
+        condition: service_healthy

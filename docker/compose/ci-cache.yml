@@ -21,6 +21,18 @@ services:
     build:
       cache_from: ["type=gha,scope=auth"]
       cache_to: ["type=gha,mode=max,scope=auth"]
+  workspace-control-service:
+    build:
+      cache_from: ["type=gha,scope=workspace-control"]
+      cache_to: ["type=gha,mode=max,scope=workspace-control"]
+  workspace-control-tests:
+    build:
+      cache_from: ["type=gha,scope=workspace-control"]
+      cache_to: ["type=gha,mode=max,scope=workspace-control"]
+  workspace-control-audit:
+    build:
+      cache_from: ["type=gha,scope=workspace-control"]
+      cache_to: ["type=gha,mode=max,scope=workspace-control"]
   rag-document-chat-service:
     build:
       cache_from: ["type=gha,scope=rag-chat"]

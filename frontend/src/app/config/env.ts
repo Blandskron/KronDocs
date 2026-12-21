@@ -103,5 +103,10 @@ export const env = {
     "http://localhost:8019",
     "agents",
   ),
+  workspaceControlBaseUrl: serviceUrl(
+    "VITE_WORKSPACE_CONTROL_BASE_URL",
+    "http://localhost:8020",
+    "workspace",
+  ),
   authSessionMode,
 };

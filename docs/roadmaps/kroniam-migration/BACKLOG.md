@@ -7,13 +7,13 @@ Todas las tareas son atómicas, revisables en un único PR hacia `develop` (seg�
 | ID | Fase | Objetivo resumido | Estado | Prioridad | Puntos | Gate KronIAM | Depende de |
 |---|---|---|---|---:|---:|---|---|
 | [KIAM-F0-T01](phases/F0.md#kiam-f0-t01) | F0 | ADR-008 de frontera de identidad, contrato `PrincipalContext` y política de autoridad única | Hecha ([ADR-008](../../ADR_KRONIAM_IDENTITY_BOUNDARY.md)) | P0 | 2 | `0.1.0.dev1` | — |
-| [KIAM-F0-T02](phases/F0.md#kiam-f0-t02) | F0 | Overlay opcional `--profile kroniam-preview` con `blandskron/kroniam:0.1.0.dev1` y BD `kroniam_db` aislada | Lista | P1 | 3 | `0.1.0.dev1` | — |
-| [KIAM-F1-T01](phases/F1.md#kiam-f1-t01) | F1 | Microservicio de dominio `WorkspaceControl` (FastAPI) y rol mínimo `workspace_control_runtime` | Lista | P0 | 3 | Ninguno | — |
-| [KIAM-F1-T02](phases/F1.md#kiam-f1-t02) | F1 | Extraer router y credenciales IA (`/api/integrations/*`, `secrets1.` y descargas Ollama) a `WorkspaceControl` | Pendiente | P0 | 5 | Ninguno | KIAM-F1-T01 |
-| [KIAM-F1-T03](phases/F1.md#kiam-f1-t03) | F1 | Extraer visor de auditoría de negocio (`GET /api/audit-logs/`) desde `Auth` a `WorkspaceControl` | Pendiente | P1 | 2 | Ninguno | KIAM-F1-T01 |
-| [KIAM-F1-T04](phases/F1.md#kiam-f1-t04) | F1 | Extraer áreas jerárquicas (`tenant_areas`), grupos documentales y directorio de miembros del espacio a `WorkspaceControl` | Pendiente | P1 | 5 | Ninguno | KIAM-F1-T01 |
-| [KIAM-F2-T01](phases/F2.md#kiam-f2-t01) | F2 | Crear tabla `public.workspace_principals` en `documents_db` y backfill idempotente conservando `principal_id` legado | Lista | P0 | 3 | Ninguno | — |
-| [KIAM-F2-T02](phases/F2.md#kiam-f2-t02) | F2 | Reemplazar FK generada `tenant_memberships -> public.auth_user` por FK hacia `workspace_principals` | Pendiente | P0 | 3 | Ninguno | KIAM-F2-T01 |
+| [KIAM-F0-T02](phases/F0.md#kiam-f0-t02) | F0 | Overlay opcional `--profile kroniam-preview` con `blandskron/kroniam:0.1.0.dev1` y BD `kroniam_db` aislada | Hecha | P1 | 3 | `0.1.0.dev1` | — |
+| [KIAM-F1-T01](phases/F1.md#kiam-f1-t01) | F1 | Microservicio de dominio `WorkspaceControl` (FastAPI) y rol mínimo `workspace_control_runtime` | Hecha | P0 | 3 | Ninguno | — |
+| [KIAM-F1-T02](phases/F1.md#kiam-f1-t02) | F1 | Extraer router y credenciales IA (`/api/integrations/*`, `secrets1.` y descargas Ollama) a `WorkspaceControl` | Lista | P0 | 5 | Ninguno | — |
+| [KIAM-F1-T03](phases/F1.md#kiam-f1-t03) | F1 | Extraer visor de auditoría de negocio (`GET /api/audit-logs/`) desde `Auth` a `WorkspaceControl` | Lista | P1 | 2 | Ninguno | — |
+| [KIAM-F1-T04](phases/F1.md#kiam-f1-t04) | F1 | Extraer áreas jerárquicas (`tenant_areas`), grupos documentales y directorio de miembros del espacio a `WorkspaceControl` | Lista | P1 | 5 | Ninguno | — |
+| [KIAM-F2-T01](phases/F2.md#kiam-f2-t01) | F2 | Crear tabla `public.workspace_principals` en `documents_db` y backfill idempotente conservando `principal_id` legado | Hecha | P0 | 3 | Ninguno | — |
+| [KIAM-F2-T02](phases/F2.md#kiam-f2-t02) | F2 | Reemplazar FK generada `tenant_memberships -> public.auth_user` por FK hacia `workspace_principals` | Lista | P0 | 3 | Ninguno | — |
 | [KIAM-F2-T03](phases/F2.md#kiam-f2-t03) | F2 | Desacoplar `Profile`, `DocExport`, `GoogleDriveImport` y `DocAccess` de `public.auth_user` y `hash_password` MD5 | Pendiente | P0 | 5 | Ninguno | KIAM-F2-T02 |
 | [KIAM-F2-T04](phases/F2.md#kiam-f2-t04) | F2 | Unificar `IdentityVerifier` en los 12 microservicios (soporte `TEXT`/UUID y selector `AUTH_PROVIDER=legacy\|kroniam`) | Pendiente | P0 | 5 | Ninguno | KIAM-F1-T02, KIAM-F1-T04, KIAM-F2-T03 |
 | [KIAM-F3-T01](phases/F3.md#kiam-f3-t01) | F3 | Implementar verificador backend OIDC/OAuth 2.0 contra KronIAM (RFC 7662 / JWKS / RFC 8707 + sync JIT) | Bloqueada (gate) | P0 | 5 | `>= 0.3.0` (`MP-01..03`) | KIAM-F2-T04 |
@@ -31,4 +31,4 @@ Todas las tareas son atómicas, revisables en un único PR hacia `develop` (seg�
 | [KIAM-F6-T03](phases/F6.md#kiam-f6-t03) | F6 | Eliminar `backend/Auth/`, código legado en microservicios/frontend, job `auth-fast` y skill obsoleta | Bloqueada (gate) | P1 | 3 | `F5` cerrada | KIAM-F6-T02 |
 | [KIAM-F6-T04](phases/F6.md#kiam-f6-t04) | F6 | Actualizar documentación operativa, diagramas, variables `.env.example` y evidencia final de release | Bloqueada (gate) | P1 | 2 | `F5` cerrada | KIAM-F6-T03 |
 
-**Totales:** 7 fases · **24 tareas** (**1 hecha**, 23 pendientes) · **86 puntos** (**2 hechos**, 34 pendientes en `F0`–`F2` ejecutables hoy sin bloqueos externos; 50 en `F3`–`F6` acoplados a versiones publicadas de KronIAM).
+**Totales:** 7 fases · **24 tareas** (**4 hechas**, 20 pendientes) · **86 puntos** (**11 hechos**, 25 pendientes en `F1`–`F2` ejecutables hoy sin bloqueos externos; 50 en `F3`–`F6` acoplados a versiones publicadas de KronIAM).

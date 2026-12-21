@@ -93,3 +93,9 @@ CREATE TRIGGER google_drive_import_files_set_updated_at
 BEFORE UPDATE ON google_drive_import_files
 FOR EACH ROW
 EXECUTE FUNCTION set_updated_at();
+
+DROP TRIGGER IF EXISTS workspace_principals_set_updated_at ON workspace_principals;
+CREATE TRIGGER workspace_principals_set_updated_at
+BEFORE UPDATE ON workspace_principals
+FOR EACH ROW
+EXECUTE FUNCTION set_updated_at();

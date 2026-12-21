@@ -2,7 +2,7 @@
 
 Plan arquitectónico y operativo para sustituir gradualmente el servicio interno `backend/Auth` de **KronDocs — Document Intelligence** por **KronIAM**, consumiendo directamente su imagen oficial versionada de Docker Hub ([`blandskron/kroniam`](https://hub.docker.com/r/blandskron/kroniam), repositorio [`Blandskron/KronIAM`](https://github.com/Blandskron/KronIAM)), sin acoplamiento entre productos, sin duplicar autoridades de identidad y preservando datos históricos, aislamiento multi-tenant, seguridad y arranque local con Docker Compose.
 
-**Estado actual.** `KIAM-F0-T01` completada ([ADR-008](../../ADR_KRONIAM_IDENTITY_BOUNDARY.md)) el `2026-12-21`. Ningún componente crítico en producción local ha sido eliminado ni sustituido. Siguientes tareas desbloqueadas de inmediato sin bloqueos externos: `KIAM-F0-T02` (overlay preview `blandskron/kroniam:0.1.0.dev1`), `KIAM-F1-T01` (`WorkspaceControl`) y `KIAM-F2-T01` (`workspace_principals`). Las fases `F3` a `F6` están gobernadas por gates verificables sobre versiones publicadas de `blandskron/kroniam`.
+**Estado actual.** `F0` cerrada (`KIAM-F0-T01`, `KIAM-F0-T02`), `KIAM-F1-T01` (`WorkspaceControl`) y `KIAM-F2-T01` (`workspace_principals`) completadas el `2026-12-21`. Ningún componente crítico en producción local ha sido eliminado ni sustituido. Siguientes tareas desbloqueadas de inmediato sin bloqueos externos: `KIAM-F1-T02` (extraer `/api/integrations/*` a `WorkspaceControl`), `KIAM-F1-T03` (extraer `/api/audit-logs/`), `KIAM-F1-T04` (extraer áreas/grupos documentales) y `KIAM-F2-T02` (reemplazar FK `tenant_memberships -> auth_user`). Las fases `F3` a `F6` están gobernadas por gates verificables sobre versiones publicadas de `blandskron/kroniam`.
 
 | Documento | Contenido |
 |---|---|
