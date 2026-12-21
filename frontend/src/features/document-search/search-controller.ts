@@ -9,12 +9,23 @@ import { searchDocuments } from "./api/document-search.api.ts";
 export function createSearchController(apiClient: MaybeClient) {
   let active = true,
     version = 0;
+  let pending: AbortController | undefined;
+  let submitted: SearchFilters = {};
   let state: {
     documents: DocumentItem[];
     total: number;
+    offset: number;
+    limit: number;
     error: string;
     isLoading: boolean;
-  } = { documents: [], total: 0, error: "", isLoading: false };
+  } = {
+    offset: 0,
+    limit: 20,
+    documents: [],
+    total: 0,
+    error: "",
+    isLoading: false,
+  };
   const listeners = new Set<() => void>();
   function emit(patch: Partial<typeof state>) {
     if (!active) return;
@@ -24,13 +35,28 @@ export function createSearchController(apiClient: MaybeClient) {
   async function runSearch(filters: SearchFilters = {}) {
     if (!active || !apiClient) return;
     const request = ++version;
-    emit({ documents: [], total: 0, error: "", isLoading: true });
+    submitted = { ...filters };
+    pending?.abort();
+    pending = new AbortController();
+    emit({
+      documents: [],
+      offset: filters.offset ?? 0,
+      total: 0,
+      error: "",
+      isLoading: true,
+    });
     try {
-      const response = await searchDocuments(apiClient, filters);
+      const response = await searchDocuments(
+        apiClient,
+        filters,
+        pending.signal,
+      );
       if (active && request === version)
         emit({
           documents: response.items,
           total: response.total,
+          offset: response.offset,
+          limit: response.limit,
           isLoading: false,
         });
     } catch (caughtError) {
@@ -46,6 +72,7 @@ export function createSearchController(apiClient: MaybeClient) {
     },
     getSnapshot: () => state,
     runSearch,
+    goToOffset: (offset: number) => runSearch({ ...submitted, offset }),
     start: () => {
       active = true;
       return runSearch({ status: "PROCESSED" });
@@ -53,6 +80,7 @@ export function createSearchController(apiClient: MaybeClient) {
     dispose: () => {
       active = false;
       version += 1;
+      pending?.abort();
     },
   };
 }

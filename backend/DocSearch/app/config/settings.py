@@ -14,11 +14,11 @@ class Settings(BaseSettings):
         default_factory=lambda: ["http://localhost:3000", "http://127.0.0.1:3000"],
     )
 
-    database_url: str = "postgresql+psycopg://postgres:admin1234@localhost:5432/documents_db"
+    database_url: str = "postgresql+psycopg://document_search_runtime@localhost:5432/documents_db"
 
-    db_pool_min_size: int = 1
-    db_pool_max_size: int = 10
-    db_timeout_seconds: int = 30
+    db_pool_min_size: int = Field(default=1, ge=1, le=300)
+    db_pool_max_size: int = Field(default=10, ge=1, le=300)
+    db_timeout_seconds: int = Field(default=30, ge=1, le=300)
 
     auth_jwt_public_key_path: str = "../Auth/public.pem"
     auth_jwt_algorithm: str = "RS256"

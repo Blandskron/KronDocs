@@ -16,6 +16,10 @@ from app.config.settings import Settings, get_settings
 bearer_scheme = HTTPBearer(auto_error=False)
 
 
+def _integer(value: object) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
 @lru_cache
 def read_public_key(path: str) -> str:
     return Path(path).read_text(encoding="utf-8")
@@ -39,7 +43,7 @@ def require_authenticated_user(
             algorithms=[settings.auth_jwt_algorithm],
             options={"verify_aud": False, "require": ["exp", "user_id"]},
         )
-        if type(payload["user_id"]) is not int or payload["user_id"] <= 0 or type(payload["exp"]) is not int:
+        if not _integer(payload["user_id"]) or payload["user_id"] <= 0 or not _integer(payload["exp"]):
             raise InvalidTokenError("Invalid identity or expiration claim.")
     except (InvalidTokenError, OSError, TypeError, OverflowError) as exc:
         raise HTTPException(
@@ -95,20 +99,20 @@ def load_current_profile(token: str, identifier: int, url: str) -> dict:
             if len(raw) > 1024 * 1024:
                 raise ValueError()
             profile = json.loads(raw)
-        if type(profile) is not dict or type(profile.get("id")) is not int or profile["id"] != identifier:
+        if not isinstance(profile, dict) or not _integer(profile.get("id")) or profile["id"] != identifier:
             raise ValueError()
         for name in ("is_superuser", "is_superadmin", "is_staff"):
-            if type(profile.get(name)) is not bool:
+            if not isinstance(profile.get(name), bool):
                 raise ValueError()
         for name in ("groups", "permissions", "roles", "active_permissions"):
-            if type(profile.get(name)) is not list or any(type(value) is not str for value in profile[name]):
+            if not isinstance(profile.get(name), list) or any(not isinstance(value, str) for value in profile[name]):
                 raise ValueError()
         for name in ("active_tenant_id", "active_area_id", "active_role"):
-            if name not in profile or (profile[name] is not None and type(profile[name]) is not str):
+            if name not in profile or (profile[name] is not None and not isinstance(profile[name], str)):
                 raise ValueError()
-        if type(profile.get("tenant_memberships")) is not list or any(
-            type(item) is not dict or type(item.get("tenant_id")) is not str
-            or type(item.get("role")) is not str for item in profile["tenant_memberships"]
+        if not isinstance(profile.get("tenant_memberships"), list) or any(
+            not isinstance(item, dict) or not isinstance(item.get("tenant_id"), str)
+            or not isinstance(item.get("role"), str) for item in profile["tenant_memberships"]
         ):
             raise ValueError()
     except HTTPError as error:

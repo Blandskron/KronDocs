@@ -11,8 +11,12 @@ from app.application.tools.registry import (
     ToolPolicy,
     ToolRegistry,
     ToolSpec,
-    redact_secrets,
 )
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
 
 
 class DocumentSearchHttpClient:
@@ -54,15 +58,23 @@ class DocumentSearchHttpClient:
         else:
             req = urllib.request.Request(url, headers=headers, method="GET")
             try:
-                with urllib.request.urlopen(req, timeout=self._timeout) as resp:
-                    raw = json.loads(resp.read().decode("utf-8"))
-            except Exception as exc:
-                raise RuntimeError(redact_secrets(f"DocSearch call failed: {exc}")) from None
+                opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect())
+                with opener.open(req, timeout=self._timeout) as resp:
+                    body = resp.read(1024 * 1024 + 1)
+                    if len(body) > 1024 * 1024:
+                        raise ValueError("Response too large")
+                    raw = json.loads(body)
+            except (OSError, ValueError) as exc:
+                code = getattr(exc, "code", None)
+                if code in (401, 403):
+                    raise PermissionError("DocSearch authorization failed.") from None
+                raise RuntimeError("DocSearch request failed.") from None
 
         if not isinstance(raw, dict):
-            return {"items": [], "total": 0}
-
-        items = raw.get("items") or raw.get("documents") or []
+            raise RuntimeError("Invalid DocSearch response.")
+        items = raw.get("items", raw.get("documents"))
+        if not isinstance(items, list):
+            raise RuntimeError("Invalid DocSearch result list.")
         normalized = []
         for item in items[:safe_limit]:
             if isinstance(item, dict) and (item.get("document_id") or item.get("id")):
@@ -98,9 +110,9 @@ def register_document_search_tools(
             input_schema={
                 "type": "object",
                 "properties": {
-                    "query": {"type": "string"},
+                    "query": {"type": "string", "maxLength": 256},
                     "limit": {"type": "integer"},
-                    "status": {"type": "string"},
+                    "status": {"type": "string", "maxLength": 32},
                 },
                 "required": ["query"],
             },

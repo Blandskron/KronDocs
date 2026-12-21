@@ -5,7 +5,7 @@ from pydantic import BaseModel, Field, StringConstraints
 
 
 NO_NULL_BYTES = r"^[^\x00]*$"
-Identifier = Annotated[str, StringConstraints(min_length=1, max_length=128, pattern=NO_NULL_BYTES)]
+Identifier = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=128, pattern=NO_NULL_BYTES)]
 
 
 class DocumentSummaryResponse(BaseModel):

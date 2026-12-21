@@ -91,6 +91,13 @@ async function prepare(page, { authenticated = true, theme = "light" } = {}) {
         profile_picture_url: null,
         additional_info: { full_name: "Usuario de prueba" },
       });
+    if (path.endsWith("/documents/search") && url.searchParams.get("q") === "informe") {
+      const offset = Number(url.searchParams.get("offset"));
+      return json({
+        items: [{ ...sampleDocument, snippet: `Extracto sintético ${offset + 1}` }],
+        total: 2, limit: 1, offset,
+      });
+    }
     if (path.endsWith("/documents/search"))
       return json({ items: [sampleDocument], total: 1, limit: 20, offset: 0 });
     if (path.endsWith("/library/recent")) return json(pageOf([sampleDocument]));
@@ -218,6 +225,22 @@ for (const theme of ["light", "dark"])
     await page.screenshot({ path: info.outputPath(`chat-${theme}.png`) });
     expect(errors).toEqual([]);
   });
+
+test("document search keeps the submitted query across pages", async ({ page }) => {
+  const errors = await prepare(page, { theme: "dark" });
+  await page.goto("/documents");
+  const input = page.getByRole("searchbox", { name: "Buscar documentos" });
+  await input.fill(" informe ");
+  await input.press("Enter");
+  await expect(page.getByText("Extracto sintético 1")).toBeVisible();
+  await input.fill("borrador");
+  await page.getByRole("button", { name: "Página siguiente" }).click();
+  await expect(page.getByText("Extracto sintético 2")).toBeVisible();
+  await checkAccessibility(page);
+  await page.getByRole("button", { name: "Página anterior" }).click();
+  await expect(page.getByText("Extracto sintético 1")).toBeVisible();
+  expect(errors).toEqual([]);
+});
 
 test("library has working layouts, disclosure keyboard handling and folder dialog", async ({
   page,

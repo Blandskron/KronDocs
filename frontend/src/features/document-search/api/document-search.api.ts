@@ -9,8 +9,8 @@ interface DocumentDto {
   chunk_count?: number;
   created_at?: string;
   updated_at?: string;
-  processed_at?: string;
-  snippet?: string;
+  processed_at?: string | null;
+  snippet?: string | null;
 }
 interface SearchResponseDto {
   items?: DocumentDto[];
@@ -19,7 +19,7 @@ interface SearchResponseDto {
   offset?: number;
 }
 interface ChatSelectionDto {
-  session_id?: string;
+  session_id?: string | null;
   documents?: DocumentDto[];
   suggested_prompt?: string;
 }
@@ -61,9 +61,10 @@ function normalizeChatSelection(payload: ChatSelectionDto = {}) {
 export function searchDocuments(
   apiClient: MaybeClient,
   filters: SearchFilters = {},
+  signal?: AbortSignal,
 ) {
   const params = new URLSearchParams();
-  if (filters.query) params.set("q", filters.query);
+  if (filters.query?.trim()) params.set("q", filters.query.trim());
   if (filters.status) params.set("status", filters.status);
   if (filters.mimeType) params.set("mime_type", filters.mimeType);
   if (filters.source) params.set("source", filters.source);
@@ -75,6 +76,7 @@ export function searchDocuments(
     Parameters<typeof normalizeSearchResponse>[0]
   >(`/api/v1/documents/search?${params.toString()}`, {
     method: "GET",
+    signal,
   }).then(normalizeSearchResponse);
 }
 

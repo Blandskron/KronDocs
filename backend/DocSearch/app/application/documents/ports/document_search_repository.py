@@ -16,6 +16,9 @@ class DocumentSearchRepository(Protocol):
     ) -> DocumentSearchResult:
         ...
 
+    def is_visible(self, document_id: str) -> bool:
+        ...
+
     def get_by_id(self, document_id: str) -> DocumentSummary | None:
         ...
 

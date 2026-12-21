@@ -26,13 +26,17 @@ DocSearch es un microservicio basado en FastAPI que proporciona endpoints para l
 - `GET /api/v1/documents/{document_id}/chunks` — Lista fragmentos (chunks) de un documento (parámetros: q, limit, offset)
 - `POST /api/v1/documents/chat-selection` — Selecciona documentos para contexto de chat
 
-La búsqueda y los fragmentos admiten páginas de 1 a 100 elementos y un desplazamiento de 0 a 10 000. El texto de búsqueda admite hasta 256 caracteres. Los límites de `status`, `mime_type`, `source` y `sort` son 32, 128, 64 y 32 caracteres respectivamente. La búsqueda desempata por ID de documento ascendente y los fragmentos se ordenan por su índice.
+La búsqueda y los fragmentos admiten páginas de 1 a 100 elementos y un desplazamiento de 0 a 10 000. El texto de búsqueda admite hasta 256 caracteres. Los límites de `status`, `mime_type` y `source` son 32, 128 y 64 caracteres. Se recortan espacios externos de `q`. La coincidencia parcial trata `%`, `_` y `!` literalmente y complementa la búsqueda de texto en español. `sort` admite `created_desc` (por defecto), `created_asc`, `filename_asc`, `filename_desc` y `updated_desc`. Otro valor devuelve 422. La búsqueda desempata por ID de documento ascendente y los fragmentos se ordenan por su índice.
 
 La selección admite de 1 a 12 documentos, en línea con el límite de RAG Chat. Los IDs de documento y de sesión admiten de 1 a 128 caracteres. Los parámetros de texto rechazan el carácter nulo. La API responde con HTTP 422 ante entradas fuera de estos límites.
 
-La búsqueda devuelve un extracto de hasta 360 caracteres del primer fragmento coincidente, ordenado por índice. Si solo coincide el nombre del archivo, `snippet` es nulo. El detalle y la selección también devuelven `snippet` nulo. La selección conserva el orden de la primera aparición de cada ID, requiere que todos los documentos sean accesibles y estén procesados, y devuelve el ID de sesión recibido.
+La búsqueda devuelve un extracto de hasta 360 caracteres del fragmento con mayor rango léxico, con desempate por índice e ID. Si solo coincide el nombre del archivo, `snippet` es nulo. El detalle y la selección también devuelven `snippet` nulo. La selección conserva el orden de la primera aparición de cada ID, requiere que todos los documentos sean accesibles y estén procesados, y devuelve el ID de sesión recibido.
 
 Los campos `metadata` y `processing_error` se retiraron del contrato público. El estado del documento sigue disponible en `status`. Un documento inexistente o inaccesible devuelve HTTP 404 en detalle y fragmentos. Una selección que incluya cualquiera de esos documentos o un documento sin procesar devuelve HTTP 400.
+
+Documentos y Studio consumen la búsqueda paginada. La herramienta `search_documents_fts` de AgentOrchestrator solicita hasta 20 resultados con el JWT del usuario. Documentos confirma la selección antes de abrir el chat. El detalle y los fragmentos son consultas independientes para clientes de API. La selección no persiste una conversación ni llama a un modelo.
+
+Las respuestas llevan `Cache-Control: no-store`. El registro HTTP usa la plantilla de ruta, estado y duración. La indisponibilidad de conexión y los tiempos de espera de PostgreSQL devuelven 503. El pool conserva hasta `DB_POOL_MIN_SIZE` conexiones (1) y permite hasta `DB_POOL_MAX_SIZE` simultáneas (10). `DB_TIMEOUT_SECONDS` (30) limita por separado conexión, espera de pool y ejecución de cada sentencia. Estos ajustes de proceso admiten enteros entre 1 y 300.
 
 ## Data Models
 

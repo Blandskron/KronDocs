@@ -76,7 +76,7 @@ export function DocumentResultCard({
 
   const formattedSize = document.size_bytes
     ? formatBytes(document.size_bytes)
-    : `${document.chunkCount || 1} fragmentos`;
+    : `${document.chunkCount ?? 0} ${document.chunkCount === 1 ? "fragmento" : "fragmentos"}`;
 
   return (
     <article
@@ -214,6 +214,10 @@ export function DocumentResultCard({
           )}
           <span>{document.filename}</span>
         </h3>
+
+        {document.snippet && (
+          <p className="document-search-snippet">{document.snippet}</p>
+        )}
 
         {/* Nombre de la carpeta */}
         {folderName ? (

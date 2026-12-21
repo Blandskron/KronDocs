@@ -303,20 +303,47 @@ export function DocumentSearchPage({
     }
   };
 
+  const selectionVersion = useRef(0);
+  useEffect(
+    () => () => {
+      selectionVersion.current += 1;
+    },
+    [documentSearchClient, activeConversation?.id, activeView],
+  );
+
   async function sendToChat(document: DocumentItem) {
-    if (!activeConversation?.id) return;
-    const selection = await buildChatSelection(documentSearchClient, {
-      documentIds: [document.documentId],
-      sessionId: activeConversation.id,
-    });
-    const message = `Documento seleccionado: ${document.filename}. Ya puedes pedirme que lo analice.`;
-    setSelectedDocuments(selection.documents);
-    if (
-      !activeConversation.messages?.some((item) => item.content === message)
-    ) {
-      addMessage({ role: "assistant", content: message, sources: [] });
+    if (!activeConversation?.id) {
+      setActionError("Abre una conversación antes de enviar el documento.");
+      return;
     }
-    onNavigate?.(appRoutes.chat);
+    const version = ++selectionVersion.current;
+    setActionError("");
+    try {
+      const selection = await buildChatSelection(documentSearchClient, {
+        documentIds: [document.documentId],
+        sessionId: activeConversation.id,
+      });
+      if (version !== selectionVersion.current) return;
+      if (
+        selection.documents[0]?.documentId !== document.documentId ||
+        selection.sessionId !== activeConversation.id
+      ) {
+        throw new Error(
+          "No se pudo confirmar la selección. Vuelve a intentarlo.",
+        );
+      }
+      const message = `Documento seleccionado: ${document.filename}. Ya puedes pedirme que lo analice.`;
+      setSelectedDocuments(selection.documents);
+      if (
+        !activeConversation.messages?.some((item) => item.content === message)
+      ) {
+        addMessage({ role: "assistant", content: message, sources: [] });
+      }
+      onNavigate?.(appRoutes.chat);
+    } catch (caught) {
+      if (version === selectionVersion.current)
+        setActionError(toError(caught).message);
+    }
   }
 
   async function previewDocument(document: DocumentItem) {
@@ -513,7 +540,8 @@ export function DocumentSearchPage({
   const totalFoldersCount = library.folders.length;
 
   const combinedError =
-    (!isFoldersView &&
+    (!showRecent &&
+    !isFoldersView &&
     !isFavoritesView &&
     !isAssignmentsView &&
     !isManagedView &&
@@ -969,7 +997,8 @@ export function DocumentSearchPage({
                       }}
                     />
                   ))}
-                  {!search.isLoading &&
+                  {(documentPageKey || !search.error) &&
+                    !search.isLoading &&
                     !library.isLoading &&
                     (!documentPageKey ||
                       !library.pages[documentPageKey].error) &&
@@ -979,6 +1008,52 @@ export function DocumentSearchPage({
                       </div>
                     )}
                 </div>
+                {!documentPageKey && !isFoldersView && (
+                  <div className="workflow-pagination">
+                    <span role="status">
+                      {search.isLoading
+                        ? "Buscando documentos…"
+                        : search.error
+                          ? ""
+                          : search.documents.length
+                            ? `${search.offset + 1}–${search.offset + search.documents.length} de ${search.total} documentos`
+                            : "Sin resultados"}
+                    </span>
+                    {!search.isLoading && search.error && (
+                      <Button
+                        type="button"
+                        onClick={() => search.goToOffset(search.offset)}
+                      >
+                        Reintentar búsqueda
+                      </Button>
+                    )}
+                    {!search.isLoading && search.offset > 0 && (
+                      <Button
+                        type="button"
+                        onClick={() =>
+                          search.goToOffset(
+                            Math.max(0, search.offset - search.limit),
+                          )
+                        }
+                      >
+                        Página anterior
+                      </Button>
+                    )}
+                    {search.offset + search.limit < search.total &&
+                      (search.offset + search.limit <= 10000 ? (
+                        <Button
+                          type="button"
+                          onClick={() =>
+                            search.goToOffset(search.offset + search.limit)
+                          }
+                        >
+                          Página siguiente
+                        </Button>
+                      ) : (
+                        <span>Acota la búsqueda para ver más resultados.</span>
+                      ))}
+                  </div>
+                )}
                 {documentPageKey && (
                   <LibraryPagination
                     page={library.pages[documentPageKey]}
