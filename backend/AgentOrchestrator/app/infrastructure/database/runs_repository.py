@@ -12,6 +12,10 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 
+class RunConflictError(RuntimeError):
+    """The operation key is already reserved."""
+
+
 class ApprovalConflictError(RuntimeError):
     """Raised when attempting to decide an approval that is already decided or invalid."""
 
@@ -41,9 +45,6 @@ class InMemoryRunsRepository:
         document_ids: list[str],
         provider: str | None = None,
     ) -> dict[str, Any]:
-        existing = self.find_by_idempotency(tenant_id, idempotency_key)
-        if existing is not None:
-            return existing
         now = datetime.now(timezone.utc).isoformat()
         run_id = f"run_{uuid.uuid4().hex[:12]}"
         thread_id = f"thr_{uuid.uuid4().hex[:12]}"
@@ -73,12 +74,15 @@ class InMemoryRunsRepository:
             "created_at": now,
             "updated_at": now,
         }
+        if self._idempotency.setdefault((tenant_id, idempotency_key), run_id) != run_id:
+            raise RunConflictError
         self._runs[run_id] = record
-        self._idempotency[(tenant_id, idempotency_key)] = run_id
         return deepcopy(record)
 
     def update_run(self, run_id: str, **fields: Any) -> dict[str, Any]:
         rec = self._runs[run_id]
+        if rec["status"] == "CANCELLED":
+            return deepcopy(rec)
         for key, value in fields.items():
             rec[key] = deepcopy(value)
         rec["updated_at"] = datetime.now(timezone.utc).isoformat()
@@ -103,11 +107,12 @@ class InMemoryRunsRepository:
         rec = self._runs.get(run_id)
         if not rec or rec["tenant_id"] != tenant_id or rec["owner_user_id"] != owner_user_id:
             return None
+        if rec["status"] not in {"PENDING", "RUNNING", "WAITING_APPROVAL"}:
+            return deepcopy(rec)
         rec["cancel_requested"] = True
-        if rec["status"] in {"PENDING", "RUNNING", "WAITING_APPROVAL"}:
-            rec["status"] = "CANCELLED"
-            rec["current_step"] = "cancelled"
-            rec["pending_approval"] = None
+        rec["status"] = "CANCELLED"
+        rec["current_step"] = "cancelled"
+        rec["pending_approval"] = None
         rec["updated_at"] = datetime.now(timezone.utc).isoformat()
         return deepcopy(rec)
 
@@ -157,6 +162,8 @@ class InMemoryRunsRepository:
         run = self._runs.get(run_id)
         if not run or run["tenant_id"] != tenant_id or run["owner_user_id"] != owner_user_id:
             raise KeyError("Run not found for this tenant/user.")
+        if run["status"] != "WAITING_APPROVAL" or (run.get("pending_approval") or {}).get("approval_id") != approval_id:
+            raise ApprovalConflictError("La ejecución no espera esta aprobación.")
         approval = self._approvals.get(approval_id)
         if not approval or approval["run_id"] != run_id or approval["tenant_id"] != tenant_id:
             raise KeyError("Approval not found for this run.")
@@ -200,12 +207,9 @@ class PostgresRunsRepository:
         document_ids: list[str],
         provider: str | None = None,
     ) -> dict[str, Any]:
-        existing = self.find_by_idempotency(tenant_id, idempotency_key)
-        if existing is not None:
-            return existing
         run_id = f"run_{uuid.uuid4().hex[:12]}"
         thread_id = f"thr_{uuid.uuid4().hex[:12]}"
-        self._session.execute(
+        inserted = self._session.execute(
             text(
                 """
                 INSERT INTO agents.agent_runs (
@@ -214,7 +218,8 @@ class PostgresRunsRepository:
                 ) VALUES (
                     :run_id, :thread_id, :tenant_id, :owner_user_id, :idempotency_key,
                     :mode, :goal, CAST(:document_ids AS jsonb), 'PENDING', 'queued', :provider
-                )
+                ) ON CONFLICT (tenant_id, idempotency_key) DO NOTHING
+                RETURNING run_id
                 """
             ),
             {
@@ -229,6 +234,9 @@ class PostgresRunsRepository:
                 "provider": provider,
             },
         )
+        if inserted.scalar_one_or_none() is None:
+            self._session.rollback()
+            raise RunConflictError
         self._session.commit()
         return self.get_run(run_id, tenant_id=tenant_id, owner_user_id=owner_user_id) or {}
 
@@ -265,7 +273,7 @@ class PostgresRunsRepository:
                 assignments.append(f"{key} = :{key}")
                 params[key] = value
         self._session.execute(
-            text(f"UPDATE agents.agent_runs SET {', '.join(assignments)} WHERE run_id = :run_id"),
+            text(f"UPDATE agents.agent_runs SET {', '.join(assignments)} WHERE run_id = :run_id AND status <> 'CANCELLED'"),
             params,
         )
         self._session.commit()
@@ -307,11 +315,10 @@ class PostgresRunsRepository:
                 """
                 UPDATE agents.agent_runs
                 SET cancel_requested = TRUE,
-                    status = CASE WHEN status IN ('PENDING', 'RUNNING', 'WAITING_APPROVAL') THEN 'CANCELLED' ELSE status END,
-                    current_step = CASE WHEN status IN ('PENDING', 'RUNNING', 'WAITING_APPROVAL') THEN 'cancelled' ELSE current_step END,
-                    pending_approval = CASE WHEN status IN ('PENDING', 'RUNNING', 'WAITING_APPROVAL') THEN NULL ELSE pending_approval END,
+                    status = 'CANCELLED', current_step = 'cancelled', pending_approval = NULL,
                     updated_at = NOW()
                 WHERE run_id = :run_id AND tenant_id = :tenant_id AND owner_user_id = :owner_user_id
+                  AND status IN ('PENDING', 'RUNNING', 'WAITING_APPROVAL')
                 """
             ),
             {"run_id": run_id, "tenant_id": tenant_id, "owner_user_id": owner_user_id},
@@ -382,7 +389,7 @@ class PostgresRunsRepository:
         locked_run = self._session.execute(
             text(
                 """
-                SELECT run_id FROM agents.agent_runs
+                SELECT status, pending_approval FROM agents.agent_runs
                 WHERE run_id = :run_id AND tenant_id = :tenant_id AND owner_user_id = :owner_user_id
                 FOR UPDATE
                 """
@@ -391,6 +398,9 @@ class PostgresRunsRepository:
         ).first()
         if not locked_run:
             raise KeyError("Run not found for this tenant/user.")
+
+        if locked_run.status != "WAITING_APPROVAL" or (locked_run.pending_approval or {}).get("approval_id") != approval_id:
+            raise ApprovalConflictError("La ejecución no espera esta aprobación.")
 
         approval = self._session.execute(
             text(

@@ -29,6 +29,7 @@ from app.infrastructure.database.checkpointer import (
     PostgresAgentCheckpointer,
 )
 from app.infrastructure.database.runs_repository import (
+    RunConflictError,
     InMemoryRunsRepository,
     PostgresRunsRepository,
 )
@@ -175,8 +176,12 @@ class ResearchAgentGraph:
         if enable_code_mode and self._enforce_code_mode_env and not is_code_mode_enabled():
             raise CodeModeDisabledError("Code Mode está deshabilitado (CODE_MODE_ENABLED=false).")
 
+        self.replayed = False
         existing = self._repo.find_by_idempotency(tenant_id, idempotency_key)
         if existing is not None:
+            if str(existing["owner_user_id"]) != user_id:
+                raise RunConflictError
+            self.replayed = True
             return existing
 
         bounded_steps = max(1, min(int(max_steps), 15))

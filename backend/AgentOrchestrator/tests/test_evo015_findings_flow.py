@@ -66,3 +66,24 @@ def test_findings_http_hitl_review_and_owner_tenant_isolation(monkeypatch) -> No
     actioned = client_a.post(f"/api/v1/agents/findings/{fid}/action")
     assert actioned.status_code == 200
     assert actioned.json()["status"] == "ACTIONED"
+
+
+def test_repeat_analysis_preserves_review_and_evidence(monkeypatch) -> None:
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    runs = runs_routes.InMemoryRunsRepository()
+    monkeypatch.setattr(runs_routes, "_fallback_repo", runs)
+    client = _build_client(monkeypatch, user={"user_id": "u", "active_tenant_id": "t"},
+                           findings_repo=InMemoryFindingsRepository())
+    run = runs.create_run(tenant_id="t", owner_user_id="u", mode="agent", goal="Revisar",
+                          document_ids=["doc"], idempotency_key="analyze")
+    run_id = run["run_id"]
+    runs.update_run(run_id, status="SUCCEEDED", sources=[
+        {"document_id": "doc", "chunk_index": 4, "quote": "Vence el 2030-01-01. Multa del 10%."}
+    ])
+    url = f"/api/v1/agents/runs/{run_id}/analyze"
+    findings = client.post(url).json()["findings"]
+    assert {item["category"] for item in findings} == {"risk", "expiration"}
+    fid = findings[0]["finding_id"]
+    assert client.post(f"/api/v1/agents/findings/{fid}/review", json={"decision": "confirm"}).is_success
+    assert client.post(url).json()["findings"][0]["status"] == "CONFIRMED"
+    assert len(client.get("/api/v1/agents/findings").json()["items"]) == 2

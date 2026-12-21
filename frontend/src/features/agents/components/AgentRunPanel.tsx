@@ -77,6 +77,7 @@ export function AgentRunPanel({
   return (
     <section
       className="agent-run-panel"
+      aria-busy={busy}
       aria-label="Estado de ejecución del agente"
     >
       <div className="agent-run-header">
@@ -98,6 +99,7 @@ export function AgentRunPanel({
               <Button
                 variant="secondary"
                 className="ui-button--sm"
+                disabled={busy}
                 onClick={() => onExport(run.run_id, "markdown")}
               >
                 <Download size={12} aria-hidden="true" />
@@ -106,6 +108,7 @@ export function AgentRunPanel({
               <Button
                 variant="secondary"
                 className="ui-button--sm"
+                disabled={busy}
                 onClick={() => onExport(run.run_id, "csv")}
               >
                 <Download size={12} aria-hidden="true" />
@@ -115,6 +118,7 @@ export function AgentRunPanel({
                 <Button
                   variant="secondary"
                   className="ui-button--sm"
+                  disabled={busy}
                   onClick={() => onExportPdf(run.run_id)}
                 >
                   <FileText size={12} aria-hidden="true" />
@@ -125,6 +129,7 @@ export function AgentRunPanel({
                 <Button
                   variant="secondary"
                   className="ui-button--sm"
+                  disabled={busy}
                   onClick={() => onAnalyze(run.run_id)}
                 >
                   <CalendarClock size={12} aria-hidden="true" />
@@ -163,6 +168,7 @@ export function AgentRunPanel({
           <Button
             variant="ghost"
             className="ui-button--sm"
+            disabled={busy}
             onClick={onDismiss}
             aria-label="Cerrar panel de agente"
           >
@@ -293,6 +299,8 @@ export function AgentRunPanel({
           <input
             type="text"
             className="agent-approval-input"
+            maxLength={500}
+            disabled={busy}
             value={comment}
             onChange={(e) => setComment(e.target.value)}
             placeholder="Comentario opcional de auditoría"

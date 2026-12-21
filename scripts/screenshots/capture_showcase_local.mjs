@@ -750,61 +750,59 @@ export async function attachApiMocks(page, { authenticated = true, theme = "ligh
         },
       });
     }
-    if (p.endsWith("/api/v1/agents/runs") && method === "GET") {
-      return route.fulfill({
-        json: {
-          items: [
-            {
-              run_id: "run_ag_001",
-              thread_id: "thr_ag_001",
-              tenant_id: "tenant-demo",
-              goal: "Comparar cláusulas de penalización y detectar vencimientos Q4",
-              status: "WAITING_APPROVAL",
-              current_step: "human_approval",
-              steps: [
-                { index: 1, tool: "search_documents_fts", status: "ok", duration_ms: 48 },
-                { index: 2, tool: "get_document_chunks", status: "ok", duration_ms: 62 },
-                { index: 3, tool: "execute_code", status: "ok", duration_ms: 34 },
-              ],
-              pending_approval: {
-                approval_id: "apr_001",
-                action: "save_studio_artifact",
-                summary: "Guardar tabla comparativa verificada en Knowledge Studio (2 fuentes citadas)",
-              },
-              sources: [
-                {
-                  source_index: 1,
-                  document_id: "doc-001",
-                  chunk_index: 8,
-                  filename: "Contrato_Marco_Servicios_2026.pdf",
-                  quote: "Penalización del 2.5% mensual. Vigencia hasta 2027-06-30.",
-                },
-                {
-                  source_index: 2,
-                  document_id: "doc-004",
-                  chunk_index: 1,
-                  filename: "Acta_Comite_Cumplimiento_Q4.docx",
-                  quote: "Vencimiento de auditoría externa 15/12/2026.",
-                },
-              ],
-              code_executions: [
-                {
-                  code: "function transform(data) {\n  return { total_usd: 4500, expiring_30d: 1 };\n}",
-                  output: { total_usd: 4500, expiring_30d: 1 },
-                  stdout: "",
-                  duration_ms: 34,
-                  evidence_count: 2,
-                },
-              ],
-              result_markdown:
-                "**Comparativa ejecutada en sandbox:** tarifa mensual `USD 4,500.00`, penalización `2.5%` [Fuente 1] y **1 vencimiento urgente** el `15/12/2026` [Fuente 2].",
-              provider: "ollama",
-              steps_used: 3,
-              usage_tokens: 1180,
-            },
-          ],
+    if (method === "GET" && p.endsWith("/api/v1/agents/runs/run_ag_001/audit")) {
+      return route.fulfill({ json: { run_id: "run_ag_001", events: [] } });
+    }
+    if (method === "GET" && (p.endsWith("/api/v1/agents/runs") || p.endsWith("/api/v1/agents/runs/run_ag_001"))) {
+      const run = {
+        run_id: "run_ag_001",
+        thread_id: "thr_ag_001",
+        tenant_id: "tenant-demo",
+        goal: "Comparar cláusulas de penalización y detectar vencimientos Q4",
+        status: "WAITING_APPROVAL",
+        current_step: "human_approval",
+        steps: [
+          { index: 1, tool: "search_documents_fts", status: "ok", duration_ms: 48 },
+          { index: 2, tool: "get_document_chunks", status: "ok", duration_ms: 62 },
+          { index: 3, tool: "execute_code", status: "ok", duration_ms: 34 },
+        ],
+        pending_approval: {
+          approval_id: "apr_001",
+          action: "save_studio_artifact",
+          summary: "Guardar tabla comparativa verificada en Knowledge Studio (2 fuentes citadas)",
         },
-      });
+        sources: [
+          {
+            source_index: 1,
+            document_id: "doc-001",
+            chunk_index: 8,
+            filename: "Contrato_Marco_Servicios_2026.pdf",
+            quote: "Penalización del 2.5% mensual. Vigencia hasta 2027-06-30.",
+          },
+          {
+            source_index: 2,
+            document_id: "doc-004",
+            chunk_index: 1,
+            filename: "Acta_Comite_Cumplimiento_Q4.docx",
+            quote: "Vencimiento de auditoría externa 15/12/2026.",
+          },
+        ],
+        code_executions: [
+          {
+            code: "function transform(data) {\n  return { total_usd: 4500, expiring_30d: 1 };\n}",
+            output: { total_usd: 4500, expiring_30d: 1 },
+            stdout: "",
+            duration_ms: 34,
+            evidence_count: 2,
+          },
+        ],
+        result_markdown:
+          "**Comparativa ejecutada en sandbox:** tarifa mensual `USD 4,500.00`, penalización `2.5%` [Fuente 1] y **1 vencimiento urgente** el `15/12/2026` [Fuente 2].",
+        provider: "ollama",
+        steps_used: 3,
+        usage_tokens: 1180,
+      };
+      return route.fulfill({ json: p.endsWith("/runs") ? { items: [run] } : run });
     }
     if (p.endsWith("/api/v1/agents/runs") && method === "POST") {
       return route.fulfill({

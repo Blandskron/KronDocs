@@ -35,6 +35,8 @@ def require_agent_user(
             detail="Clave pública de verificación JWT no disponible.",
         )
     algorithm = os.environ.get("AUTH_JWT_ALGORITHM", "RS256")
+    if algorithm != "RS256":
+        raise HTTPException(503, "Algoritmo JWT no admitido.")
     try:
         payload = jwt.decode(
             credentials.credentials,
@@ -48,16 +50,20 @@ def require_agent_user(
             detail="Token de sesión inválido o expirado.",
             headers={"WWW-Authenticate": "Bearer"},
         ) from None
-    if payload.get("token_type") == "refresh":
+    if payload.get("token_type") != "access":
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="No se admite un token de refresco como credencial de acceso.",
+            detail="Se requiere un token de acceso.",
             headers={"WWW-Authenticate": "Bearer"},
         )
+    tenant = payload.get("active_tenant_id", payload.get("tenant_id"))
+    for value in (payload["user_id"], tenant):
+        if isinstance(value, bool) or not isinstance(value, (str, int)) or not str(value).strip():
+            raise HTTPException(403, "Identidad o empresa activa incompleta.")
     identity = {
         "user_id": str(payload["user_id"]),
-        "active_tenant_id": payload.get("active_tenant_id") or payload.get("tenant_id") or "default",
-        "is_superuser": bool(payload.get("is_superuser") or payload.get("is_superadmin")),
+        "active_tenant_id": str(tenant),
+        "is_superuser": payload.get("is_superuser") is True or payload.get("is_superadmin") is True,
         "raw_token": credentials.credentials,
     }
     auth_identity_url = os.environ.get("AUTH_IDENTITY_URL", "").strip()
@@ -67,10 +73,8 @@ def require_agent_user(
                 raw_token=credentials.credentials,
                 auth_identity_url=auth_identity_url,
             )
-            if live.get("user_id"):
-                identity["user_id"] = live["user_id"]
-            if live.get("active_tenant_id"):
-                identity["active_tenant_id"] = live["active_tenant_id"]
+            if any(live.get(key) != identity[key] for key in ("user_id", "active_tenant_id")):
+                raise HTTPException(403, "La sesión ya no corresponde a la empresa activa.")
             identity["is_superuser"] = bool(live.get("is_superuser", identity["is_superuser"]))
         except IdentityUnauthorizedError as exc:
             raise HTTPException(status_code=exc.status_code, detail=str(exc)) from None
