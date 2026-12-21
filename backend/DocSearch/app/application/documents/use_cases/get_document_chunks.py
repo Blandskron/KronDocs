@@ -13,7 +13,7 @@ class GetDocumentChunks:
         limit: int = 20,
         offset: int = 0,
     ) -> tuple[list[DocumentChunk], int]:
-        if self._repository.get_by_id(document_id) is None:
+        if not self._repository.is_visible(document_id):
             raise DocumentNotFoundError(f"Document {document_id} was not found.")
         return self._repository.get_chunks(
             document_id=document_id,

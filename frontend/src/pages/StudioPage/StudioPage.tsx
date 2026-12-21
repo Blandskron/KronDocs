@@ -34,7 +34,7 @@ import {
   Sparkles,
   Table2,
 } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Card, Inset } from "@/shared/ui/kds/Card.tsx";
 
 const P0_TEMPLATE_GROUPS = [
@@ -111,22 +111,48 @@ export function StudioPage({ onNavigate }: PageProps) {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
+  const docsVersion = useRef(0);
+  const [docsLoading, setDocsLoading] = useState(true);
+  const [docsError, setDocsError] = useState(false);
+  const [nextOffset, setNextOffset] = useState<number | null>(null);
+
+  const loadDocs = useCallback(
+    async (offset = 0) => {
+      const version = ++docsVersion.current;
+      setDocsLoading(true);
+      setDocsError(false);
+      try {
+        const searchRes = await searchDocuments(documentSearchClient, {
+          status: "PROCESSED",
+          limit: 50,
+          offset,
+        });
+        if (version !== docsVersion.current) return;
+        const next = offset + searchRes.items.length;
+        setNextOffset(
+          next > offset && next < searchRes.total && next <= 10000
+            ? next
+            : null,
+        );
+        setDocs((previous) => {
+          const rows = offset
+            ? previous.concat(searchRes.items)
+            : searchRes.items;
+          return [
+            ...new Map(rows.map((item) => [item.documentId, item])).values(),
+          ];
+        });
+      } catch {
+        if (version === docsVersion.current) setDocsError(true);
+      } finally {
+        if (version === docsVersion.current) setDocsLoading(false);
+      }
+    },
+    [documentSearchClient],
+  );
+
   const loadWorkspaceData = useCallback(async () => {
-    try {
-      const searchRes = await searchDocuments(documentSearchClient, {
-        status: "PROCESSED",
-        limit: 50,
-      });
-      setDocs(
-        searchRes.items.map((item) => ({
-          documentId: item.documentId,
-          filename: item.filename,
-          status: item.status,
-        })),
-      );
-    } catch {
-      setDocs([]);
-    }
+    void loadDocs();
 
     try {
       const [artRes, jobRes] = await Promise.all([
@@ -142,10 +168,13 @@ export function StudioPage({ onNavigate }: PageProps) {
           "Para persistir artefactos en PostgreSQL, levanta el perfil opcional --profile studio con STUDIO_ENABLED=true.",
       );
     }
-  }, [documentSearchClient, studioClient]);
+  }, [loadDocs, studioClient]);
 
   useEffect(() => {
     void loadWorkspaceData();
+    return () => {
+      docsVersion.current += 1;
+    };
   }, [loadWorkspaceData]);
 
   function toggleDoc(documentId: string) {
@@ -327,7 +356,14 @@ export function StudioPage({ onNavigate }: PageProps) {
                   1. Documentos reales ({selectedDocIds.length} seleccionados)
                 </h2>
               </div>
-              {docs.length === 0 ? (
+              {docsLoading && <p role="status">Buscando documentos…</p>}
+              {docsError && (
+                <p role="alert">
+                  No se pudieron cargar los documentos. Pulsa Actualizar para
+                  reintentar.
+                </p>
+              )}
+              {docs.length === 0 && !docsLoading && !docsError ? (
                 <p className="settings-ai-meta">
                   No hay documentos procesados disponibles todavía. Sube y
                   procesa archivos en Documentos para generar artefactos reales.
@@ -347,6 +383,15 @@ export function StudioPage({ onNavigate }: PageProps) {
                 </div>
               )}
 
+              {nextOffset !== null && (
+                <Button
+                  type="button"
+                  busy={docsLoading}
+                  onClick={() => void loadDocs(nextOffset)}
+                >
+                  Cargar más documentos
+                </Button>
+              )}
               <div className="settings-ai-card-title">
                 <Sparkles size={18} aria-hidden="true" />
                 <h2>2. Plantilla P0</h2>

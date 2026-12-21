@@ -237,7 +237,13 @@ def test_http_document_contract(records, signing_key, tmp_path, monkeypatch):
     base = "/api/v1/documents"
 
     with TestClient(app, headers={"Authorization": f"Bearer {token}"}) as client:
+        for route in ("/api/v1/health", "/api/v1/health/db"):
+            assert client.get(route).json() == {"status": "ok"}
         search = client.get(f"{base}/search", params={"q": marker})
+        assert search.headers["cache-control"] == "no-store"
+        assert client.get(f"{base}/search", params={"sort": "unknown"}).status_code == 422
+        assert client.get(f"{base}/{owned}/chunks", params={"q": "%"}).json()["total"] == 0
+        assert client.post(f"{base}/chat-selection", json={"document_ids": [" "]}).status_code == 422
         detail = client.get(f"{base}/{owned}")
         chunks = client.get(f"{base}/{owned}/chunks")
         selection = client.post(f"{base}/chat-selection", json={

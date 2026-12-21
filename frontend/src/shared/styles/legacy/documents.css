@@ -265,6 +265,15 @@
   overflow-wrap: anywhere;
 }
 
+.document-search-snippet {
+  overflow-wrap: anywhere;
+  white-space: normal;
+  color: var(--foreground-muted);
+  margin: 6px 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
 .document-filename-title span {
   min-width: 0;
 }

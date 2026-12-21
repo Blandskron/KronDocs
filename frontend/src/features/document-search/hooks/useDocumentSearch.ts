@@ -27,6 +27,7 @@ export function useDocumentSearch(apiClient: MaybeClient) {
   }, [controller]);
   return {
     ...state,
+    goToOffset: controller.goToOffset,
     query: current.query,
     status: current.status,
     setQuery: (query: string) => setFilters({ ...current, query }),

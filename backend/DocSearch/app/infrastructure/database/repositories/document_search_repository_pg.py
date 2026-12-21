@@ -6,6 +6,19 @@ from app.domain.documents import DocumentChunk, DocumentSearchResult, DocumentSu
 from app.infrastructure.database.models import DocumentAssignmentModel, DocumentEmbeddingModel, DocumentModel
 
 
+def _literal_pattern(query: str) -> str:
+    escaped = query.replace("!", "!!").replace("%", "!%").replace("_", "!_")
+    return f"%{escaped}%"
+
+
+def _chunk_match(query: str, ts_query):
+    chunk = DocumentEmbeddingModel
+    return or_(
+        chunk.content_tsv.op("@@")(ts_query),
+        chunk.chunk_content.ilike(_literal_pattern(query), escape="!"),
+    )
+
+
 class DocumentSearchRepositoryPg:
     def __init__(self, session: Session, current_user: dict) -> None:
         self._session = session
@@ -21,6 +34,7 @@ class DocumentSearchRepositoryPg:
         offset: int = 0,
         sort: str = "created_desc",
     ) -> DocumentSearchResult:
+        query = (query or "").strip() or None
         statement = self._accessible_documents_query()
         statement = self._apply_filters(statement, query, status, mime_type, source)
         total = statement.count()
@@ -34,6 +48,11 @@ class DocumentSearchRepositoryPg:
             limit=limit,
             offset=offset,
         )
+
+    def is_visible(self, document_id: str) -> bool:
+        return self._accessible_documents_query().filter(
+            DocumentModel.document_id == document_id
+        ).with_entities(DocumentModel.document_id).first() is not None
 
     def get_by_id(self, document_id: str) -> DocumentSummary | None:
         statement = self._accessible_documents_query().filter(DocumentModel.document_id == document_id)
@@ -67,17 +86,15 @@ class DocumentSearchRepositoryPg:
             .filter(DocumentEmbeddingModel.document_id == document_id)
         )
         statement = self._apply_access_filter(statement)
+        query = (query or "").strip()
         if query:
             ts_query = func.websearch_to_tsquery("spanish", query)
-            statement = statement.filter(
-                or_(
-                    DocumentEmbeddingModel.content_tsv.op("@@")(ts_query),
-                    DocumentEmbeddingModel.chunk_content.ilike(f"%{query}%"),
-                )
-            )
+            statement = statement.filter(_chunk_match(query, ts_query))
 
         total = statement.count()
-        rows = statement.order_by(DocumentEmbeddingModel.chunk_index.asc()).offset(offset).limit(limit).all()
+        rows = statement.order_by(
+            DocumentEmbeddingModel.chunk_index.asc(), DocumentEmbeddingModel.chunk_id.asc()
+        ).offset(offset).limit(limit).all()
         return [
             DocumentChunk(
                 chunk_id=str(row.chunk_id),
@@ -99,16 +116,12 @@ class DocumentSearchRepositoryPg:
                 func.coalesce(DocumentModel.metadata_.op("->>")("source"), "upload") == source
             )
         if query:
-            like_query = f"%{query}%"
             ts_query = func.websearch_to_tsquery("spanish", query)
             matching_chunk_exists = select(1).where(
                 DocumentEmbeddingModel.document_id == DocumentModel.document_id,
-                or_(
-                    DocumentEmbeddingModel.content_tsv.op("@@")(ts_query),
-                    DocumentEmbeddingModel.chunk_content.ilike(like_query),
-                ),
+                _chunk_match(query, ts_query),
             ).exists()
-            statement = statement.filter(or_(DocumentModel.filename.ilike(like_query), matching_chunk_exists))
+            statement = statement.filter(or_(DocumentModel.filename.ilike(_literal_pattern(query), escape="!"), matching_chunk_exists))
         return statement
 
     def _accessible_documents_query(self):
@@ -165,15 +178,12 @@ class DocumentSearchRepositoryPg:
         if query:
             ts_query = func.websearch_to_tsquery("spanish", query)
             snippet = (
-                select(chunk.chunk_content)
+                select(func.left(func.ltrim(chunk.chunk_content, " \t\n\r"), 360))
                 .where(
                     matches_document,
-                    or_(
-                        chunk.content_tsv.op("@@")(ts_query),
-                        chunk.chunk_content.ilike(f"%{query}%"),
-                    ),
+                    _chunk_match(query, ts_query),
                 )
-                .order_by(func.ts_rank_cd(chunk.content_tsv, ts_query).desc(), chunk.chunk_index.asc())
+                .order_by(func.ts_rank_cd(chunk.content_tsv, ts_query).desc(), chunk.chunk_index.asc(), chunk.chunk_id.asc())
                 .limit(1)
                 .correlate(DocumentModel)
                 .scalar_subquery()

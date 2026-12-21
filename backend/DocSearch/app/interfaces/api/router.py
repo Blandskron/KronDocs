@@ -9,5 +9,9 @@ api_router.include_router(
     document_search_routes.router,
     prefix="/api/v1/documents",
     tags=["document-search"],
+    responses={
+        401: {"description": "Access token missing or invalid"},
+        503: {"description": "Identity or database unavailable"},
+    },
     dependencies=[Depends(require_authenticated_user)],
 )

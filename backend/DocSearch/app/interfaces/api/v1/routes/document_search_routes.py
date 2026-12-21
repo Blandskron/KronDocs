@@ -1,4 +1,4 @@
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Path, Query
 
@@ -39,7 +39,7 @@ def search_documents(
     source: str | None = Query(default=None, max_length=64, pattern=NO_NULL_BYTES),
     limit: PageLimit = 20,
     offset: PageOffset = 0,
-    sort: str = Query(default="created_desc", max_length=32, pattern=NO_NULL_BYTES),
+    sort: Literal["created_desc", "created_asc", "filename_asc", "filename_desc", "updated_desc"] = "created_desc",
     use_case: SearchDocuments = Depends(get_search_documents),
 ) -> DocumentSearchResponse:
     result = use_case.execute(
@@ -54,7 +54,7 @@ def search_documents(
     return _search_response(result)
 
 
-@router.get("/{document_id}", response_model=DocumentSummaryResponse)
+@router.get("/{document_id}", response_model=DocumentSummaryResponse, responses={404: {"description": "Document unavailable"}})
 def document_detail(
     document_id: DocumentId,
     use_case: GetDocumentDetail = Depends(get_document_detail),
@@ -62,7 +62,7 @@ def document_detail(
     return _document_response(use_case.execute(document_id))
 
 
-@router.get("/{document_id}/chunks", response_model=DocumentChunksResponse)
+@router.get("/{document_id}/chunks", response_model=DocumentChunksResponse, responses={404: {"description": "Document unavailable"}})
 def document_chunks(
     document_id: DocumentId,
     q: SearchTerm = None,
@@ -79,7 +79,7 @@ def document_chunks(
     )
 
 
-@router.post("/chat-selection", response_model=ChatSelectionResponse)
+@router.post("/chat-selection", response_model=ChatSelectionResponse, responses={400: {"description": "Invalid selection"}})
 def chat_selection(
     payload: ChatSelectionRequest,
     use_case: BuildChatContext = Depends(get_build_chat_context),
