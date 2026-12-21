@@ -5,18 +5,18 @@ from __future__ import annotations
 import ipaddress
 from urllib.parse import urlsplit
 
-from openai import APIError, APITimeoutError, AuthenticationError, OpenAI, RateLimitError
+from httpx import Client
+from openai import OpenAI
 
-from app.domain.chat import ChatMessage
-from app.domain.embeddings import SearchResult
 from app.infrastructure.ai.llm_provider_groq import GroqLLMProvider
-from app.shared.errors import ExternalServiceError
 
 
 def validate_provider_base_url(base_url: str, *, allow_local: bool = False) -> str:
     """Validates a custom OpenAI-compatible base_url against SSRF (blocks RFC1918/loopback/link-local/metadata)."""
     raw = (base_url or "").strip().rstrip("/")
     parsed = urlsplit(raw)
+    if parsed.query or parsed.fragment or not raw.isprintable():
+        raise ValueError("Provider base_url must be a plain endpoint.")
     if not parsed.hostname:
         raise ValueError("Provider base_url must include a valid hostname.")
     if parsed.username is not None or parsed.password is not None:
@@ -56,6 +56,7 @@ class OpenAICompatibleLLMProvider(GroqLLMProvider):
             OpenAI(
                 api_key=api_key,
                 base_url=validated_url,
+                http_client=Client(timeout=timeout_seconds, follow_redirects=False, trust_env=False),
                 timeout=timeout_seconds,
                 max_retries=0,
             )
@@ -66,16 +67,4 @@ class OpenAICompatibleLLMProvider(GroqLLMProvider):
         self._max_tokens = max_tokens
         self._temperature = temperature
         self._base_url = validated_url
-
-    def answer_with_context(
-        self,
-        question: str,
-        context: list[SearchResult],
-        history: list[ChatMessage] | None = None,
-        mode: str = "qa",
-    ) -> str:
-        try:
-            return super().answer_with_context(question, context, history=history, mode=mode)
-        except (APITimeoutError, AuthenticationError, RateLimitError, APIError) as exc:
-            raise ExternalServiceError("Error al consultar el proveedor OpenAI-compatible.") from exc
 

@@ -1,6 +1,7 @@
 from collections.abc import Iterator
 import re
 
+from httpx import HTTPError
 from openai import APIError, APITimeoutError, AuthenticationError, OpenAI, RateLimitError
 
 from app.domain.chat import ChatMessage
@@ -74,6 +75,8 @@ class GroqLLMProvider:
                 ],
             )
             choices = getattr(response, "choices", None)
+            if choices and getattr(choices[0], "finish_reason", None) in ("length", "content_filter"):
+                raise ExternalServiceError("Respuesta incompleta del proveedor.")
             message = getattr(choices[0], "message", None) if choices else None
             content = getattr(message, "content", None)
             if not isinstance(content, str) or not content.strip():
@@ -94,7 +97,7 @@ class GroqLLMProvider:
                 "No se pudo generar una respuesta con Groq por límite de tasa.",
                 provider_status="rate_limited",
             ) from exc
-        except APIError as exc:
+        except (APIError, HTTPError) as exc:
             raise ExternalServiceError(
                 "No se pudo generar una respuesta con Groq.",
                 provider_status="provider_error",
@@ -126,15 +129,18 @@ class GroqLLMProvider:
                 ],
             )
             emitted = False
+            completed = False
             for chunk in stream:
                 choices = getattr(chunk, "choices", None)
+                if choices and getattr(choices[0], "finish_reason", None) == "stop":
+                    completed = True
                 delta = getattr(choices[0], "delta", None) if choices else None
                 content = getattr(delta, "content", None)
                 if isinstance(content, str) and content:
-                    emitted = True
+                    emitted = emitted or bool(content.strip())
                     yield content
-            if not emitted:
-                raise ExternalServiceError("Groq devolvió una respuesta vacía.")
+            if not emitted or not completed:
+                raise ExternalServiceError("Respuesta vacía o incompleta del proveedor.")
         except APITimeoutError as exc:
             raise ExternalServiceError(
                 "Groq no respondió dentro del tiempo configurado.",
@@ -150,7 +156,7 @@ class GroqLLMProvider:
                 "No se pudo generar una respuesta con Groq por límite de tasa.",
                 provider_status="rate_limited",
             ) from exc
-        except APIError as exc:
+        except (APIError, HTTPError) as exc:
             raise ExternalServiceError(
                 "No se pudo generar una respuesta con Groq.",
                 provider_status="provider_error",
@@ -210,10 +216,10 @@ class GroqLLMProvider:
             section = meta.get("section")
             location_parts = [
                 f"archivo={neutralize_prompt_delimiters((item.filename or 'documento')[:MAX_IDENTIFIER_LENGTH])}",
-                f"document_id={item.document_id[:MAX_IDENTIFIER_LENGTH]}",
+                f"document_id={neutralize_prompt_delimiters(item.document_id[:MAX_IDENTIFIER_LENGTH])}",
                 f"chunk={item.chunk_index}",
             ]
-            if page is not None:
+            if re.fullmatch(r"[1-9][0-9]{0,7}", str(page)):
                 location_parts.append(f"pagina={page}")
             if isinstance(section, str) and section.strip():
                 location_parts.append(f"seccion={neutralize_prompt_delimiters(section.strip()[:120])}")

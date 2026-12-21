@@ -29,4 +29,6 @@ class LocalEmbeddingProvider:
             )
             return vectors.tolist()
         except (OSError, RuntimeError, ValueError) as exc:
-            raise ExternalServiceError("No se pudieron generar los embeddings locales.") from exc
+            raise ExternalServiceError(
+                "No se pudieron generar los embeddings locales.", provider_status="embedding_unavailable"
+            ) from exc

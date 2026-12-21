@@ -24,11 +24,11 @@ class Settings(BaseSettings):
     secrets_encryption_key: str = ""
     secrets_key_id: str = "v1"
     secrets_previous_keys: str = ""
-    provider_config_cache_ttl_seconds: int = 45
+    provider_config_cache_ttl_seconds: int = Field(default=45, ge=0, le=3600)
 
     chat_completion_max_tokens: int = 2000
     chat_completion_temperature: float = 0.3
-    chat_completion_timeout_seconds: int = 60
+    chat_completion_timeout_seconds: int = Field(default=60, ge=1, le=300)
 
     document_storage_base_path: str = "./documents"
     max_chunk_size: int = 1200
@@ -41,11 +41,11 @@ class Settings(BaseSettings):
     query_rewrite_enabled: bool = False
     shared_embedding_service_url: str = ""
     shared_embedding_internal_token: str = ""
-    shared_embedding_timeout_seconds: float = 10.0
+    shared_embedding_timeout_seconds: float = Field(default=10.0, gt=0, le=300)
 
-    db_pool_min_size: int = 1
-    db_pool_max_size: int = 10
-    db_timeout_seconds: int = 30
+    db_pool_min_size: int = Field(default=1, ge=1, le=300)
+    db_pool_max_size: int = Field(default=10, ge=1, le=300)
+    db_timeout_seconds: int = Field(default=30, ge=1, le=300)
 
     auth_jwt_public_key_path: str = "../Auth/public.pem"
     auth_jwt_algorithm: str = "RS256"

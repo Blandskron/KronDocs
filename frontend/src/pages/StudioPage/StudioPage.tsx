@@ -1,7 +1,10 @@
 import type { PageProps } from "@/app/router/useAppRouter.ts";
 import { useAuthContext } from "@/app/providers/AuthProvider.tsx";
 import { appRoutes } from "@/app/router/routes.ts";
-import { askExistingDocuments } from "@/features/chat/api/chat.api.ts";
+import {
+  askExistingDocuments,
+  MAX_CHAT_DOCUMENTS,
+} from "@/features/chat/api/chat.api.ts";
 import { SafeMarkdown } from "@/features/chat/ui/SafeMarkdown.tsx";
 import { searchDocuments } from "@/features/document-search/api/document-search.api.ts";
 import { InteractiveQuizPanel } from "@/features/studio/InteractiveQuizPanel.tsx";
@@ -199,9 +202,16 @@ export function StudioPage({ onNavigate }: PageProps) {
     try {
       const response = await askExistingDocuments(chatClient, {
         question: tpl.prompt,
-        sessionId: `studio-${selectedTemplate}`,
         documentIds: selectedDocIds,
       });
+      if (response.providerStatus !== "ok" || !response.sources.length) {
+        setError(
+          response.providerStatus === "insufficient_evidence"
+            ? response.answer
+            : "No se pudo generar un borrador con fuentes. Revisa los documentos y el proveedor de IA.",
+        );
+        return;
+      }
       setDraftMarkdown(response.answer);
       setCitationsDetached(false);
       if (!titleInput.trim()) {
@@ -356,6 +366,11 @@ export function StudioPage({ onNavigate }: PageProps) {
                   1. Documentos reales ({selectedDocIds.length} seleccionados)
                 </h2>
               </div>
+              {selectedDocIds.length >= MAX_CHAT_DOCUMENTS && (
+                <p role="status">
+                  Has seleccionado el máximo de {MAX_CHAT_DOCUMENTS} documentos.
+                </p>
+              )}
               {docsLoading && <p role="status">Buscando documentos…</p>}
               {docsError && (
                 <p role="alert">
@@ -374,6 +389,11 @@ export function StudioPage({ onNavigate }: PageProps) {
                     <label key={doc.documentId} className="ui-check-row">
                       <input
                         type="checkbox"
+                        disabled={
+                          busy ||
+                          (selectedDocIds.length >= MAX_CHAT_DOCUMENTS &&
+                            !selectedDocIds.includes(doc.documentId))
+                        }
                         checked={selectedDocIds.includes(doc.documentId)}
                         onChange={() => toggleDoc(doc.documentId)}
                       />

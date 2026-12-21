@@ -1,6 +1,7 @@
 import { FileText, Mic, Plus, Send, Square, Trash2 } from "lucide-react";
 import type { ChangeEvent, KeyboardEvent, RefObject } from "react";
 import { Button, IconButton } from "@/shared/ui/kds/Button.tsx";
+import { questionError } from "@/features/chat/api/chat.api.ts";
 import { useDictation } from "./useDictation.ts";
 import { DOCUMENT_ACCEPT } from "@/features/documents/lib/upload-policy.ts";
 import { InlineAlert } from "@/shared/ui/kds/Alert.tsx";
@@ -32,6 +33,7 @@ export function ChatComposer({
   isStarterState = false,
   onDictate,
 }: ComposerProps) {
+  const validationError = questionError(question);
   const dictation = useDictation(onDictate);
   function handleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
     if (
@@ -40,7 +42,7 @@ export function ChatComposer({
       !event.nativeEvent.isComposing
     ) {
       event.preventDefault();
-      onSubmit();
+      if (!validationError && !isBusy) onSubmit();
     }
   }
   return (
@@ -79,7 +81,10 @@ export function ChatComposer({
         </IconButton>
         <textarea
           aria-label="Pregunta documental"
-          aria-describedby="composer-help"
+          aria-invalid={!!validationError}
+          aria-describedby={
+            validationError ? "composer-error composer-help" : "composer-help"
+          }
           value={question}
           onChange={(event) => onQuestionChange(event.target.value)}
           onKeyDown={handleKeyDown}
@@ -111,12 +116,17 @@ export function ChatComposer({
           variant="primary"
           className="send-button"
           onClick={onSubmit}
-          disabled={isBusy || !question.trim()}
+          disabled={isBusy || !!validationError || !question.trim()}
           aria-label="Enviar pregunta"
         >
           <Send size={18} aria-hidden="true" />
         </IconButton>
       </div>
+      {validationError && (
+        <InlineAlert status="error" id="composer-error">
+          {validationError}
+        </InlineAlert>
+      )}
       <p className="composer-help" id="composer-help">
         Enter para enviar · Mayús + Enter para una nueva línea. Comprueba las
         fuentes de cada respuesta.

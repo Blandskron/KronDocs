@@ -1,4 +1,7 @@
 import json
+import logging
+
+from sqlalchemy.exc import SQLAlchemyError
 
 from fastapi import APIRouter, Depends, Query
 from fastapi.responses import StreamingResponse
@@ -24,14 +27,20 @@ def _to_source_response(source) -> ChatSourceResponse:
     )
 
 
-@router.post("/ask", response_model=ChatAskResponse)
+@router.post("/ask", response_model=ChatAskResponse, responses={
+    200: {"content": {"text/event-stream": {"schema": {"type": "string"}}},
+          "description": "JSON or SSE (meta, delta, done or terminal error)."},
+    401: {"description": "Invalid identity"},
+    403: {"description": "Chat permission required"},
+    503: {"description": "Auth, provider configuration or database unavailable"},
+})
 def ask(
     payload: ChatAskRequest,
     stream: bool = Query(default=False),
     use_case: AskDocumentChat = Depends(get_ask_document_chat),
 ):
     if stream:
-        def _event_stream():
+        def _events():
             for event_name, data in use_case.execute_stream(
                 question=payload.question,
                 session_id=payload.session_id,
@@ -45,8 +54,17 @@ def ask(
                     yield f"event: meta\ndata: {json.dumps(meta_payload, ensure_ascii=False)}\n\n"
                 elif event_name == "delta":
                     yield f"event: delta\ndata: {json.dumps({'delta': str(data)}, ensure_ascii=False)}\n\n"
+                elif event_name == "error":
+                    yield f"event: error\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
                 elif event_name == "done":
                     yield f"event: done\ndata: {json.dumps({'answer': str(data)}, ensure_ascii=False)}\n\n"
+
+        def _event_stream():
+            try:
+                yield from _events()
+            except SQLAlchemyError as exc:
+                logging.getLogger(__name__).warning("Chat stream storage failure (%s)", type(exc).__name__)
+                yield 'event: error\ndata: {"provider_status":"storage_error","detail":"No se pudo completar la consulta."}\n\n'
 
         return StreamingResponse(
             _event_stream(),

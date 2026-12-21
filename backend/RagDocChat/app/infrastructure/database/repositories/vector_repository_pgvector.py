@@ -1,12 +1,13 @@
 from dataclasses import replace
 
-from sqlalchemy import bindparam, func, literal, or_, select
+from sqlalchemy import bindparam, func, literal, or_, select, true
 from sqlalchemy.orm import Session
 
 from app.config.security import is_superadmin_user, tenant_ids_for_role, tenant_memberships, user_groups, user_id
 from app.domain.embeddings import SearchResult
 from app.infrastructure.database.models import DocumentAssignmentModel, DocumentEmbeddingModel, DocumentModel
 from app.infrastructure.database.types import Vector
+from app.shared.constants import MAX_CONTEXT_CHUNK_LENGTH
 
 RRF_K = 60
 
@@ -103,7 +104,7 @@ class VectorRepositoryPgVector:
             fts_stmt = fts_stmt.filter(DocumentEmbeddingModel.document_id.in_(document_ids))
         fts_rows = (
             fts_stmt.filter(DocumentEmbeddingModel.content_tsv.op("@@")(ts_query))
-            .order_by(fts_rank.desc())
+            .order_by(fts_rank.desc(), DocumentEmbeddingModel.chunk_id.asc())
             .limit(candidate_limit)
             .all()
         )
@@ -131,36 +132,45 @@ class VectorRepositoryPgVector:
         if not unique_ids:
             return []
 
-        results: list[SearchResult] = []
-        for document_id in unique_ids:
-            statement = self._session.query(
-                DocumentEmbeddingModel.chunk_id,
-                DocumentEmbeddingModel.document_id,
-                DocumentEmbeddingModel.chunk_index,
-                DocumentEmbeddingModel.chunk_content,
-                DocumentEmbeddingModel.metadata_.label("chunk_metadata"),
-            ).join(DocumentModel, DocumentEmbeddingModel.document_id == DocumentModel.document_id)
-            statement = self._apply_access_filter(statement)
-            rows = (
-                statement.filter(DocumentEmbeddingModel.document_id == document_id)
-                .order_by(DocumentEmbeddingModel.chunk_index.asc())
-                .limit(limit_per_document)
-                .all()
+        # One bounded index scan per authorized document, one network round trip.
+        doc = DocumentModel
+        chunk = DocumentEmbeddingModel
+        visible = self._apply_access_filter(
+            self._session.query(doc.document_id).filter(doc.document_id.in_(unique_ids))
+        ).subquery()
+        sample = (
+            select(
+                chunk.chunk_id, chunk.chunk_index,
+                func.left(chunk.chunk_content, MAX_CONTEXT_CHUNK_LENGTH).label("content"),
+                chunk.metadata_.label("chunk_metadata"),
             )
-            results.extend(
-                SearchResult(
-                    document_id=str(row.document_id),
-                    chunk_id=str(row.chunk_id),
-                    chunk_index=row.chunk_index,
-                    content=row.chunk_content,
-                    score=1.0,
-                    filename=(row.chunk_metadata or {}).get("filename"),
-                    metadata=row.chunk_metadata or {},
-                )
-                for row in rows
-            )
-        # Interleave document positions so the prompt cap does not favor the first selected file.
-        return sorted(results, key=lambda result: result.chunk_index)
+            .where(chunk.document_id == visible.c.document_id)
+            .order_by(chunk.chunk_index, chunk.chunk_id)
+            .limit(limit_per_document)
+            .correlate(visible)
+            .lateral()
+        )
+        rows = self._session.execute(
+            select(visible.c.document_id, sample).select_from(visible.join(sample, true()))
+            .order_by(sample.c.chunk_index, sample.c.chunk_id)
+        )
+        groups = {identifier: [] for identifier in unique_ids}
+        for row in rows:
+            metadata = row.chunk_metadata if isinstance(row.chunk_metadata, dict) else {}
+            groups[str(row.document_id)].append(SearchResult(
+                document_id=str(row.document_id),
+                chunk_id=str(row.chunk_id),
+                chunk_index=row.chunk_index,
+                content=row.content,
+                score=1.0,
+                filename=metadata.get("filename"),
+                metadata=metadata,
+            ))
+        return [
+            group[position]
+            for position in range(max(map(len, groups.values())))
+            for group in groups.values() if position < len(group)
+        ]
 
     def _apply_access_filter(self, statement):
         if is_superadmin_user(self._current_user):
