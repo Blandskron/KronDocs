@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import json
+from http.client import HTTPException
 import os
 import re
+import urllib.error
 import urllib.request
 from typing import Any
 
@@ -20,6 +22,25 @@ FORBIDDEN_CODE_PATTERNS = (
 )
 
 
+ERROR_MESSAGES = {
+    "BUSY": "El sandbox está ocupado. Reintenta en unos segundos.",
+    "TIMEOUT": "Se agotó el tiempo de Code Mode. Reduce los documentos seleccionados.",
+    "OUTPUT_LIMIT": "El resultado supera 64 KiB. Solicita un resumen más breve.",
+    "INPUT_LIMIT": "La evidencia supera 256 KiB. Selecciona menos documentos.",
+    "SCRIPT_FAILED": "No se pudo ejecutar la transformación generada.",
+    "INVALID_RESULT": "La transformación no devolvió un resultado JSON válido.",
+    "POLICY": "La transformación solicitó una operación no permitida.",
+    "UNAVAILABLE": "El sandbox no está disponible. Reintenta más tarde.",
+}
+
+
+class SandboxError(RuntimeError):
+    def __init__(self, reason: str) -> None:
+        reason = reason if reason in ERROR_MESSAGES else "UNAVAILABLE"
+        self.code = f"SANDBOX_{reason}"
+        super().__init__(ERROR_MESSAGES[reason])
+
+
 class CodeSandboxValidationError(ValueError):
     """Raised when generated code violates size or static safety policies before hitting the sandbox."""
 
@@ -33,6 +54,8 @@ def validate_sandbox_script(code: str) -> str:
     for pattern in FORBIDDEN_CODE_PATTERNS:
         if pattern.search(cleaned):
             raise CodeSandboxValidationError("El script intenta invocar APIs bloqueadas por la política del sandbox.")
+    if redact_secrets(cleaned) != cleaned:
+        raise CodeSandboxValidationError("El script contiene credenciales.")
     return cleaned
 
 
@@ -78,6 +101,12 @@ class SandboxHttpClient:
             "data": sanitized_data,
             "timeout_ms": self._timeout_ms,
         }
+        try:
+            body = json.dumps(payload, ensure_ascii=False, allow_nan=False, separators=(",", ":")).encode("utf-8")
+        except (UnicodeError, ValueError, TypeError):
+            raise CodeSandboxValidationError("Datos de Code Mode inválidos.") from None
+        if len(body) > 262144:
+            raise SandboxError("INPUT_LIMIT")
         url = f"{self._sandbox_url}/execute"
         headers = {"Content-Type": "application/json", "Accept": "application/json"}
         internal_token = (os.environ.get("SANDBOX_INTERNAL_TOKEN") or "").strip()
@@ -85,28 +114,45 @@ class SandboxHttpClient:
             headers["X-Sandbox-Token"] = internal_token
         timeout_sec = (self._timeout_ms / 1000.0) + 2.0
 
-        if self._transport is not None:
-            result = self._transport(url, payload, headers, timeout_sec)
-        else:
-            req = urllib.request.Request(
-                url,
-                data=json.dumps(payload).encode("utf-8"),
-                headers=headers,
-                method="POST",
-            )
-            try:
-                with urllib.request.urlopen(req, timeout=timeout_sec) as resp:
-                    result = json.loads(resp.read().decode("utf-8"))
-            except Exception as exc:
-                raise RuntimeError(redact_secrets(f"Sandbox execution failed: {exc}")) from None
+        try:
+            if self._transport is not None:
+                result = self._transport(url, payload, headers, timeout_sec)
+            else:
+                req = urllib.request.Request(url, data=body, headers=headers, method="POST")
+                # Internal RPC must never follow redirects or inherit an HTTP proxy.
+                client = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect())
+                try:
+                    with client.open(req, timeout=timeout_sec) as resp:
+                        raw = resp.read(524289)
+                        if len(raw) > 524288:
+                            raise SandboxError("INVALID_RESULT")
+                        result = json.loads(raw.decode("utf-8"))
+                except urllib.error.HTTPError as error:
+                    with error:
+                        if error.code not in (400, 403, 408, 413, 422, 429):
+                            raise SandboxError("UNAVAILABLE") from None
+                        detail = json.loads(error.read(4096).decode("utf-8"))
+                        reason = detail.get("error_code") if isinstance(detail, dict) else None
+                        raise SandboxError(str(reason)) from None
+            if not isinstance(result, dict) or result.get("ok") is not True:
+                raise SandboxError(str(result.get("error_code")) if isinstance(result, dict) else "INVALID_RESULT")
+            duration = result.get("duration_ms")
+            stdout = result.get("stdout", "")
+            if ("output" not in result or not isinstance(stdout, str) or isinstance(duration, bool)
+                    or not isinstance(duration, int) or duration < 0):
+                raise SandboxError("INVALID_RESULT")
+            return {
+                "ok": True,
+                "output": strip_credentials_from_data(result["output"]),
+                "stdout": redact_secrets(stdout)[:4000],
+                "duration_ms": duration,
+            }
+        except TimeoutError:
+            raise SandboxError("TIMEOUT") from None
+        except (HTTPException, OSError, ValueError, RecursionError):
+            raise SandboxError("UNAVAILABLE") from None
 
-        if not isinstance(result, dict):
-            raise RuntimeError("Invalid response from code-sandbox-runner.")
-        if not result.get("ok"):
-            raise RuntimeError(redact_secrets(str(result.get("error") or "Sandbox execution error.")))
-        return {
-            "ok": True,
-            "output": result.get("output"),
-            "stdout": redact_secrets(str(result.get("stdout") or ""))[:4000],
-            "duration_ms": int(result.get("duration_ms") or 0),
-        }
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None

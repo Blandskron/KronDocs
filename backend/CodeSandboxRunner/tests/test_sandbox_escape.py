@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 from pathlib import Path
+import os
+import re
 import shutil
 import subprocess
 
@@ -32,7 +34,12 @@ def test_compose_code_mode_enforces_hardened_isolation_and_internal_network() ->
 
 def test_sandbox_server_forbids_eval_exec_node_vm_and_uses_deno_deny_all() -> None:
     server_src = (SANDBOX_DIR / "server.ts").read_text(encoding="utf-8")
-    assert "--deny-all" in server_src
+    for permission in ("read", "write", "net", "env", "run", "ffi", "sys"):
+        assert f'"--deny-{permission}"' in server_src
+    assert 'stdin: "piped"' in server_src
+    assert "child.output()" not in server_src
+    assert "readBounded(child.stdout" in server_src
+    assert "makeTempFile" not in server_src
     assert "--no-remote" in server_src
     assert "--no-npm" in server_src
     assert "clearEnv: true" in server_src
@@ -79,18 +86,28 @@ def test_static_adversarial_escape_payloads_are_rejected_by_client_policy() -> N
     assert "transform" in validate_sandbox_script(valid_script)
 
 
-@pytest.mark.skipif(shutil.which("deno") is None, reason="deno binary not installed on host (runs inside Docker/CI)")
+@pytest.mark.skipif(
+    shutil.which("deno") is None and os.environ.get("TEST_DENO_CONTAINER") != "1",
+    reason="Deno not installed locally and no test container selected",
+)
 def test_live_deno_deny_all_blocks_fs_env_and_network() -> None:
+    source = (SANDBOX_DIR / "server.ts").read_text(encoding="utf-8")
+    args = re.findall(r'"([^"]+)"', source.split("const childArgs = [", 1)[1].split("];", 1)[0])
+    prefix = ["docker", "exec", "-i", "code-sandbox-runner"] if os.environ.get("TEST_DENO_CONTAINER") == "1" else []
+    command = [*prefix, "deno", *args]
+    valid = subprocess.run(command, input="console.log(2 + 2)", capture_output=True, text=True, timeout=15)
+    assert valid.returncode == 0 and valid.stdout.strip() == "4", valid.stderr
     for snippet in (
         "await Deno.readTextFile('/etc/passwd')",
         "Deno.env.toObject()",
         "await fetch('https://example.com')",
     ):
         proc = subprocess.run(
-            ["deno", "eval", "--deny-all", snippet],
+            command, input=snippet,
             capture_output=True,
             text=True,
-            timeout=5,
+            timeout=15,
             check=False,
         )
         assert proc.returncode != 0
+        assert "NotCapable" in proc.stderr or "PermissionDenied" in proc.stderr

@@ -156,7 +156,10 @@ def _get_runtime_components():
 
 def _build_sandbox() -> SandboxHttpClient:
     sandbox_url = os.environ.get("CODE_SANDBOX_URL", "http://code-sandbox-runner:8090")
-    timeout_ms = int(os.environ.get("CODE_SANDBOX_TIMEOUT_MS", "5000"))
+    try:
+        timeout_ms = int(os.environ.get("CODE_SANDBOX_TIMEOUT_MS", "5000"))
+    except ValueError:
+        timeout_ms = 5000
     return SandboxHttpClient(sandbox_url, timeout_ms=timeout_ms)
 
 

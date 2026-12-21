@@ -30,7 +30,7 @@ Recorrido narrado completo (`04:00 min`, `1280×800 HD`, audio AAC en español +
 | `00:21 – 00:43` | **2. Biblioteca documental e ingesta E5** | `/documents` | Carga PDF/DOCX/TXT/MD/OCR, embeddings locales `multilingual-e5-small` (384 dims) en CPU, carpetas, favoritos y búsqueda FTS + trigram. |
 | `00:43 – 01:01` | **3. Google Drive OAuth PKCE y lotes ZIP/MD** | `/applications` | Conexión OAuth PKCE S256 e importación masiva de colecciones Obsidian/Logseq con deduplicación SHA-256 y protección anti zip-bomb. |
 | `01:01 – 01:22` | **4. Chat documental RAG híbrido con citas** | `/` | Fusión `pgvector` HNSW + FTS con Reciprocal Rank Fusion (RRF), `SafeMarkdown` anti-XSS, citas `[Fuente N]` y exportación PDF. |
-| `01:22 – 01:45` | **5. Agente IA multi-paso y Code Mode en Sandbox** | `/` | Selector unificado (`Chat` · `Agente` · `Code Mode`), sandbox Deno `--deny-all`, cuota de tokens y aprobación humana (*Human-in-the-Loop*). |
+| `01:22 – 01:45` | **5. Agente IA multi-paso y Code Mode en Sandbox** | `/` | Selector unificado (`Chat` · `Agente` · `Code Mode`), sandbox Deno con denegaciones explícitas, cuota de tokens y aprobación humana (*Human-in-the-Loop*). |
 | `01:45 – 02:06` | **6. Knowledge Studio: Generador P0** | `/studio` | Generación de resúmenes ejecutivos, informes técnicos y tablas de evidencia con detección de citas desvinculadas y descarga Markdown/CSV. |
 | `02:06 – 02:27` | **7. Estudio Offline SM-2 y Quiz citado** | `/studio?artifact=art-001` | Deep-linking a artefactos en `studio.artifacts`, tarjetas de repetición espaciada SM-2 100 % locales y quiz con explicación citada. |
 | `02:27 – 02:46` | **8. Configuración IA: Ollama Local en CPU** | `/settings/ai` | Operación sin API key comercial ni envío a terceros, catálogo CPU autorizado (`qwen2.5:3b`, `gemma2:2b`, `llama3.2:3b`). |
@@ -130,7 +130,7 @@ No necesitas crear `.env` manualmente para empezar: `secrets-init` genera secret
   # Modo 2 — Agente documental multi-paso (puerto 8019, esquema aislado agents.*)
   AGENTS_ENABLED=true STUDIO_ENABLED=true docker compose -f compose.yaml -f docker/compose/studio.yml -f docker/compose/agents.yml --profile studio --profile agents up -d --build
 
-  # Modo 3 — Agente + Code Mode en sandbox Deno --deny-all sin red externa
+  # Modo 3 — Agente + Code Mode en sandbox Deno con denegaciones explícitas sin red externa
   AGENTS_ENABLED=true CODE_MODE_ENABLED=true STUDIO_ENABLED=true docker compose -f compose.yaml -f docker/compose/studio.yml -f docker/compose/agents.yml -f docker/compose/code-mode.yml --profile studio --profile agents --profile code-mode up -d --build
   ```
 - **Integraciones opcionales.** Consulta [.env.example](.env.example) y [operación de Auth](backend/Auth/docs/OPERATIONS.md) para configurar inicio con Google y recuperación por correo. Sin SMTP, el formulario deriva al administrador del espacio. Drive se activa por separado con `GOOGLE_DRIVE_ENABLED=true`.

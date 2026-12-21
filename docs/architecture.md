@@ -111,4 +111,4 @@ Los puertos son los del host en la configuración local predeterminada.
 | [Google Drive](../backend/GoogleDriveImport/README.md) | 8017 | OAuth con PKCE S256, importación acotada e historial. |
 | [Knowledge Studio (opcional)](../backend/KnowledgeStudio/README.md) | 8018 | Artefactos con citas verificadas, visualizaciones deterministas y estudio offline (`STUDIO_ENABLED=true`, overlay `docker/compose/studio.yml`). |
 | [Agent Orchestrator (opcional)](../backend/AgentOrchestrator/README.md) | 8019 | Orquestación agéntica multi-paso, checkpoints en `agents.*`, aprobación humana, cuotas y handoff a Studio (`AGENTS_ENABLED=true`, overlay `docker/compose/agents.yml`). |
-| [Code Sandbox Runner (opcional)](../backend/CodeSandboxRunner/README.md) | *(solo red interna)* | Ejecución aislada Deno `--deny-all` sin salida a internet ni secretos (`CODE_MODE_ENABLED=true`, overlay `docker/compose/code-mode.yml`). |
+| [Code Sandbox Runner (opcional)](../backend/CodeSandboxRunner/README.md) | *(solo red interna)* | Ejecución aislada Deno con denegaciones explícitas sin salida a internet ni secretos (`CODE_MODE_ENABLED=true`, overlay `docker/compose/code-mode.yml`). |

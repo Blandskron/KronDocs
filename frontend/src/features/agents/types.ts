@@ -48,6 +48,8 @@ export interface AgentRun {
     | "FAILED"
     | "CANCELLED";
   current_step: string;
+  error_code?: string | null;
+  error_message?: string | null;
   steps: AgentStep[];
   pending_approval: AgentPendingApproval | null;
   sources: AgentSource[];

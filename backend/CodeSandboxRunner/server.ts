@@ -1,26 +1,14 @@
-/**
- * Hardened Code Mode Sandbox Runner (AG-010).
- *
- * Security invariants (ADR-007):
- * - Exposed ONLY on internal Docker network (`internal: true`), never published to 127.0.0.1 or internet.
- * - Executes untrusted agent code in an isolated child Deno V8 isolate with `--deny-all --no-remote --no-npm`.
- * - Clears all environment variables (`clearEnv: true`) before spawning the child process.
- * - Enforces strict wall-clock timeout (`CODE_SANDBOX_TIMEOUT_MS`, default 5000ms) and output cap.
- * - Never uses `eval()`, `Function()`, `exec()` or `node:vm` in the host process.
- */
-
-const PORT = Number(Deno.env.get("PORT") ?? "8090");
-const DEFAULT_TIMEOUT_MS = Math.min(
-  10000,
-  Math.max(500, Number(Deno.env.get("CODE_SANDBOX_TIMEOUT_MS") ?? "5000")),
-);
+/** Internal Code Mode coordinator. Each transformation runs in a fresh child. */
+const PORT = 8090;
+const configured = Number(Deno.env.get("CODE_SANDBOX_TIMEOUT_MS") ?? 5000);
+const DEFAULT_TIMEOUT_MS = Number.isInteger(configured)
+  ? Math.min(10000, Math.max(500, configured)) : 5000;
+const MAX_BODY_BYTES = 262144;
 const MAX_CODE_BYTES = 8192;
 const MAX_OUTPUT_BYTES = 65536;
 const SANDBOX_INTERNAL_TOKEN = (Deno.env.get("SANDBOX_INTERNAL_TOKEN") ?? "").trim();
-const MAX_CONCURRENT = Math.min(
-  16,
-  Math.max(1, Number(Deno.env.get("SANDBOX_MAX_CONCURRENT") ?? "4")),
-);
+// Leave room for the coordinator under the 256 MiB container limit.
+const MAX_CONCURRENT = 1;
 let activeExecutions = 0;
 
 function timingSafeEqual(a: string, b: string): boolean {
@@ -39,160 +27,156 @@ const FORBIDDEN_PATTERNS: RegExp[] = [
   /\bDeno\.(env|readFile|writeFile|run|Command|open|listen|connect)\b/,
   /\b(fetch|WebSocket|XMLHttpRequest)\s*\(/,
   /\bimport\s+.*from\s+['"]https?:\/\//,
+  /\brequire\s*\(\s*['"](fs|child_process|net|http|https|vm)['"]\s*\)/,
   /\bprocess\.env\b/,
 ];
 
-interface ExecutePayload {
-  code?: unknown;
-  data?: unknown;
-  timeout_ms?: unknown;
+function reply(body: Record<string, unknown>, status = 200) {
+  const headers = new Headers({"cache-control": "no-store"});
+  if (status === 429) headers.set("retry-after", "1");
+  return Response.json(body, {status, headers});
 }
 
-function jsonResponse(body: Record<string, unknown>, status = 200): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { "content-type": "application/json; charset=utf-8" },
-  });
+function failure(status: number, error_code: string, error: string, duration_ms = 0) {
+  return reply({ok: false, error_code, error, duration_ms}, status);
 }
 
-async function runIsolatedScript(
-  code: string,
-  data: unknown,
-  timeoutMs: number,
-): Promise<Record<string, unknown>> {
+class SizeLimit extends Error {}
+
+async function readBounded(stream: ReadableStream<Uint8Array>, limit: number, signal?: AbortSignal) {
+  const reader = stream.getReader();
+  const cancel = () => { void reader.cancel().catch(() => {}); };
+  signal?.addEventListener("abort", cancel, {once: true});
+  const bytes = new Uint8Array(limit);
+  let size = 0;
+  try {
+    while (true) {
+      const {done, value} = await reader.read();
+      if (done) return bytes.subarray(0, size);
+      if (size + value.length > limit) {
+        cancel();
+        throw new SizeLimit();
+      }
+      bytes.set(value, size);
+      size += value.length;
+    }
+  } finally {
+    signal?.removeEventListener("abort", cancel);
+    reader.releaseLock();
+  }
+}
+
+const childArgs = [
+  "run",
+  "--deny-read", "--deny-write", "--deny-net", "--deny-env",
+  "--deny-run", "--deny-ffi", "--deny-sys",
+  "--no-remote", "--no-npm", "--no-prompt", "--no-config", "--no-lock",
+  "--no-code-cache", "--v8-flags=--max-old-space-size=128", "-",
+];
+
+async function runIsolatedScript(code: string, data: unknown, timeoutMs: number, signal: AbortSignal) {
   const started = performance.now();
-  const tempFile = await Deno.makeTempFile({ dir: "/tmp", prefix: "cm_", suffix: ".ts" });
-
-  // Wrap user module cleanly in a temporary file executed by a separate `--deny-all` Deno process.
-  const harness = `
-const __INPUT_DATA__ = ${JSON.stringify(data ?? {})};
-${code}
-if (typeof transform === "function") {
-  const __result__ = await transform(__INPUT_DATA__);
-  console.log("__CM_RESULT__" + JSON.stringify(__result__));
-}
-`;
-
+  const elapsed = () => Math.round(performance.now() - started);
+  const marker = "__CM_RESULT__";
+  // No temporary files. Evidence is decoded as JSON inside the child.
+  const harness = code + "\nconst __result__ = await transform(JSON.parse(" +
+    JSON.stringify(JSON.stringify(data)) + "));\n" +
+    'console.log("__CM_RESULT__" + JSON.stringify(__result__));\n';
+  const child = new Deno.Command("/bin/deno", {
+    args: childArgs, clearEnv: true, env: {DENO_DIR: "/tmp/child"}, stdin: "piped", stdout: "piped", stderr: "null",
+  }).spawn();
+  let timedOut = false;
+  function stop() {
+    try { child.kill("SIGKILL"); } catch { /* Already exited. */ }
+  }
+  const timer = setTimeout(() => { timedOut = true; stop(); }, timeoutMs);
+  signal.addEventListener("abort", stop, {once: true});
+  if (signal.aborted) stop();
   try {
-    await Deno.writeTextFile(tempFile, harness);
-
-    const command = new Deno.Command("deno", {
-      args: [
-        "run",
-        "--deny-all",
-        "--no-remote",
-        "--no-npm",
-        "--no-prompt",
-        "--v8-flags=--max-old-space-size=128",
-        tempFile,
-      ],
-      clearEnv: true,
-      stdin: "null",
-      stdout: "piped",
-      stderr: "piped",
-    });
-
-    const child = command.spawn();
-    let timedOut = false;
-    const timer = setTimeout(() => {
-      timedOut = true;
-      try {
-        child.kill("SIGKILL");
-      } catch {
-        // Process already exited.
-      }
-    }, timeoutMs);
-
-    const { code: exitCode, stdout, stderr } = await child.output();
+    const [status, bytes] = await Promise.all([
+      child.status, readBounded(child.stdout, MAX_OUTPUT_BYTES),
+      new Blob([harness]).stream().pipeTo(child.stdin),
+    ]);
+    if (timedOut) return failure(422, "TIMEOUT", "Tiempo de ejecución agotado.", elapsed());
+    if (!status.success) return failure(422, "SCRIPT_FAILED", "La transformación no se completó.", elapsed());
+    const lines = new TextDecoder("utf-8", {fatal: true}).decode(bytes).trimEnd().split("\n");
+    const result = lines.pop() ?? "";
+    if (!result.startsWith(marker) || lines.some(line => line.startsWith(marker))) {
+      return failure(422, "INVALID_RESULT", "Se esperaba un único resultado JSON.", elapsed());
+    }
+    const output = JSON.parse(result.slice(marker.length));
+    return reply({ok: true, output, stdout: lines.join("\n").trim(), duration_ms: elapsed()});
+  } catch (error) {
+    if (timedOut) return failure(422, "TIMEOUT", "Tiempo de ejecución agotado.", elapsed());
+    if (error instanceof SizeLimit) return failure(422, "OUTPUT_LIMIT", "La salida supera 64 KiB.", elapsed());
+    return failure(422, "INVALID_RESULT", "La transformación no devolvió JSON válido.", elapsed());
+  } finally {
     clearTimeout(timer);
-    const durationMs = Math.round(performance.now() - started);
-
-    if (timedOut) {
-      return { ok: false, error: `Timeout excedido (${timeoutMs}ms).`, duration_ms: durationMs };
-    }
-
-    const stdoutText = new TextDecoder().decode(stdout).slice(0, MAX_OUTPUT_BYTES);
-    const stderrText = new TextDecoder().decode(stderr).slice(0, 4096);
-
-    if (exitCode !== 0) {
-      return {
-        ok: false,
-        error: stderrText || `Sandbox exited with code ${exitCode}`,
-        duration_ms: durationMs,
-      };
-    }
-
-    let parsedOutput: unknown = null;
-    for (const line of stdoutText.split("\n")) {
-      if (line.startsWith("__CM_RESULT__")) {
-        try {
-          parsedOutput = JSON.parse(line.slice("__CM_RESULT__".length));
-        } catch {
-          parsedOutput = line.slice("__CM_RESULT__".length);
-        }
-      }
-    }
-
-    return {
-      ok: true,
-      output: parsedOutput,
-      stdout: stdoutText.replace(/^__CM_RESULT__.*$/gm, "").trim(),
-      duration_ms: durationMs,
-    };
-  } finally {
-    try {
-      await Deno.remove(tempFile);
-    } catch {
-      // Ignore cleanup errors.
-    }
+    signal.removeEventListener("abort", stop);
+    stop();
+    await child.status;
   }
 }
 
-Deno.serve({ hostname: "0.0.0.0", port: PORT }, async (req: Request): Promise<Response> => {
-  const url = new URL(req.url);
-  if (req.method === "GET" && url.pathname === "/health") {
-    return jsonResponse({ status: "ok", runtime: "deno-deny-all" });
+async function execute(req: Request) {
+  if (req.headers.get("content-type")?.split(";")[0].trim().toLowerCase() !== "application/json") {
+    return failure(415, "CONTENT_TYPE", "Se requiere application/json.");
   }
-  if (req.method !== "POST" || url.pathname !== "/execute") {
-    return jsonResponse({ ok: false, error: "Not found" }, 404);
+  if (!req.body) return failure(400, "INVALID_INPUT", "Falta el cuerpo JSON.");
+  if (Number(req.headers.get("content-length")) > MAX_BODY_BYTES) {
+    return failure(413, "INPUT_LIMIT", "La solicitud supera 256 KiB.");
   }
-  if (SANDBOX_INTERNAL_TOKEN) {
-    const provided = (req.headers.get("x-sandbox-token") ?? "").trim();
-    if (!provided || !timingSafeEqual(provided, SANDBOX_INTERNAL_TOKEN)) {
-      return jsonResponse({ ok: false, error: "Token interno de sandbox inválido." }, 401);
-    }
-  }
-  if (activeExecutions >= MAX_CONCURRENT) {
-    return jsonResponse({ ok: false, error: "Límite de concurrencia del sandbox alcanzado." }, 429);
-  }
-
-  let payload: ExecutePayload;
+  const timeout = AbortSignal.timeout(5000);
+  let payload;
   try {
-    payload = (await req.json()) as ExecutePayload;
+    const bytes = await readBounded(req.body, MAX_BODY_BYTES, timeout);
+    if (timeout.aborted) return failure(408, "INPUT_TIMEOUT", "Tiempo de lectura agotado.");
+    payload = JSON.parse(new TextDecoder("utf-8", {fatal: true}).decode(bytes));
+  } catch (error) {
+    if (error instanceof SizeLimit) return failure(413, "INPUT_LIMIT", "La solicitud supera 256 KiB.");
+    return failure(400, "INVALID_INPUT", "JSON inválido.");
+  }
+  if (!payload || typeof payload !== "object" || Array.isArray(payload) ||
+      Object.keys(payload).some(key => !["code", "data", "timeout_ms"].includes(key))) {
+    return failure(400, "INVALID_INPUT", "Solicitud inválida.");
+  }
+  const {code, data = {}, timeout_ms = DEFAULT_TIMEOUT_MS} = payload;
+  if (typeof code !== "string" || !code.trim() || new TextEncoder().encode(code).length > MAX_CODE_BYTES ||
+      !data || typeof data !== "object" || Array.isArray(data) ||
+      !Number.isInteger(timeout_ms) || timeout_ms < 500 || timeout_ms > 10000) {
+    return failure(400, "INVALID_INPUT", "Código, datos o tiempo inválidos.");
+  }
+  if (FORBIDDEN_PATTERNS.some(pattern => pattern.test(code))) {
+    return failure(403, "POLICY", "API bloqueada por política del sandbox.");
+  }
+  return await runIsolatedScript(code, data, Math.min(timeout_ms, DEFAULT_TIMEOUT_MS), req.signal);
+}
+
+// Never advertise readiness if the runtime or permission flags are incompatible.
+const probe = await runIsolatedScript(
+  "async function transform(){for(const name of ['read','write','net','env','run','ffi','sys']){if((await Deno.permissions.query({name})).state!=='denied')return false;}return true;}",
+  {}, 5000, new AbortController().signal,
+);
+if (!probe.ok || (await probe.json()).output !== true) {
+  throw new Error("No se pudo verificar el aislamiento de Code Mode.");
+}
+
+Deno.serve({ hostname: "0.0.0.0", port: PORT }, async (req: Request) => {
+  const path = new URL(req.url).pathname;
+  if (req.method === "GET" && path === "/health") {
+    return reply({status: "ok", runtime: "deno-deny-all", busy: activeExecutions > 0});
+  }
+  if (req.method !== "POST" || path !== "/execute") return failure(404, "NOT_FOUND", "Ruta no encontrada.");
+  if (SANDBOX_INTERNAL_TOKEN && !timingSafeEqual((req.headers.get("x-sandbox-token") ?? "").trim(), SANDBOX_INTERNAL_TOKEN)) {
+    return failure(401, "UNAUTHORIZED", "Token interno inválido.");
+  }
+  if (activeExecutions >= MAX_CONCURRENT) return failure(429, "BUSY", "Sandbox ocupado.");
+  activeExecutions++;
+  try {
+    return await execute(req);
   } catch {
-    return jsonResponse({ ok: false, error: "Invalid JSON payload" }, 400);
-  }
-
-  const code = typeof payload.code === "string" ? payload.code.trim() : "";
-  if (!code || new TextEncoder().encode(code).length > MAX_CODE_BYTES) {
-    return jsonResponse({ ok: false, error: "Script vacío o excede 8192 bytes." }, 400);
-  }
-  for (const pattern of FORBIDDEN_PATTERNS) {
-    if (pattern.test(code)) {
-      return jsonResponse({ ok: false, error: "API bloqueada por política del sandbox." }, 403);
-    }
-  }
-
-  const requestedTimeout = Number(payload.timeout_ms ?? DEFAULT_TIMEOUT_MS);
-  const timeoutMs = Number.isFinite(requestedTimeout)
-    ? Math.min(10000, Math.max(500, requestedTimeout))
-    : DEFAULT_TIMEOUT_MS;
-
-  activeExecutions += 1;
-  try {
-    const result = await runIsolatedScript(code, payload.data, timeoutMs);
-    return jsonResponse(result, result.ok ? 200 : 422);
+    return failure(503, "UNAVAILABLE", "Sandbox no disponible.");
   } finally {
-    activeExecutions = Math.max(0, activeExecutions - 1);
+    activeExecutions--;
   }
 });

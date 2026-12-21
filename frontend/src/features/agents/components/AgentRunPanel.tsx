@@ -58,6 +58,10 @@ export function AgentRunPanel({
   onDismiss,
 }: AgentRunPanelProps) {
   const [comment, setComment] = useState("");
+  const sandboxError =
+    run?.status === "FAILED" && run.error_code?.startsWith("SANDBOX_")
+      ? run.error_message || "No se completó la transformación en Code Mode."
+      : null;
 
   if (!run && !error && !busy) {
     return null;
@@ -177,9 +181,9 @@ export function AgentRunPanel({
         </div>
       </div>
 
-      {error && (
+      {(error || sandboxError) && (
         <p role="alert" className="agent-error-alert">
-          {error}
+          {error || sandboxError}
         </p>
       )}
 
@@ -206,9 +210,42 @@ export function AgentRunPanel({
           </summary>
           {run.code_executions.map((exec, idx) => (
             <div key={idx} className="agent-code-block-wrap">
-              <pre className="agent-code-pre">
+              <p>
+                Ejecución {idx + 1} · {exec.duration_ms} ms ·{" "}
+                {exec.evidence_count} fragmentos
+              </p>
+              <pre
+                className="agent-code-pre"
+                tabIndex={0}
+                aria-label="Código de la transformación"
+              >
                 <code>{exec.code}</code>
               </pre>
+              <details>
+                <summary className="agent-collapsible-summary">
+                  Resultado de la transformación
+                </summary>
+                {exec.output === undefined ? (
+                  <p>Sin resultado registrado.</p>
+                ) : (
+                  <pre
+                    className="agent-code-pre"
+                    tabIndex={0}
+                    aria-label="Resultado JSON"
+                  >
+                    <code>{JSON.stringify(exec.output, null, 2)}</code>
+                  </pre>
+                )}
+                {exec.stdout && (
+                  <pre
+                    className="agent-code-pre"
+                    tabIndex={0}
+                    aria-label="Salida de consola"
+                  >
+                    {exec.stdout}
+                  </pre>
+                )}
+              </details>
             </div>
           ))}
         </details>
