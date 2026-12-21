@@ -2,10 +2,11 @@
 
 Plan arquitectónico y operativo para sustituir gradualmente el servicio interno `backend/Auth` de **KronDocs — Document Intelligence** por **KronIAM**, consumiendo directamente su imagen oficial versionada de Docker Hub ([`blandskron/kroniam`](https://hub.docker.com/r/blandskron/kroniam), repositorio [`Blandskron/KronIAM`](https://github.com/Blandskron/KronIAM)), sin acoplamiento entre productos, sin duplicar autoridades de identidad y preservando datos históricos, aislamiento multi-tenant, seguridad y arranque local con Docker Compose.
 
-**Estado actual.** Fase de **Diagnóstico y Diseño (`E0 / F0`) completada** el `2026-12-21`. Ningún componente crítico en producción local ha sido eliminado ni sustituido. Las fases `F0`, `F1` y `F2` (desacoplamiento interno de KronDocs) son ejecutables de inmediato sin bloqueos externos; las fases `F3` a `F6` están gobernadas por gates verificables sobre versiones publicadas de `blandskron/kroniam`.
+**Estado actual.** `KIAM-F0-T01` completada ([ADR-008](../../ADR_KRONIAM_IDENTITY_BOUNDARY.md)) el `2026-12-21`. Ningún componente crítico en producción local ha sido eliminado ni sustituido. Siguientes tareas desbloqueadas de inmediato sin bloqueos externos: `KIAM-F0-T02` (overlay preview `blandskron/kroniam:0.1.0.dev1`), `KIAM-F1-T01` (`WorkspaceControl`) y `KIAM-F2-T01` (`workspace_principals`). Las fases `F3` a `F6` están gobernadas por gates verificables sobre versiones publicadas de `blandskron/kroniam`.
 
 | Documento | Contenido |
 |---|---|
+| [ADR-008 Frontera de identidad](../../ADR_KRONIAM_IDENTITY_BOUNDARY.md) | Decisión formal de aislamiento de BD, contrato `PrincipalContext`, mapeo de los 24 claims de `Auth` y conmutador `AUTH_PROVIDER` |
 | [Compatibilidad y separación de responsabilidades](COMPATIBILITY_AND_RESPONSIBILITIES.md) | Frontera exacta entre IAM universal y dominio KronDocs, auditoría real contra `blandskron/kroniam:0.1.0.dev1` (`df85c31`) y brechas detectadas |
 | [Mini-prompts para KronIAM](KRONIAM_MINI_PROMPTS.md) | Prompts independientes, agnósticos y accionables para verificar o implementar capacidades de IAM universal en `Blandskron/KronIAM` |
 | [Backlog priorizado](BACKLOG.md) | Índice maestro de las 24 tareas (`F0`–`F6`) ordenadas por prioridad, puntos, gates de KronIAM y dependencias |
