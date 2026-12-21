@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from threading import Lock
 import hashlib
 import json
 from time import monotonic
@@ -30,18 +31,21 @@ class LiveIdentityVerifier:
     def __init__(self, *, ttl_seconds: float = 10.0, transport: Any | None = None) -> None:
         self._ttl_seconds = max(0.0, ttl_seconds)
         self._transport = transport
+        self._lock = Lock()
         self._cache: dict[str, tuple[float, dict[str, Any]]] = {}
 
     def clear_cache(self) -> None:
-        self._cache.clear()
+        with self._lock:
+            self._cache.clear()
 
     def verify(self, *, raw_token: str, auth_identity_url: str) -> dict[str, Any]:
         url = (auth_identity_url or "").strip()
         if not url:
             return {}
-        token_hash = hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
+        token_hash = hashlib.sha256((url + "\0" + raw_token).encode("utf-8")).hexdigest()
         now = monotonic()
-        cached = self._cache.get(token_hash)
+        with self._lock:
+            cached = self._cache.get(token_hash)
         if cached is not None and cached[0] > now:
             return dict(cached[1])
 
@@ -66,9 +70,9 @@ class LiveIdentityVerifier:
             raise IdentityServiceUnavailableError(
                 redact_secrets(f"Auth devolvió HTTP {exc.code}.")
             ) from None
-        except Exception as exc:
+        except Exception:
             raise IdentityServiceUnavailableError(
-                redact_secrets(f"No se pudo verificar la identidad vigente en Auth: {exc}")
+                "No se pudo verificar la identidad vigente en Auth."
             ) from None
 
         if status_code in (401, 403):
@@ -76,19 +80,25 @@ class LiveIdentityVerifier:
                 status_code,
                 "La sesión fue revocada o la cuenta está deshabilitada en Auth.",
             )
-        if status_code >= 500 or not isinstance(body, dict):
+        if status_code != 200 or not isinstance(body, dict):
             raise IdentityServiceUnavailableError("Auth no está disponible para verificar la identidad.")
-        if body.get("is_active") is False:
+        if body.get("is_active", True) is not True:
             raise IdentityUnauthorizedError(403, "Cuenta deshabilitada.")
 
+        for value in (body.get("id", body.get("user_id")), body.get("active_tenant_id", body.get("tenant_id"))):
+            if isinstance(value, bool) or not isinstance(value, (int, str)) or not str(value).strip():
+                raise IdentityUnauthorizedError(403, "Identidad o empresa activa incompleta.")
         resolved = {
             "user_id": str(body.get("id") or body.get("user_id") or ""),
             "active_tenant_id": str(body.get("active_tenant_id") or body.get("tenant_id") or ""),
-            "is_superuser": bool(body.get("is_superuser") or body.get("is_superadmin")),
+            "is_superuser": body.get("is_superuser") is True or body.get("is_superadmin") is True,
             "permissions": list(body.get("permissions") or []),
         }
         if self._ttl_seconds > 0:
-            self._cache[token_hash] = (now + self._ttl_seconds, resolved)
+            with self._lock:
+                if len(self._cache) >= 1024:
+                    self._cache.pop(next(iter(self._cache)))
+                self._cache[token_hash] = (now + self._ttl_seconds, resolved)
         return resolved
 
 

@@ -27,6 +27,20 @@ Puerto local **8019**.
 - `GET /api/v1/agents/runs/{run_id}/export?format=markdown|csv` y `POST /api/v1/agents/runs/{run_id}/export-pdf`: exportación directa Markdown/CSV seguro y handoff PDF hacia `DocExport`.
 - `POST /api/v1/agents/runs/{run_id}/resume`: aprobación o rechazo humano explícito (Human-in-the-Loop) con handoff a Knowledge Studio.
 - `POST /api/v1/agents/runs/{run_id}/cancel`: cancelación cooperativa verificada antes de cada nodo y herramienta.
+- `GET /api/v1/health/deep` requiere autenticación y comprueba lectura de la tabla de ejecuciones cuando hay PostgreSQL configurado. Sin base de datos indica `memory_fallback`.
+- `GET /api/v1/agents/code-presets` devuelve el catálogo de ejemplos. La ejecución sigue condicionada a `CODE_MODE_ENABLED`.
+- `GET /api/v1/agents/runs/{run_id}/audit` consulta eventos propios. `POST /api/v1/agents/runs/{run_id}/retry` crea otra ejecución para un intento fallido o cancelado.
+- `GET /api/v1/agents/findings` admite el filtro `status_filter`. Los POST de `/api/v1/agents/findings/{finding_id}/review` y `/action` registran la decisión humana y la acción posterior. Solo se puede actuar sobre hallazgos confirmados.
+
+## Contratos de recuperación
+
+El historial admite de 1 a 50 ejecuciones por consulta. El flujo SSE reproduce una instantánea almacenada y termina con el estado de esa lectura. Para actualizarla, vuelve a abrir la ejecución.
+
+El chat conserva la clave de operación en memoria si falla la respuesta y se reenvía la misma solicitud. La clave es única por empresa. El propietario recupera la ejecución anterior y otro usuario recibe HTTP 409. Cambiar el objetivo, los documentos, el modo o la plantilla genera otra clave. Una carrera de inserción puede devolver 409 mientras se procesa el primer intento.
+
+El análisis conserva la decisión humana al repetir el procesamiento de una misma evidencia. Solo persiste vencimientos y penalizaciones con cita verificable. Los riesgos agregados quedan en la respuesta. Los identificadores nuevos no consolidan hallazgos históricos.
+
+La descarga PDF usa el identificador devuelto por DocExport y su cliente autenticado. Si falla la generación, el chat ofrece la versión Markdown. Las métricas son locales al proceso y excluyen las repeticiones idempotentes.
 
 ## Arquitectura interna
 

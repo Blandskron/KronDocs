@@ -4,6 +4,7 @@ import {
   exportAgentRunContent,
   exportAgentRunPdf,
   getAgentHealth,
+  getAgentRun,
   getAgentQuota,
   listAgentRunAudit,
   listAgentRuns,
@@ -22,9 +23,15 @@ import type {
   ChatExecutionMode,
 } from "@/features/agents/types.ts";
 import type { MaybeClient } from "@/shared/api/types.ts";
-import { useEffect, useState } from "react";
+import { downloadExport } from "@/features/document-export/api/document-export.api.ts";
+import { savePdf } from "@/features/document-export/download-pdf.ts";
+import { useEffect, useRef, useState } from "react";
 
-export function useAgentExecution(agentClient: MaybeClient) {
+export function useAgentExecution(
+  agentClient: MaybeClient,
+  exportClient: MaybeClient,
+  scope: string,
+) {
   const [agentCapabilities, setAgentCapabilities] =
     useState<AgentCapabilities | null>(null);
   const [agentTemplates, setAgentTemplates] = useState<AgentTemplate[]>([]);
@@ -43,16 +50,44 @@ export function useAgentExecution(agentClient: MaybeClient) {
   const [agentBusy, setAgentBusy] = useState(false);
   const [agentError, setAgentError] = useState<string | null>(null);
 
+  const epoch = useRef(Symbol());
+  const operation = useRef<{ snapshot: string; key: string } | null>(null);
+  const busy = useRef(false);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [historyFailed, setHistoryFailed] = useState(false);
+  const [reload, setReload] = useState(0);
+
+  useEffect(() => {
+    setAgentCapabilities(null);
+    setAgentTemplates([]);
+    setSelectedTemplateId("research_general");
+    setAgentQuota(null);
+    setAgentRuns([]);
+    setExecutionMode("chat");
+    setAgentBusy(false);
+    setActiveAgentRun(null);
+    setAgentAnalysis(null);
+    setAgentAuditEvents([]);
+    setAgentError(null);
+    return () => {
+      epoch.current = Symbol();
+      operation.current = null;
+      busy.current = false;
+    };
+  }, [scope]);
+
   useEffect(() => {
     if (!agentClient) return;
     const controller = new AbortController();
     const { signal } = controller;
 
+    setHistoryLoading(true);
+    setHistoryFailed(false);
     getAgentHealth(agentClient, { signal })
       .then((caps) => {
         if (signal.aborted || !caps?.agents_enabled) return;
         setAgentCapabilities(caps);
-        Promise.allSettled([
+        return Promise.allSettled([
           listAgentTemplates(agentClient, { signal }),
           listAgentRuns(agentClient, 10, { signal }),
           getAgentQuota(agentClient, { signal }),
@@ -63,6 +98,8 @@ export function useAgentExecution(agentClient: MaybeClient) {
           }
           if (runsRes.status === "fulfilled") {
             setAgentRuns(runsRes.value.items);
+          } else {
+            setHistoryFailed(true);
           }
           if (quotaRes.status === "fulfilled") {
             setAgentQuota(quotaRes.value);
@@ -71,14 +108,73 @@ export function useAgentExecution(agentClient: MaybeClient) {
       })
       .catch(() => {
         // Optional AgentOrchestrator offline or disabled: keep Mode 1 intact.
+      })
+      .finally(() => {
+        if (!signal.aborted) setHistoryLoading(false);
       });
 
     return () => {
       controller.abort();
     };
-  }, [agentClient]);
+  }, [agentClient, scope, reload]);
 
-  async function startRun({
+  async function perform(action: (live: () => boolean) => Promise<void>) {
+    if (!agentClient || busy.current) return;
+    const ticket = Symbol();
+    epoch.current = ticket;
+    const live = () => ticket === epoch.current;
+    busy.current = true;
+    setAgentBusy(true);
+    setAgentError(null);
+    try {
+      await action(live);
+    } catch (error) {
+      if (live())
+        setAgentError(
+          error instanceof Error
+            ? error.message
+            : "No se pudo completar la operación del agente.",
+        );
+    } finally {
+      if (live()) {
+        busy.current = false;
+        setAgentBusy(false);
+      }
+    }
+  }
+
+  function showRun(run: AgentRun) {
+    setActiveAgentRun(run);
+    setAgentAnalysis(null);
+    setAgentAuditEvents([]);
+    setAgentRuns((prev) =>
+      [run, ...prev.filter((item) => item.run_id !== run.run_id)].slice(0, 10),
+    );
+  }
+
+  useEffect(() => {
+    if (!activeAgentRun || !agentClient) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    let current = true;
+    listAgentRunAudit(agentClient, activeAgentRun.run_id, { signal })
+      .then((res) => {
+        if (current && res.run_id === activeAgentRun.run_id)
+          setAgentAuditEvents(res.events);
+      })
+      .catch(() => {});
+    getAgentQuota(agentClient, { signal })
+      .then((quota) => {
+        if (current) setAgentQuota(quota);
+      })
+      .catch(() => {});
+    return () => {
+      current = false;
+      controller.abort();
+    };
+  }, [agentClient, activeAgentRun]);
+
+  function startRun({
     goal,
     selectedDocumentIds,
     onSuccess,
@@ -88,176 +184,135 @@ export function useAgentExecution(agentClient: MaybeClient) {
     onSuccess?: () => void;
   }) {
     const trimmed = goal.trim();
-    if (!trimmed || agentBusy) return;
-    setAgentBusy(true);
-    setAgentError(null);
-    try {
-      const run = await startAgentRun(agentClient, {
-        mode: executionMode === "code_mode" ? "code_mode" : "agent",
+    if (
+      trimmed.length < 3 ||
+      trimmed.length > 4000 ||
+      selectedDocumentIds.length > 25
+    ) {
+      setAgentError(
+        "Escribe un objetivo de 3 a 4000 caracteres y selecciona hasta 25 documentos.",
+      );
+      return;
+    }
+    return perform(async (live) => {
+      const input = {
+        mode:
+          executionMode === "code_mode"
+            ? ("code_mode" as const)
+            : ("agent" as const),
         goal: trimmed,
         document_ids: selectedDocumentIds,
         template_id: selectedTemplateId,
         enable_code_mode: executionMode === "code_mode",
+      };
+      const snapshot = JSON.stringify(input);
+      if (operation.current?.snapshot !== snapshot)
+        operation.current = { snapshot, key: crypto.randomUUID() };
+      const run = await startAgentRun(agentClient, {
+        ...input,
+        idempotency_key: operation.current.key,
       });
-      setActiveAgentRun(run);
-      setAgentRuns((prev) => [
-        run,
-        ...prev.filter((item) => item.run_id !== run.run_id),
-      ]);
-      getAgentQuota(agentClient)
-        .then(setAgentQuota)
-        .catch(() => {});
+      if (!live()) return;
+      operation.current = null;
+      showRun(run);
       onSuccess?.();
-    } catch (err) {
-      setAgentError(
-        err instanceof Error
-          ? err.message
-          : "No se pudo iniciar la ejecución del agente.",
-      );
-    } finally {
-      setAgentBusy(false);
-    }
+    });
   }
 
-  async function handleAgentCancel(runId: string) {
-    if (!agentClient) return;
-    setAgentBusy(true);
-    setAgentError(null);
-    try {
-      const updated = await cancelAgentRun(agentClient, runId);
-      setActiveAgentRun(updated);
-    } catch (err) {
-      setAgentError(
-        err instanceof Error
-          ? err.message
-          : "No se pudo cancelar la ejecución.",
-      );
-    } finally {
-      setAgentBusy(false);
-    }
+  function updateRun(runId: string, request: () => Promise<AgentRun>) {
+    return perform(async (live) => {
+      const updated = await request();
+      if (updated.run_id !== runId)
+        throw new Error(
+          "La respuesta no corresponde a la ejecución seleccionada.",
+        );
+      if (live()) showRun(updated);
+    });
   }
 
-  async function handleAgentDecision(
+  function handleAgentCancel(runId: string) {
+    return updateRun(runId, () => cancelAgentRun(agentClient, runId));
+  }
+
+  function handleAgentDecision(
     runId: string,
     approvalId: string,
     decision: "approve" | "reject",
     comment: string,
   ) {
-    if (!agentClient) return;
-    setAgentBusy(true);
-    setAgentError(null);
-    try {
-      const updated = await resumeAgentApproval(agentClient, runId, {
+    return updateRun(runId, () =>
+      resumeAgentApproval(agentClient, runId, {
         approval_id: approvalId,
         decision,
         comment,
-      });
-      setActiveAgentRun(updated);
-    } catch (err) {
-      setAgentError(
-        err instanceof Error
-          ? err.message
-          : "No se pudo registrar la decisión de aprobación.",
-      );
-    } finally {
-      setAgentBusy(false);
-    }
+      }),
+    );
   }
 
-  async function handleAgentExport(runId: string, format: "markdown" | "csv") {
-    if (!agentClient) return;
-    try {
+  function saveText(
+    runId: string,
+    format: "markdown" | "csv",
+    content: string,
+  ) {
+    const blob = new Blob([content], {
+      type:
+        format === "csv"
+          ? "text/csv;charset=utf-8"
+          : "text/markdown;charset=utf-8",
+    });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `${runId}.${format === "csv" ? "csv" : "md"}`;
+    anchor.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function handleAgentExport(runId: string, format: "markdown" | "csv") {
+    return perform(async (live) => {
       const content = await exportAgentRunContent(agentClient, runId, format);
-      const blob = new Blob([content], {
-        type:
-          format === "csv"
-            ? "text/csv;charset=utf-8"
-            : "text/markdown;charset=utf-8",
-      });
-      const url = URL.createObjectURL(blob);
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download = `${runId}.${format === "csv" ? "csv" : "md"}`;
-      anchor.click();
-      URL.revokeObjectURL(url);
-    } catch (err) {
-      setAgentError(
-        err instanceof Error
-          ? err.message
-          : "No se pudo exportar el resultado del agente.",
-      );
-    }
+      if (live()) saveText(runId, format, content);
+    });
   }
 
-  async function handleAgentAnalyze(runId: string) {
-    if (!agentClient) return;
-    setAgentBusy(true);
-    setAgentError(null);
-    try {
+  function handleAgentAnalyze(runId: string) {
+    return perform(async (live) => {
       const result = await analyzeAgentRun(agentClient, runId);
-      setAgentAnalysis(result);
-    } catch (err) {
-      setAgentError(
-        err instanceof Error
-          ? err.message
-          : "No se pudo analizar fechas y montos.",
-      );
-    } finally {
-      setAgentBusy(false);
-    }
+      if (result.run_id !== runId)
+        throw new Error("El análisis no corresponde a esta ejecución.");
+      if (live()) setAgentAnalysis(result);
+    });
   }
 
-  async function handleAgentExportPdf(runId: string) {
-    if (!agentClient) return;
-    setAgentBusy(true);
-    setAgentError(null);
-    try {
+  function handleAgentExportPdf(runId: string) {
+    return perform(async (live) => {
       const result = await exportAgentRunPdf(agentClient, runId);
-      if (result.download_url) {
-        window.open(result.download_url, "_blank", "noopener,noreferrer");
+      if (!live()) return;
+      if (result.export_id) {
+        const file = await downloadExport(
+          exportClient,
+          result.export_id,
+          undefined,
+        );
+        await savePdf(file, "informe-agente.pdf", live);
       } else if (result.fallback_markdown) {
-        await handleAgentExport(runId, "markdown");
-      }
-    } catch (err) {
-      setAgentError(
-        err instanceof Error
-          ? err.message
-          : "No se pudo generar el PDF del informe.",
-      );
-    } finally {
-      setAgentBusy(false);
-    }
+        saveText(runId, "markdown", result.fallback_markdown);
+        setAgentError(
+          "El PDF no está disponible. Se descargó el informe en Markdown.",
+        );
+      } else throw new Error("No se recibió un PDF válido.");
+    });
   }
 
-  async function handleAgentRetry(runId: string) {
-    if (!agentClient) return;
-    setAgentBusy(true);
-    setAgentError(null);
-    try {
+  function handleAgentRetry(runId: string) {
+    return perform(async (live) => {
       const retried = await retryAgentRun(agentClient, runId);
-      setActiveAgentRun(retried);
-      setAgentAnalysis(null);
-      setAgentRuns((prev) => [
-        retried,
-        ...prev.filter((item) => item.run_id !== retried.run_id),
-      ]);
-      listAgentRunAudit(agentClient, retried.run_id)
-        .then((res) => setAgentAuditEvents(res.events))
-        .catch(() => {});
-    } catch (err) {
-      setAgentError(
-        err instanceof Error
-          ? err.message
-          : "No se pudo reintentar la ejecución.",
-      );
-    } finally {
-      setAgentBusy(false);
-    }
+      if (live()) showRun(retried);
+    });
   }
 
   function selectRun(run: AgentRun) {
-    setActiveAgentRun(run);
-    setAgentError(null);
+    return updateRun(run.run_id, () => getAgentRun(agentClient, run.run_id));
   }
 
   function dismissRun() {
@@ -268,6 +323,9 @@ export function useAgentExecution(agentClient: MaybeClient) {
   }
 
   return {
+    historyLoading,
+    historyFailed,
+    reloadHistory: () => setReload((n) => n + 1),
     agentCapabilities,
     agentTemplates,
     selectedTemplateId,

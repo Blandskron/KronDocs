@@ -10,50 +10,23 @@ from typing import Any
 
 from app.application.graph.code_mode_node import (
     describe_readonly_tool,
+    is_code_mode_enabled,
     discover_readonly_tools,
 )
 from app.application.health_service import run_deep_health_check
-from app.application.tools.registry import ToolRegistry
 from app.config.security import require_agent_user
-from app.infrastructure.access.access_client import (
-    DocumentAccessHttpClient,
-    register_document_access_tools,
+from app.interfaces.api.v1.runs_routes import router as runs_router
+from app.interfaces.api.v1.runtime import (
+    build_default_registry,
+    dispose_db_engine,
+    is_agents_enabled,
+    probe_database,
+    require_agents_enabled,
 )
-from app.infrastructure.mcp.mcp_client import McpHttpClient, register_default_mcp_tools
-from app.infrastructure.search.search_client import (
-    DocumentSearchHttpClient,
-    register_document_search_tools,
-)
-from app.interfaces.api.v1.runs_routes import dispose_db_engine, router as runs_router
-from fastapi import Depends, FastAPI, HTTPException, status
+from fastapi import Depends, FastAPI, HTTPException, Query, Request, status
 from fastapi.middleware.cors import CORSMiddleware
-
-
-def is_agents_enabled() -> bool:
-    return os.environ.get("AGENTS_ENABLED", "false").strip().lower() in {"1", "true", "yes"}
-
-
-def is_code_mode_enabled() -> bool:
-    return os.environ.get("CODE_MODE_ENABLED", "false").strip().lower() in {"1", "true", "yes"}
-
-
-def _require_agents_enabled() -> None:
-    if not is_agents_enabled():
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="AgentOrchestrator está deshabilitado (AGENTS_ENABLED=false).",
-        )
-
-
-def build_default_registry() -> ToolRegistry:
-    registry = ToolRegistry()
-    mcp_url = os.environ.get("MCP_BASE_URL", "http://knowledge-studio-service:8000/api/v1/mcp")
-    register_default_mcp_tools(registry, McpHttpClient(mcp_url))
-    search_url = os.environ.get("DOCUMENT_SEARCH_BASE_URL", "http://document-search-service:8000")
-    register_document_search_tools(registry, DocumentSearchHttpClient(search_url))
-    access_url = os.environ.get("DOCUMENT_ACCESS_BASE_URL", "http://document-access-service:8000")
-    register_document_access_tools(registry, DocumentAccessHttpClient(access_url))
-    return registry
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 
 
 @asynccontextmanager
@@ -81,6 +54,21 @@ app.add_middleware(
 app.include_router(runs_router)
 
 
+@app.exception_handler(RequestValidationError)
+async def invalid_request(request: Request, exc: RequestValidationError):
+    return JSONResponse(status_code=422, content={"detail": [
+        {"loc": error["loc"], "type": error["type"], "msg": error["msg"]}
+        for error in exc.errors()
+    ]})
+
+
+@app.middleware("http")
+async def private_responses(request: Request, call_next):
+    response = await call_next(request)
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+
 @app.get("/api/v1/health")
 def health() -> dict[str, Any]:
     return {
@@ -95,6 +83,7 @@ def deep_health(user: dict[str, Any] = Depends(require_agent_user)) -> dict[str,
     report = run_deep_health_check(
         agents_enabled=is_agents_enabled(),
         code_mode_enabled=is_code_mode_enabled(),
+        db_probe=probe_database if os.getenv("DATABASE_URL", "").strip() else None,
     )
     report["checked_by_tenant"] = user["active_tenant_id"]
     return report
@@ -102,17 +91,17 @@ def deep_health(user: dict[str, Any] = Depends(require_agent_user)) -> dict[str,
 
 @app.get("/api/v1/agents/tools")
 def list_tools(user: dict[str, Any] = Depends(require_agent_user)) -> dict[str, Any]:
-    _require_agents_enabled()
+    require_agents_enabled()
     registry = build_default_registry()
     return {"tenant_id": user["active_tenant_id"], "tools": registry.list_specs()}
 
 
 @app.get("/api/v1/agents/tools/search")
 def search_tools(
-    q: str = "",
+    q: str = Query(default="", max_length=160),
     user: dict[str, Any] = Depends(require_agent_user),
 ) -> dict[str, Any]:
-    _require_agents_enabled()
+    require_agents_enabled()
     registry = build_default_registry()
     return {
         "tenant_id": user["active_tenant_id"],
@@ -126,7 +115,7 @@ def describe_tool(
     tool_name: str,
     user: dict[str, Any] = Depends(require_agent_user),
 ) -> dict[str, Any]:
-    _require_agents_enabled()
+    require_agents_enabled()
     registry = build_default_registry()
     spec = describe_readonly_tool(registry, tool_name)
     if spec is None:

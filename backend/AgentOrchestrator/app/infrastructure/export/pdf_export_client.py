@@ -8,7 +8,6 @@ import urllib.request
 import uuid
 
 from app.application.export_service import export_run_markdown
-from app.application.tools.registry import redact_secrets
 
 
 class AgentPdfExportClient:
@@ -83,10 +82,12 @@ class AgentPdfExportClient:
                 )
                 with urllib.request.urlopen(req, timeout=self._timeout) as resp:
                     response = json.loads(resp.read().decode("utf-8"))
-        except Exception as exc:
+            if not isinstance(response, dict) or not (response.get("export_id") or response.get("id")):
+                raise ValueError("DocExport no devolvió un identificador.")
+        except (OSError, ValueError, RuntimeError):
             return {
                 "status": "export_service_unavailable_fallback",
-                "reason": redact_secrets(str(exc)),
+                "reason": "No se pudo generar el PDF.",
                 "fallback_markdown": export_run_markdown(run),
             }
 
@@ -94,5 +95,5 @@ class AgentPdfExportClient:
         return {
             "status": "created",
             "export_id": export_id,
-            "download_url": f"{self._base_url}/api/v1/exports/{export_id}/download" if export_id else None,
+            "download_url": f"/api/v1/exports/{export_id}/download",
         }
