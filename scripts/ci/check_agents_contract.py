@@ -32,6 +32,12 @@ def main() -> int:
     if code_yml["networks"]["code_sandbox_net"].get("internal") is not True:
         errors.append("code_sandbox_net must be internal: true (no internet egress).")
     sandbox = code_yml["services"]["code-sandbox-runner"]
+    studio_yml = yaml.safe_load((REPO_ROOT / "docker" / "compose" / "studio.yml").read_text(encoding="utf-8"))
+    studio = studio_yml["services"]["knowledge-studio-service"]
+    for service, component in ((sandbox, "CodeSandboxRunner"), (orch, "AgentOrchestrator"), (studio, "KnowledgeStudio")):
+        context = REPO_ROOT / service["build"]["context"]
+        if context.resolve() != (REPO_ROOT / "backend" / component).resolve() or not (context / "Dockerfile").is_file():
+            errors.append(f"{component} build context must resolve from the root compose.yaml.")
     if "ports" in sandbox:
         errors.append("code-sandbox-runner must NEVER publish host ports.")
     if "volumes" in sandbox:

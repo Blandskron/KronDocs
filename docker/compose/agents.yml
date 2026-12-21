@@ -12,7 +12,7 @@ services:
       PGPASSWORD: ${POSTGRES_PASSWORD:-}
       AGENT_DB_PASSWORD: ${AGENT_DB_PASSWORD:-blandskron-local-agent}
     volumes:
-      - ../../scripts/database/agents:/agents-db:ro
+      - ./scripts/database/agents:/agents-db:ro
       - runtime_secrets:/run/blandskron-secrets:ro
     command:
       [
@@ -26,7 +26,7 @@ services:
 
   agent-orchestrator-service:
     build:
-      context: ../../backend/AgentOrchestrator
+      context: ./backend/AgentOrchestrator
       dockerfile: Dockerfile
     profiles: ["agents"]
     container_name: agent-orchestrator-service

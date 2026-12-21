@@ -76,6 +76,8 @@ def test_code_mode_end_to_end_comparative_table_and_expiration_calc(monkeypatch:
 
     def fake_sandbox_transport(_url, payload, _headers, _timeout):
         sandbox_payloads.append(payload)
+        if len(sandbox_payloads) > 1:
+            return {"ok": False, "error_code": "BUSY", "error": "private diagnostics"}
         return {
             "ok": True,
             "output": {"total_amount": 25000, "contracts_expiring_2027": 1},
@@ -142,3 +144,14 @@ def test_code_mode_end_to_end_comparative_table_and_expiration_calc(monkeypatch:
     assert run["code_executions"][0]["output"]["total_amount"] == 25000
     assert "secret.jwt.never.sent" not in json.dumps(sandbox_payloads[0])
     assert any(ev["event_type"] == "agent.code_mode.executed" for ev in audit.events)
+
+    turn["n"] = 0
+    failed = graph.start_run(
+        user={"user_id": "u-1", "active_tenant_id": "t-1"},
+        goal="Repetir el cálculo", enable_code_mode=True, idempotency_key="cm-2",
+    )
+    assert failed["status"] == "FAILED"
+    assert failed["error_code"] == "SANDBOX_BUSY"
+    assert "private diagnostics" not in failed["error_message"]
+    assert failed["steps"][-1]["status"] == "error"
+    assert any(ev["event_type"] == "agent.code_mode.failed" for ev in audit.events)

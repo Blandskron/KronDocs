@@ -13,7 +13,7 @@ CODE_MODE_PRESETS: dict[str, dict[str, str]] = {
         "description": "Agrupa toda la evidencia recuperada por document_id y cuenta fragmentos por archivo.",
         "code": (
             "function transform(data: { evidence: Array<{ document_id: string; filename: string }> }) {\n"
-            "  const grouped: Record<string, { filename: string; chunks: number }> = {};\n"
+            "  const grouped: Record<string, { filename: string; chunks: number }> = Object.create(null);\n"
             "  for (const item of data.evidence || []) {\n"
             "    const key = item.document_id || 'unknown';\n"
             "    if (!grouped[key]) grouped[key] = { filename: item.filename || key, chunks: 0 };\n"
@@ -29,7 +29,7 @@ CODE_MODE_PRESETS: dict[str, dict[str, str]] = {
         "description": "Extrae valores monetarios (USD/$/EUR) de la evidencia recuperada y calcula el total.",
         "code": (
             "function transform(data: { evidence: Array<{ document_id: string; quote: string }> }) {\n"
-            "  const re = /(?:USD|EUR|\\$)\\s?(\\d{1,3}(?:,\\d{3})*(?:\\.\\d{1,2})?|\\d+(?:\\.\\d{1,2})?)/gi;\n"
+            "  const re = /(?:USD|EUR|\\$)\\s?(\\d{1,3}(?:,\\d{3})+(?:\\.\\d{1,2})?|\\d+(?:\\.\\d{1,2})?)/gi;\n"
             "  let total = 0;\n"
             "  const items: Array<{ document_id: string; amount: number }> = [];\n"
             "  for (const row of data.evidence || []) {\n"

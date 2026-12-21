@@ -12,7 +12,7 @@ services:
       PGPASSWORD: ${POSTGRES_PASSWORD:-}
       STUDIO_DB_PASSWORD: ${STUDIO_DB_PASSWORD:-blandskron-local-studio}
     volumes:
-      - ../../scripts/database/studio:/studio-db:ro
+      - ./scripts/database/studio:/studio-db:ro
       - runtime_secrets:/run/blandskron-secrets:ro
     command:
       [
@@ -26,7 +26,7 @@ services:
 
   knowledge-studio-service:
     build:
-      context: ../../backend/KnowledgeStudio
+      context: ./backend/KnowledgeStudio
       dockerfile: Dockerfile
     profiles: ["studio"]
     container_name: knowledge-studio-service

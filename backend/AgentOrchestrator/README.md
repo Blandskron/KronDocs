@@ -8,7 +8,7 @@ Servicio opcional de orquestación agéntica (ver [ADR-006](../../docs/ADR_AGENT
 # Modo 2 — Agente documental multi-paso
 AGENTS_ENABLED=true STUDIO_ENABLED=true docker compose -f compose.yaml -f docker/compose/studio.yml -f docker/compose/agents.yml --profile studio --profile agents up -d --build
 
-# Modo 3 — Agente + Code Mode en sandbox endurecido (Deno --deny-all)
+# Modo 3 — Agente + Code Mode en sandbox endurecido (Deno con denegaciones explícitas)
 AGENTS_ENABLED=true CODE_MODE_ENABLED=true STUDIO_ENABLED=true docker compose -f compose.yaml -f docker/compose/studio.yml -f docker/compose/agents.yml -f docker/compose/code-mode.yml --profile studio --profile agents --profile code-mode up -d --build
 ```
 

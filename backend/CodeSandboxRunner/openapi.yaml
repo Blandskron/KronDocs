@@ -1,0 +1,83 @@
+openapi: 3.1.0
+info:
+  title: KronDocs CodeSandboxRunner
+  version: 1.0.0
+servers:
+  - url: http://code-sandbox-runner:8090
+paths:
+  /health:
+    get:
+      operationId: getSandboxHealth
+      responses:
+        '200':
+          description: Aislamiento comprobado al arrancar
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, runtime, busy]
+                properties:
+                  status: {const: ok}
+                  runtime: {const: deno-deny-all}
+                  busy: {type: boolean}
+  /execute:
+    post:
+      operationId: executeTransformation
+      security:
+        - {}
+        - internalToken: []
+      requestBody:
+        required: true
+        description: Hasta 262144 bytes UTF-8. El coordinador limita el plazo al máximo configurado.
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [code]
+              properties:
+                code: {type: string, minLength: 1, maxLength: 8192, description: Hasta 8192 bytes UTF-8}
+                data: {type: object}
+                timeout_ms: {type: integer, minimum: 500, maximum: 10000}
+      responses:
+        '200':
+          description: Resultado JSON de transform(data)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, output, stdout, duration_ms]
+                properties:
+                  ok: {const: true}
+                  output: {}
+                  stdout: {type: string}
+                  duration_ms: {type: integer, minimum: 0}
+        '429':
+          description: Sandbox ocupado
+          headers:
+            Retry-After:
+              schema: {type: integer, minimum: 1}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Failure'}
+        default:
+          description: Entrada inválida, autorización, política, límite o error de ejecución
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Failure'}
+components:
+  securitySchemes:
+    internalToken:
+      type: apiKey
+      name: X-Sandbox-Token
+      in: header
+      description: Obligatorio cuando el coordinador tiene un token configurado.
+  schemas:
+    Failure:
+      type: object
+      required: [ok, error_code, error, duration_ms]
+      properties:
+        ok: {const: false}
+        error_code: {type: string}
+        error: {type: string}
+        duration_ms: {type: integer, minimum: 0}
