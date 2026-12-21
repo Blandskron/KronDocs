@@ -18,8 +18,8 @@ RagDocChat es un microservicio basado en FastAPI que permite realizar chat conve
 
 ### Health
 - `GET /api/v1/health` — Verifica el estado del servicio
-- `GET /api/v1/health/db` — Verifica la conectividad con la base de datos
-- `GET /api/v1/health/ai` — Devuelve `200` si hay una clave de Groq configurada o `503` si falta. La sonda no hace solicitudes al proveedor.
+- `GET /api/v1/health/db` — Comprueba lectura de fragmentos y de ambas tablas de historial en una sentencia. Un fallo de conexión o tiempo de espera devuelve 503.
+- `GET /api/v1/health/ai` — Comprueba que la clave y el modelo predeterminados de Groq no estén vacíos (200 o 503). No hace inferencia ni revela la configuración de una empresa. Puede devolver 503 aunque una integración por empresa esté operativa.
 
 ### Chat (Authenticated)
 - `POST /api/v1/chat/ask` — Realiza una pregunta al chat con contexto documental
@@ -29,7 +29,14 @@ RagDocChat es un microservicio basado en FastAPI que permite realizar chat conve
     - `document_ids`: list[str] (opcional)
   - **Response:**
     - `answer`: str
-    - `sources`: lista de fragmentos relevantes (document_id, chunk_id, content, score, filename)
+    - `sources`: fragmentos recuperados con identificadores, texto, puntuación, archivo y localización.
+    - `provider_status`: `ok`, `insufficient_evidence`, `not_configured`, `auth_error`, `rate_limited`, `embedding_unavailable` o `provider_error`.
+
+Chat usa JSON con la sesión activa. Studio genera borradores sin sesión compartida entre plantillas y exige fuentes. La selección de documentos limita la recuperación a IDs autorizados. Una lista vacía busca en el conjunto visible. El puntaje ordena resultados y no certifica la exactitud de una afirmación.
+
+Con `?stream=true` el servidor devuelve `text/event-stream`. Se reciben `meta` (estado y fuentes), eventos `delta` y finalmente `done` (respuesta completa). Si la generación falla después de anunciar el contexto o falla PostgreSQL durante el flujo, el evento terminal `error` incluye `provider_status` y `detail`. Descarta los deltas sin `done`. Una interrupción del proveedor no guarda un turno parcial. Si la recuperación falla antes de generar, `meta` indica el estado de contingencia y la respuesta de ayuda termina con `done`.
+
+Autenticación inválida devuelve 401 y la falta de permiso devuelve 403. Antes de iniciar la respuesta, la indisponibilidad de Auth o una configuración inválida del proveedor seleccionado devuelve 503. Una integración seleccionada de Ollama o compatible deshabilitada no redirige el contexto a Groq.
 
 La pregunta admite hasta 4096 caracteres. La sesión y cada ID documental admiten hasta 128 caracteres, con un máximo de 12 IDs por consulta. Los valores fuera de esos límites devuelven `422`.
 
@@ -45,12 +52,16 @@ El modelo recibe hasta 24 fragmentos de 1200 caracteres cada uno y las ocho preg
 ### ChatAskResponse
 - `answer`: str
 - `sources`: list[ChatSourceResponse]
+- `provider_status`: str
 
 ### ChatSourceResponse
 - `document_id`: str
 - `chunk_id`: str
 - `content`: str
 - `score`: float
+- `page`, `chunk_index`: int | null
+- `section`: str | null
+- `rrf_score`: float | null
 - `filename`: str | None
 
 ## Authentication
@@ -83,6 +94,10 @@ Con un ID de sesión, el servicio guarda la pregunta y la respuesta juntas despu
 - `app/shared/`: Clases de error compartidas
 
 ## Running the Service
+
+Los parámetros de proceso `DB_POOL_MIN_SIZE` (1 conexión retenida), `DB_POOL_MAX_SIZE` (10 simultáneas) y `DB_TIMEOUT_SECONDS` (30 por conexión, espera del pool o sentencia) admiten enteros de 1 a 300. La lectura termina antes de esperar al proveedor. El registro HTTP guarda ruta parametrizada, estado y duración. Las respuestas se sirven con `Cache-Control: no-store`.
+
+La caché de configuración usa `PROVIDER_CONFIG_CACHE_TTL_SECONDS` (45 por defecto, 0 la desactiva) y contrasta la versión en base de datos. El cliente de embeddings compartidos exige un vector finito no nulo de 384 dimensiones, limita la respuesta a 64 KiB y rechaza redirecciones.
 Desde la raíz, prepara el entorno según el [README principal](../../../README.md), configura `GROQ_API_KEY` para generar respuestas y arranca el servicio:
 
 ```sh

@@ -36,10 +36,10 @@ def test_rewrite_multiturn_query_expands_short_followup() -> None:
 def test_shared_embedding_http_client_parses_vector() -> None:
     client = SharedEmbeddingHttpClient(
         "http://rag-document-embedding-service:8000",
-        transport=lambda _url, _payload, _t: {"embedding": [0.1, 0.2, 0.3]},
+        transport=lambda _url, _payload, _t: {"embedding": [0.1, 0.2, 0.3] * 128},
     )
-    assert client.embed_query("consulta") == [0.1, 0.2, 0.3]
-    assert client.embed_text("consulta") == [0.1, 0.2, 0.3]
+    assert client.embed_query("consulta") == [0.1, 0.2, 0.3] * 128
+    assert client.embed_text("consulta") == [0.1, 0.2, 0.3] * 128
 
 
 def test_reranker_uses_onnx_scorer_when_provided() -> None:

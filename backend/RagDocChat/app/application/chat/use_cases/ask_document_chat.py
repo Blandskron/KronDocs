@@ -1,4 +1,4 @@
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 import re
 import unicodedata
 from dataclasses import replace
@@ -15,7 +15,7 @@ from app.infrastructure.ai.optional_reranker import (
 from app.shared.constants import MAX_CONTEXT_CHUNKS, MAX_CONTEXT_CHUNK_LENGTH, MAX_HISTORY_MESSAGES
 from app.shared.errors import ExternalServiceError
 
-_PAGE_MARKER_RE = re.compile(r"\[page\s+(\d+)\]", re.IGNORECASE)
+_PAGE_MARKER_RE = re.compile(r"\[page\s+([1-9][0-9]{0,7})\]", re.IGNORECASE)
 
 INSUFFICIENT_EVIDENCE_ANSWER = (
     "No encontré evidencia suficiente en los documentos autorizados para responder esta consulta. "
@@ -37,8 +37,8 @@ SUMMARY_KEYWORDS = (
 )
 
 ASSISTANT_ERROR_ANSWER = (
-    "No se pudo consultar el documento. Revisa la configuración de Groq y la disponibilidad "
-    "del modelo de embeddings local, y vuelve a intentarlo."
+    "No se pudo consultar el documento. Revisa la configuración del proveedor de IA y la disponibilidad "
+    "del servicio de embeddings, y vuelve a intentarlo."
 )
 
 
@@ -50,11 +50,13 @@ class AskDocumentChat:
         chat_history_repository: ChatHistoryRepository | None = None,
         reranker: OptionalCrossEncoderReranker | None = None,
         query_rewrite_enabled: bool | None = None,
+        release_reads: Callable[[], None] | None = None,
     ) -> None:
         self._search_similar_chunks = search_similar_chunks
         self._llm_provider = llm_provider
         self._chat_history_repository = chat_history_repository
         self._reranker = reranker
+        self._release_reads = release_reads
         self._query_rewrite_enabled = (
             is_query_rewrite_enabled() if query_rewrite_enabled is None else query_rewrite_enabled
         )
@@ -64,9 +66,9 @@ class AskDocumentChat:
         meta = result.metadata or {}
         raw_page = meta.get("page")
         page: int | None = None
-        if isinstance(raw_page, int) and raw_page >= 1:
+        if isinstance(raw_page, int) and not isinstance(raw_page, bool) and 1 <= raw_page <= 99999999:
             page = raw_page
-        elif isinstance(raw_page, str) and raw_page.isdigit() and int(raw_page) >= 1:
+        elif isinstance(raw_page, str) and re.fullmatch(r"[0-9]{1,8}", raw_page) and int(raw_page) >= 1:
             page = int(raw_page)
         else:
             match = _PAGE_MARKER_RE.search(result.content or "")
@@ -74,7 +76,7 @@ class AskDocumentChat:
                 page = int(match.group(1))
 
         raw_section = meta.get("section")
-        section = raw_section.strip() if isinstance(raw_section, str) and raw_section.strip() else None
+        section = raw_section.strip()[:120] if isinstance(raw_section, str) and raw_section.strip() else None
         raw_rrf = meta.get("rrf_score")
         rrf_score = float(raw_rrf) if isinstance(raw_rrf, (int, float)) else None
 
@@ -90,30 +92,36 @@ class AskDocumentChat:
             rrf_score=rrf_score,
         )
 
+    def _prepare(self, question: str, session_id: str | None, document_ids: list[str] | None):
+        history = []
+        if session_id and self._chat_history_repository:
+            history = self._chat_history_repository.get_user_history(session_id, limit=MAX_HISTORY_MESSAGES)
+
+        mode = "summary" if self._is_summary_request(question) and document_ids else "qa"
+        retrieval_query = (
+            rewrite_multiturn_query(question, history)
+            if mode == "qa" and self._query_rewrite_enabled and history
+            else question
+        )
+        results = self._get_context(retrieval_query, document_ids=document_ids, mode=mode)
+        if self._release_reads:
+            self._release_reads()
+        if mode == "qa" and self._reranker is not None and results:
+            results = self._reranker.rerank(retrieval_query, results, top_k=MAX_CONTEXT_CHUNKS)
+        results = [
+            replace(result, content=result.content[:MAX_CONTEXT_CHUNK_LENGTH])
+            for result in results[:MAX_CONTEXT_CHUNKS]
+        ]
+        return history, mode, results
+
     def execute(
         self,
         question: str,
         session_id: str | None = None,
         document_ids: list[str] | None = None,
     ) -> ChatAnswer:
-        history = []
-        if session_id and self._chat_history_repository:
-            history = self._chat_history_repository.get_user_history(session_id, limit=MAX_HISTORY_MESSAGES)
-
         try:
-            mode = "summary" if self._is_summary_request(question) and document_ids else "qa"
-            retrieval_query = (
-                rewrite_multiturn_query(question, history)
-                if mode == "qa" and self._query_rewrite_enabled and history
-                else question
-            )
-            results = self._get_context(retrieval_query, document_ids=document_ids, mode=mode)
-            if mode == "qa" and self._reranker is not None and results:
-                results = self._reranker.rerank(retrieval_query, results, top_k=MAX_CONTEXT_CHUNKS)
-            results = [
-                replace(result, content=result.content[:MAX_CONTEXT_CHUNK_LENGTH])
-                for result in results[:MAX_CONTEXT_CHUNKS]
-            ]
+            history, mode, results = self._prepare(question, session_id, document_ids)
             if not results:
                 answer = INSUFFICIENT_EVIDENCE_ANSWER
                 if session_id and self._chat_history_repository:
@@ -146,25 +154,9 @@ class AskDocumentChat:
         session_id: str | None = None,
         document_ids: list[str] | None = None,
     ) -> Iterator[tuple[str, object]]:
-        """Yields real-time SSE tuples: ('meta', {'provider_status', 'sources'}), ('delta', text), ('done', full_text)."""
-        history = []
-        if session_id and self._chat_history_repository:
-            history = self._chat_history_repository.get_user_history(session_id, limit=MAX_HISTORY_MESSAGES)
-
+        """A terminal error invalidates partial deltas and prevents persistence."""
         try:
-            mode = "summary" if self._is_summary_request(question) and document_ids else "qa"
-            retrieval_query = (
-                rewrite_multiturn_query(question, history)
-                if mode == "qa" and self._query_rewrite_enabled and history
-                else question
-            )
-            results = self._get_context(retrieval_query, document_ids=document_ids, mode=mode)
-            if mode == "qa" and self._reranker is not None and results:
-                results = self._reranker.rerank(retrieval_query, results, top_k=MAX_CONTEXT_CHUNKS)
-            results = [
-                replace(result, content=result.content[:MAX_CONTEXT_CHUNK_LENGTH])
-                for result in results[:MAX_CONTEXT_CHUNKS]
-            ]
+            history, mode, results = self._prepare(question, session_id, document_ids)
         except ExternalServiceError as exc:
             yield ("meta", {"provider_status": exc.provider_status, "sources": []})
             yield ("delta", ASSISTANT_ERROR_ANSWER)
@@ -194,12 +186,14 @@ class AskDocumentChat:
                 full = self._llm_provider.answer_with_context(question, results, history=history, mode=mode)
                 chunks_emitted.append(full)
                 yield ("delta", full)
-        except ExternalServiceError:
-            if not chunks_emitted:
-                chunks_emitted.append(ASSISTANT_ERROR_ANSWER)
-                yield ("delta", ASSISTANT_ERROR_ANSWER)
+        except ExternalServiceError as exc:
+            yield ("error", {"provider_status": exc.provider_status, "detail": ASSISTANT_ERROR_ANSWER})
+            return
 
         full_answer = "".join(chunks_emitted)
+        if not full_answer.strip():
+            yield ("error", {"provider_status": "provider_error", "detail": ASSISTANT_ERROR_ANSWER})
+            return
         if session_id and self._chat_history_repository:
             self._chat_history_repository.save_turn(session_id, question, full_answer, sources)
         yield ("done", full_answer)

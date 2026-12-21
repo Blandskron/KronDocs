@@ -6,6 +6,7 @@ from collections.abc import Callable
 from dataclasses import replace
 import json
 import logging
+import math
 import os
 from pathlib import Path
 import re
@@ -167,6 +168,11 @@ class OptionalCrossEncoderReranker:
         return ranked[:top_k] if top_k else ranked
 
 
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
 class SharedEmbeddingHttpClient:
     """Optional HTTP client to delegate E5 embeddings to RagDocEmbedding (-600 MB RAM)."""
 
@@ -203,14 +209,24 @@ class SharedEmbeddingHttpClient:
                 method="POST",
             )
             try:
-                with urllib.request.urlopen(req, timeout=self._timeout) as handle:
-                    resp = json.loads(handle.read().decode("utf-8"))
-            except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, OSError) as exc:
+                opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect())
+                with opener.open(req, timeout=self._timeout) as handle:
+                    body = handle.read(65537)
+                    if len(body) > 65536:
+                        raise ValueError("Embedding response too large")
+                    resp = json.loads(body)
+            except (urllib.error.URLError, TimeoutError, ValueError, OSError) as exc:
                 raise ExternalServiceError(
                     "No se pudo obtener el embedding de consulta desde el servicio compartido.",
                     provider_status="embedding_unavailable",
                 ) from exc
-        vector = resp.get("embedding")
-        if not isinstance(vector, list) or not vector:
-            raise ValueError("Shared embedding service returned an invalid embedding vector.")
+        vector = resp.get("embedding") if isinstance(resp, dict) else None
+        if (
+            not isinstance(vector, list) or len(vector) != 384
+            or resp.get("dimensions", 384) != 384
+            or not all(isinstance(v, (float, int)) and not isinstance(v, bool)
+                       and -3.4e38 <= v <= 3.4e38 and math.isfinite(v) for v in vector)
+            or not any(vector)
+        ):
+            raise ExternalServiceError("Embedding inválido.", provider_status="embedding_unavailable")
         return [float(v) for v in vector]

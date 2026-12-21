@@ -1,3 +1,4 @@
+from functools import lru_cache
 import base64
 import hashlib
 import json
@@ -188,7 +189,7 @@ class GroqConfigResolver:
                 )
             ).first()
             active_provider = (
-                ((router_row.config or {}).get("active_provider") if router_row and router_row.status == "ENABLED" else None)
+                ((router_row.config or {}).get("active_provider") if router_row and router_row.status == "ENABLED" and isinstance(router_row.config, dict) else None)
                 or "groq"
             )
             if str(active_provider).strip().lower() == "ollama":
@@ -198,6 +199,8 @@ class GroqConfigResolver:
                         TenantIntegrationModel.provider == "ollama",
                     )
                 ).first()
+                if ollama_row is None or ollama_row.status != "ENABLED":
+                    raise ValueError("Selected Ollama integration is unavailable")
                 cfg = (ollama_row.config if ollama_row and isinstance(ollama_row.config, dict) else {}) or {}
                 params = cfg.get("params") if isinstance(cfg.get("params"), dict) else {}
                 raw_base = str(cfg.get("base_url") or "http://ollama:11434").strip().rstrip("/")
@@ -239,8 +242,11 @@ class GroqConfigResolver:
                             max_tokens=int(params.get("max_tokens", settings.chat_completion_max_tokens)),
                             temperature=float(params.get("temperature", settings.chat_completion_temperature)),
                             timeout_seconds=int(params.get("timeout_seconds", settings.chat_completion_timeout_seconds)),
-                            allow_local=bool(cfg.get("allow_local", False)),
+                            allow_local=cfg.get("allow_local") is True,
                         )
+                raise ValueError("Selected compatible integration is unavailable")
+            if str(active_provider).strip().lower() != "groq":
+                raise ValueError("Unknown AI provider")
 
         effective_groq = self.resolve(session, settings, tenant_id)
         return LLMProviderConfig(
@@ -253,9 +259,7 @@ class GroqConfigResolver:
         )
 
 
-_default_resolver = GroqConfigResolver()
-
-
-def get_groq_config_resolver() -> GroqConfigResolver:
-    return _default_resolver
+@lru_cache(maxsize=4)
+def get_groq_config_resolver(ttl_seconds: int = 45) -> GroqConfigResolver:
+    return GroqConfigResolver(ttl_seconds=ttl_seconds)
 

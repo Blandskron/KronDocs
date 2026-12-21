@@ -70,14 +70,21 @@ def get_ask_document_chat(
         min_score=settings.min_similarity_score,
     )
     tenant_id = current_user.get("active_tenant_id")
-    active_provider_config = get_groq_config_resolver().resolve_active_provider(session, settings, tenant_id)
+    try:
+        resolver = get_groq_config_resolver(settings.provider_config_cache_ttl_seconds)
+        config = resolver.resolve_active_provider(session, settings, tenant_id)
+        provider = build_llm_provider(settings, effective=config)
+    except (ValueError, TypeError, OverflowError) as exc:
+        raise HTTPException(status_code=503, detail="Configuración de IA no disponible.") from exc
     reranker = OptionalCrossEncoderReranker(
         enabled=settings.reranker_enabled,
         onnx_model_path=settings.reranker_onnx_model_path,
     )
     return AskDocumentChat(
         search_similar_chunks=search_similar_chunks,
-        llm_provider=build_llm_provider(settings, effective=active_provider_config),
+        llm_provider=provider,
+        # Retrieval returns detached values. Release the connection before waiting for the LLM.
+        release_reads=session.rollback,
         chat_history_repository=ChatHistoryRepositoryPg(session, current_user=current_user),
         reranker=reranker,
         query_rewrite_enabled=settings.query_rewrite_enabled,

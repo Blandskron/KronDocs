@@ -1,6 +1,6 @@
 # RagDocChat
 
-Recuperación híbrida autorizada (`pgvector` HNSW + búsqueda léxica FTS fusionada con Reciprocal Rank Fusion), blindaje anti *prompt-injection* (`<document_context>`), respuestas con citas verificables `[Fuente N]`, streaming SSE opcional (`?stream=true`), historial unificado en `conversation_messages` y enrutamiento dinámico entre **Groq** (nube) y **Ollama local** sin reiniciar contenedores.
+Recuperación híbrida autorizada (`pgvector` HNSW + búsqueda léxica FTS fusionada con Reciprocal Rank Fusion), blindaje anti *prompt-injection* (`<document_context>`), respuestas con citas verificables `[Fuente N]`, streaming SSE opcional (`?stream=true`), lectura preferente de `conversation_messages` y registro de turnos en `chat_messages` y enrutamiento dinámico entre **Groq** (nube) y **Ollama local** o un proveedor compatible con OpenAI sin reiniciar contenedores.
 
 ## Recorrido
 

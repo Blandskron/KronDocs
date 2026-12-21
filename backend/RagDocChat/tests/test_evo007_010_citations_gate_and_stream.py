@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
+from unittest.mock import Mock
+
+from app.shared.errors import ExternalServiceError
 
 from app.application.chat.use_cases.ask_document_chat import INSUFFICIENT_EVIDENCE_ANSWER, AskDocumentChat
 from app.domain.embeddings import SearchResult
@@ -70,3 +73,20 @@ def test_citations_preserve_page_section_chunk_index_and_rrf_score() -> None:
     deltas = [data for name, data in events if name == "delta"]
     assert deltas == ["El plazo es de ", "30 dias [Fuente 1]."]
     assert events[-1] == ("done", "El plazo es de 30 dias [Fuente 1].")
+
+
+def test_interrupted_stream_never_commits_partial_answer():
+    class Interrupted(_SpyLLM):
+        def stream_answer_with_context(self, *args, **kwargs):
+            yield "Parcial"
+            raise ExternalServiceError("private", provider_status="rate_limited")
+
+    history = Mock()
+    history.get_user_history.return_value = []
+    chunk = SearchResult("d", "c", 0, "Evidencia", 0.9, "doc.pdf")
+    chat = AskDocumentChat(_FakeSearch([chunk]), Interrupted([]), history)
+    events = list(chat.execute_stream("Pregunta", session_id="s"))
+    assert [name for name, _ in events] == ["meta", "delta", "error"]
+    assert events[-1][1]["provider_status"] == "rate_limited"
+    assert "private" not in str(events)
+    history.save_turn.assert_not_called()
