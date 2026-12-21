@@ -11,6 +11,27 @@ from app.shared.errors import DriveConflictError, ImportSourceConflict
 
 
 class ImportRepository:
+    def source_versions(self, file_ids):
+        """Only use confirmed versions from the current owner and tenant."""
+        with self._session() as session:
+            rows = session.execute(
+                select(File.google_file_id, File.status, File.metadata_, Import.tenant_id)
+                .join(Import, File.import_id == Import.import_id)
+                .where(
+                    Import.owner_user_id == self._user.user_id,
+                    File.google_file_id.in_(file_ids),
+                    File.status.in_(["UPLOADING", "UPLOADED", "COMPLETED", "REVIEW_REQUIRED"]),
+                )
+            )
+            versions = {}
+            for file_id, status, metadata, tenant_id in rows:
+                version = None
+                if status == "COMPLETED" and tenant_id == self._user.tenant_id and isinstance(metadata, dict):
+                    if metadata.get("document_status") == "PROCESSED":
+                        version = metadata.get("drive_version")
+                versions[file_id] = version if file_id not in versions else None
+            return versions
+
     def replay_import(self, operation_id, request_hash):
         with self._session() as session:
             row = session.scalar(
@@ -37,8 +58,10 @@ class ImportRepository:
             return row
 
     def _recover_locked(self, session, record):
+        if not record.lease_token:
+            return record
         now = session.scalar(select(func.clock_timestamp()))
-        if record.lease_token and record.lease_until <= now:
+        if record.lease_until <= now:
             files = list(
                 session.scalars(
                     select(File)
@@ -249,8 +272,7 @@ class ImportRepository:
 
     def recover_import(self, import_id):
         with self._session() as session:
-            record = self._owned_import(session, import_id)
-            session.refresh(record, with_for_update=True)
+            record = self._owned_import(session, import_id, lock=True)
             self._recover_locked(session, record)
             session.commit()
             return record

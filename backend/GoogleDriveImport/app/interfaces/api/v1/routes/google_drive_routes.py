@@ -1,10 +1,13 @@
-from fastapi import APIRouter, Depends, Query, HTTPException, Response
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Query, HTTPException, Response, Path
 
 from app.config.security import DriveUser, bearer_token, owner_user_id, require_authenticated_user
 from app.application.use_cases.manage_google_drive_imports import ManageGoogleDriveImports
 from app.interfaces.api.v1.dependencies import get_google_drive_use_case, require_enabled
 from app.interfaces.api.v1.schemas.google_drive_schema import (
     AuthUrlResponse, AuthUrlRequest, DisconnectRequest, GoogleDriveImportPage, GoogleDriveImportFilePage,
+    DeltaRequest, DeltaResponse,
     GoogleDriveConnectRequest,
     GoogleDriveConnectionResponse,
     GoogleDriveImportFileResponse,
@@ -13,15 +16,17 @@ from app.interfaces.api.v1.schemas.google_drive_schema import (
     GoogleDriveImportWithFilesResponse,
 )
 
-router = APIRouter()
+router = APIRouter(responses={
+    401: {"description": "Invalid session"},
+    403: {"description": "Drive permission required"},
+    409: {"description": "Authorization, operation or connection conflict"},
+    503: {"description": "Drive integration or persistence unavailable"},
+})
+ImportId = Annotated[str, Path(pattern=r"^[A-Za-z0-9_-]{1,128}$")]
 
 
-@router.get("/google-drive/auth-url", dependencies=[Depends(require_enabled)], response_model=AuthUrlResponse)
-def auth_url(
-    return_url: str | None = Query(default=None),
-    current_user: DriveUser = Depends(require_authenticated_user),
-    use_case: ManageGoogleDriveImports = Depends(get_google_drive_use_case),
-):
+@router.get("/google-drive/auth-url", dependencies=[Depends(require_enabled)], deprecated=True, status_code=410)
+def auth_url():
     raise HTTPException(status_code=410, detail="Start authorization with POST and PKCE.")
 
 
@@ -31,7 +36,8 @@ def start_authorization(payload: AuthUrlRequest, current_user: DriveUser = Depen
     return use_case.auth_url(owner_user_id(current_user), payload.code_challenge)
 
 
-@router.post("/google-drive/disconnect", response_model=GoogleDriveConnectionResponse)
+@router.post("/google-drive/disconnect", response_model=GoogleDriveConnectionResponse,
+             responses={202: {"model": GoogleDriveConnectionResponse, "description": "Revocation pending"}})
 def disconnect(payload: DisconnectRequest, response: Response,
                current_user: DriveUser = Depends(require_authenticated_user),
                use_case: ManageGoogleDriveImports = Depends(get_google_drive_use_case)):
@@ -82,7 +88,7 @@ def list_imports(
 
 @router.get("/google-drive/imports/{import_id}", response_model=GoogleDriveImportResponse)
 def get_import(
-    import_id: str,
+    import_id: ImportId,
     current_user: DriveUser = Depends(require_authenticated_user),
     use_case: ManageGoogleDriveImports = Depends(get_google_drive_use_case),
 ):
@@ -91,7 +97,7 @@ def get_import(
 
 @router.get("/google-drive/imports/{import_id}/files", response_model=GoogleDriveImportFilePage)
 def list_import_files(
-    import_id: str,
+    import_id: ImportId,
     limit: int = Query(default=25, ge=1, le=100),
     after: str | None = Query(default=None, min_length=1, max_length=1024),
     current_user: DriveUser = Depends(require_authenticated_user),
@@ -101,18 +107,15 @@ def list_import_files(
     return {"items": [_file_response(file) for file in rows], "next_cursor": cursor}
 
 
-@router.post("/google-drive/sync-delta", dependencies=[Depends(require_enabled)])
+@router.post("/google-drive/sync-delta", dependencies=[Depends(require_enabled)], response_model=DeltaResponse)
 def sync_drive_delta(
-    payload: dict,
+    payload: DeltaRequest,
     current_user: DriveUser = Depends(require_authenticated_user),
     access_token: str = Depends(bearer_token),
     use_case: ManageGoogleDriveImports = Depends(get_google_drive_use_case),
 ):
-    remote_files = payload.get("remote_files") if isinstance(payload, dict) else []
-    existing = payload.get("existing_by_file_id") if isinstance(payload, dict) else {}
-    if not isinstance(remote_files, list) or not isinstance(existing, dict):
-        raise HTTPException(status_code=422, detail="remote_files (list) and existing_by_file_id (dict) are required.")
-    return use_case.sync_delta(owner_user_id(current_user), access_token, remote_files, existing)
+    """Import new files through the journal and flag unconfirmed revisions for review."""
+    return use_case.sync_delta(owner_user_id(current_user), access_token, payload)
 
 
 def _import_payload(record) -> dict:
@@ -140,7 +143,7 @@ def _file_response(record) -> GoogleDriveImportFileResponse:
     return GoogleDriveImportFileResponse(
         import_file_id=str(record.import_file_id),
         import_id=str(record.import_id),
-        google_file_id=record.google_file_id[:128],
+        google_file_id=record.google_file_id[:256],
         filename=record.filename[:200],
         mime_type=record.mime_type[:128],
         export_mime_type=record.export_mime_type[:128] if record.export_mime_type else None,

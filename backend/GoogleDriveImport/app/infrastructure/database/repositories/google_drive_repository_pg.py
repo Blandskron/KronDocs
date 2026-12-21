@@ -35,27 +35,28 @@ class GoogleDriveRepository(CredentialRepository, ImportRepository):
         with self._session():
             pass
 
-    def _require_owner(self, owner_user_id):
+    def require_owner(self, owner_user_id):
         if owner_user_id != self._user.user_id:
             raise NotFoundError("Google Drive resource not found.")
 
-    def _owned_import(self, session, import_id):
-        record = session.scalar(select(GoogleDriveImportModel).where(
+    def _owned_import(self, session, import_id, *, lock=False):
+        query = select(GoogleDriveImportModel).where(
             GoogleDriveImportModel.import_id == import_id,
-            GoogleDriveImportModel.owner_user_id == self._user.user_id))
+            GoogleDriveImportModel.owner_user_id == self._user.user_id)
+        record = session.scalar(query.with_for_update() if lock else query)
         if record is None:
             raise NotFoundError("Google Drive import not found.")
         return record
 
     def get_connection(self, owner_user_id: str) -> GoogleDriveConnectionModel | None:
-        self._require_owner(owner_user_id)
+        self.require_owner(owner_user_id)
         with self._session() as session:
             return session.scalar(
                 select(GoogleDriveConnectionModel).where(GoogleDriveConnectionModel.owner_user_id == owner_user_id),
             )
 
     def get_import(self, owner_user_id: str, import_id: str) -> GoogleDriveImportModel | None:
-        self._require_owner(owner_user_id)
+        self.require_owner(owner_user_id)
         with self._session() as session:
             return session.scalar(
                 select(GoogleDriveImportModel).where(
@@ -65,7 +66,7 @@ class GoogleDriveRepository(CredentialRepository, ImportRepository):
             )
 
     def page_imports(self, owner_user_id, limit, before=None):
-        self._require_owner(owner_user_id)
+        self.require_owner(owner_user_id)
         position = decode_cursor(before, "imports", owner_user_id)
         with self._session() as session:
             query = select(GoogleDriveImportModel).where(GoogleDriveImportModel.owner_user_id == owner_user_id)
@@ -78,7 +79,8 @@ class GoogleDriveRepository(CredentialRepository, ImportRepository):
     def page_import_files(self, import_id, limit, after=None):
         position = decode_cursor(after, "files", self._user.user_id, import_id)
         with self._session() as session:
-            parent = self._owned_import(session, import_id)
+            parent = self._owned_import(session, import_id, lock=True)
+            self._recover_locked(session, parent)
             if parent.status == "PURGED":
                 return [], None
             query = select(GoogleDriveImportFileModel).where(GoogleDriveImportFileModel.import_id == import_id)
@@ -86,6 +88,7 @@ class GoogleDriveRepository(CredentialRepository, ImportRepository):
                 query = query.where(tuple_(GoogleDriveImportFileModel.created_at, GoogleDriveImportFileModel.import_file_id) > position)
             rows = list(session.scalars(query.order_by(GoogleDriveImportFileModel.created_at, GoogleDriveImportFileModel.import_file_id).limit(limit+1)))
             visible = rows[:limit]
+            session.commit()
             return visible, encode_cursor(visible[-1], "files", self._user.user_id, import_id) if len(rows)>limit else None
 
     def list_import_files(self, import_id: str) -> list[GoogleDriveImportFileModel]:
@@ -102,13 +105,13 @@ class GoogleDriveRepository(CredentialRepository, ImportRepository):
             )
 
     def owns_folder(self, folder_id: str, owner_user_id: str) -> bool:
-        self._require_owner(owner_user_id)
+        self.require_owner(owner_user_id)
         with self._session() as session:
             return bool(session.scalar(text("SELECT public.drive_owns_folder(:folder,:owner)"),
                                        {"folder": folder_id, "owner": owner_user_id}))
 
     def associate_document_with_folder(self, folder_id: str, document_id: str, owner_user_id: str) -> None:
-        self._require_owner(owner_user_id)
+        self.require_owner(owner_user_id)
         with self._session() as session:
             if not session.scalar(text("SELECT public.drive_associate_document(:folder,:document,:owner)"),
                                   {"folder": folder_id, "document": document_id, "owner": owner_user_id}):

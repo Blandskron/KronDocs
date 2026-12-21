@@ -39,7 +39,7 @@ def decode_cursor(cursor, kind, owner, resource=""):
         if (
             not isinstance(value, dict)
             or set(value) != {"v", "kind", "owner", "resource", "created", "id"}
-            or type(value["v"]) is not int
+            or not isinstance(value["v"], int) or isinstance(value["v"], bool)
             or value["v"] != 1
             or value["kind"] != kind
             or value["owner"] != owner

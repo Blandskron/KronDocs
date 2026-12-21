@@ -58,6 +58,7 @@ function HistoryDialog({
   client: MaybeClient;
   onClose: () => void;
 }) {
+  const retry = useRef<(() => void) | null>(null);
   const request = useRef<AbortController | null>(null),
     epoch = useRef(0),
     stateRef = useRef<State>(initial());
@@ -85,6 +86,9 @@ function HistoryDialog({
         abort = new AbortController();
       request.current = abort;
       const previous = stateRef.current;
+      retry.current = () => {
+        void load(kind, more, record);
+      };
       setState((value) => ({
         ...value,
         busy: true,
@@ -184,11 +188,20 @@ function HistoryDialog({
           Actualizar historial
         </Button>
       </div>
-      {state.error && <p role="alert">{state.error}</p>}
+      {state.error && (
+        <div>
+          <p role="alert">{state.error}</p>
+          <Button disabled={state.busy} onClick={() => retry.current?.()}>
+            Reintentar consulta
+          </Button>
+        </div>
+      )}
       <p role="status">
         {state.busy
           ? "Consultando historial…"
-          : `${state.items.length} importaciones cargadas`}
+          : !state.items.length && !state.error
+            ? "Aún no hay importaciones de Drive."
+            : `${state.items.length} importaciones cargadas`}
       </p>
       <ul>
         {state.items.map((row) => (
@@ -231,10 +244,18 @@ function HistoryDialog({
               para evitar cargas repetidas.
             </p>
           )}
-          <p>{state.files.length} archivos cargados</p>
+          {state.selected.status !== "PURGED" &&
+            !state.busy &&
+            !state.error && (
+              <p role="status">
+                {state.files.length
+                  ? `${state.files.length} archivos cargados`
+                  : "La importación aún no tiene archivos registrados."}
+              </p>
+            )}
           <ul>
             {state.files.map((file) => (
-              <li key={file.importFileId}>
+              <li key={file.importFileId} style={{ overflowWrap: "anywhere" }}>
                 <strong>{file.filename || file.googleFileId}</strong>:{" "}
                 {file.status}
                 {file.documentId && (

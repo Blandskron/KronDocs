@@ -1138,6 +1138,7 @@ export function DocumentSearchPage({
             setDriveModalOpen(false);
           }}
           onConnect={handleConnectDrive}
+          onRefresh={drive.refresh}
           onDisconnect={drive.disconnect}
           onFileIdsChange={(value) => {
             setDriveFileIds(value);

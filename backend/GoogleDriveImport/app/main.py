@@ -1,3 +1,5 @@
+import logging
+from time import monotonic
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
@@ -34,6 +36,19 @@ def create_app(settings: Settings | None = None):
             database.close()
 
     app = FastAPI(title=settings.app_name, version="0.2.0", lifespan=lifespan)
+    @app.middleware("http")
+    async def observe(request: Request, call_next):
+        started = monotonic()
+        response = await call_next(request)
+        if request.url.path.startswith("/api/v1/health"):
+            response.headers["Cache-Control"] = "no-store"
+        logging.getLogger(__name__).info(
+            "%s %s status=%d elapsed_ms=%.1f", request.method,
+            getattr(request.scope.get("route"), "path", "unknown"),
+            response.status_code, (monotonic() - started) * 1000,
+        )
+        return response
+
     app.state.database = database
     app.dependency_overrides[get_settings] = lambda: settings
     app.add_middleware(CredentialMiddleware)

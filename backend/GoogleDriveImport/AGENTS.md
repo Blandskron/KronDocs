@@ -10,6 +10,8 @@ DRIVE-004 introduce intentos PKCE/state consumidos antes del canje, envelope/key
 
 ## Fronteras y contratos
 
+En `sync-delta`, compara la versión obtenida de Google con el diario del dueño y tenant activos. La selección del cliente nunca autoriza sustituir documentos. Las altas pasan por `import_files`. Conserva las revisiones pendientes para revisión hasta que Biblioteca confirme de forma idempotente una versión real.
+
 DRIVE-005 usa operation_id, hash/tenant, lease SQL y diario por archivo. Los escritores antiguos sin lease se retiraron: usa claim_import/journal_file/complete_operation y no confirmes un padre con archivos activos. Antes del POST de carga confirma UPLOADING; guarda el ID devuelto con process=false antes de pedir procesamiento. No conviertas una respuesta perdida en FAILED ni elimines marcadores para repetir una carga. La retención revisada conserva tombstones de operación/fuente y nunca borra documentos. La clave web y payload deben sobrevivir a refresh/recarga sin mezclarse entre cuentas/tenants. Consulta el README para límites, recuperación y mantenimiento; DRIVE-006 añade páginas con cursor por dueño/tipo/padre y el controlador compartido de importación/Picker; no reintroducir arrays ni duplicar operaciones.
 
 - Auth es dueño de identidad, huella, actividad, tenant y permisos. No asumir que verificar firma basta para revocación ni aceptar identidades por username/sub/unknown. El contrato use_google_drive y conexión global/tenant debe ser explícito con sus consumidores.

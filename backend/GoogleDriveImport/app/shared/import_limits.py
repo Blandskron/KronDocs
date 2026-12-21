@@ -52,7 +52,7 @@ def validate_metadata(value):
             if len(item) > 512 or any(ord(char) < 32 for char in item):
                 raise ValueError()
         elif item is not None and (
-            type(item) not in (int, float, bool) or not math.isfinite(item)
+            not isinstance(item, (int, float, bool)) or not math.isfinite(item)
         ):
             raise ValueError()
 

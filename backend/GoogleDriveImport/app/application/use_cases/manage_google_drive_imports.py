@@ -3,7 +3,7 @@ import json
 from time import monotonic
 from typing import Any
 
-from app.application.drive_delta_sync import execute_drive_delta_sync
+from app.application.drive_delta_sync import plan_delta
 from app.application.use_cases.credential_lifecycle import CredentialLifecycle
 from app.shared.errors import (
     ImportConnectionConflict,
@@ -136,6 +136,9 @@ class ManageGoogleDriveImports(CredentialLifecycle):
                     "document_id": document_id,
                     "metadata_": {"document_status": response.get("status")},
                 }
+                version = getattr(downloaded.metadata, "version", None)
+                if version:
+                    values["metadata_"]["drive_version"] = version
                 self._repository.journal_file(lease, file.import_file_id, values)
                 warning = (
                     "Documento cargado; su procesamiento necesita revisión."
@@ -207,89 +210,57 @@ class ManageGoogleDriveImports(CredentialLifecycle):
         return self._repository.page_imports(owner_user_id, limit, before)
 
     def page_import_files(self, owner_user_id, import_id, limit, after=None):
-        self.get_import(owner_user_id, import_id)
+        self._repository.require_owner(owner_user_id)
         return self._repository.page_import_files(import_id, limit, after)
 
     def get_import(self, owner_user_id: str, import_id: str) -> Any:
-        record = self._repository.get_import(owner_user_id, import_id)
-        if record is None:
-            raise NotFoundError("Google Drive import not found.")
+        self._repository.require_owner(owner_user_id)
         return self._repository.recover_import(import_id)
 
     def list_import_files(self, owner_user_id: str, import_id: str) -> list[Any]:
         self.get_import(owner_user_id, import_id)
         return self._repository.list_import_files(import_id)
 
-    def sync_delta(
-        self,
-        owner_user_id: str,
-        bearer_token: str,
-        remote_files: list[dict[str, Any]],
-        existing_by_file_id: dict[str, dict[str, Any]],
-        *,
-        version_recorder=None,
-    ) -> dict[str, Any]:
+    def sync_delta(self, owner_user_id, bearer_token, payload):
+        if len(payload.remote_files) > self._settings.max_import_files:
+            raise ValidationError("Import batch exceeds configured limits.")
         connection = self._repository.get_connection(owner_user_id)
         if connection is None:
             raise ValidationError("Google Drive is not connected.")
-        access = self._valid_access_token(owner_user_id, connection)
-        deadline, budget = monotonic() + 600, TransferBudget(MAX_BATCH_BYTES)
+        if payload.connection_version is not None and payload.connection_version != connection.version:
+            raise ImportConnectionConflict("Drive connection changed.")
 
-        def _download_and_upload(remote_file: dict[str, Any], idempotency_key: str) -> dict[str, Any]:
-            file_id = str(remote_file.get("id") or remote_file.get("file_id") or "").strip()
-            export_mime = remote_file.get("export_mime_type")
-            downloaded = self._google_client.download_file(
-                access,
-                file_id,
-                export_mime,
-                maximum=min(MAX_FILE_BYTES, budget.remaining),
-                deadline=deadline,
-                budget=budget,
-            )
-            try:
-                response = self._document_client.upload(
-                    bearer_token=bearer_token,
-                    filename=downloaded.filename,
-                    mime_type=downloaded.mime_type,
-                    content=downloaded.content,
-                    deadline=deadline,
-                    metadata={
-                        "source": "google_drive",
-                        "google_file_id": file_id,
-                        "idempotency_key": idempotency_key,
-                    },
-                )
-                return {
-                    "document_id": response.get("document_id"),
-                    "storage_path": response.get("storage_path") or downloaded.filename,
-                    "size_bytes": downloaded.size_bytes,
-                }
-            finally:
-                downloaded.close()
+        versions = self._repository.source_versions([item.file_id for item in payload.remote_files])
+        deadline = monotonic() + 60
+        access = None
 
-        def _create_version(document_id: str, remote_file: dict[str, Any], idempotency_key: str) -> dict[str, Any]:
-            uploaded = _download_and_upload(remote_file, idempotency_key)
-            if version_recorder is not None:
-                return version_recorder(
-                    bearer_token=bearer_token,
-                    document_id=document_id,
-                    storage_path=uploaded["storage_path"],
-                    content_sha256=str(remote_file.get("md5Checksum") or remote_file.get("md5_checksum") or "") or None,
-                    size_bytes=uploaded["size_bytes"],
-                    change_summary=f"Drive delta revision ({idempotency_key})",
-                )
-            prev = existing_by_file_id.get(str(remote_file.get("id") or remote_file.get("file_id") or ""), {})
-            return {"document_id": document_id, "version_number": int(prev.get("version_number", 1)) + 1}
+        def current_version(file_id):
+            nonlocal access
+            if access is None:
+                access = self._valid_access_token(owner_user_id, connection)
+            self._repository.ensure_connection_current(connection.version)
+            return self._google_client.get_file_metadata(access, file_id, deadline=deadline).version
 
-        outcome = execute_drive_delta_sync(
-            remote_files=remote_files,
-            existing_by_file_id=existing_by_file_id,
-            import_new_fn=_download_and_upload,
-            create_version_fn=_create_version,
-        )
-        return {
-            "imported": outcome.imported,
-            "versioned": outcome.versioned,
-            "unchanged_ids": outcome.unchanged_ids,
-            "ambiguous": outcome.ambiguous,
+        plan = plan_delta(payload.remote_files, payload.existing_by_file_id, versions, current_version)
+        result = {
+            "imported": [], "versioned": [], "unchanged_ids": plan.unchanged_ids,
+            "ambiguous": plan.review, "failed_ids": [], "operation_id": None,
         }
+        if not plan.new_files:
+            return result
+        request = payload.import_request(plan.new_files, connection.version)
+        record, files = self.import_files(owner_user_id, bearer_token, request)
+        result["operation_id"] = record.operation_id
+        for file in files:
+            if file.status == "FAILED":
+                result["failed_ids"].append(file.google_file_id)
+            elif file.status == "COMPLETED" and file.document_id and not file.error_message:
+                result["imported"].append({
+                    "google_file_id": file.google_file_id,
+                    "document_id": file.document_id,
+                    "version_number": 1,
+                    "idempotency_key": f"{record.operation_id}:{file.google_file_id}",
+                })
+            else:
+                result["ambiguous"].append({"google_file_id": file.google_file_id, "status": "AMBIGUOUS"})
+        return result

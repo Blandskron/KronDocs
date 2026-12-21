@@ -159,6 +159,7 @@ export function ApplicationsPage({
             status={{ ...status, error: drive.error || status.error }}
             onBack={() => onNavigate?.(appRoutes.applications)}
             onConnect={handleConnectDrive}
+            onRefresh={drive.refresh}
             onDisconnect={drive.disconnect}
             onFileIdsChange={(value) => {
               setFileIds(value);
