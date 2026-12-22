@@ -55,55 +55,56 @@
 :root,
 [data-theme="dark"] {
   color-scheme: dark;
-  --kron-blue: #699bff;
+  --kron-blue: #60a5fa;
   --kron-intelligence: #3b82f6;
   --kron-violet: #a78bfa;
   --kron-cyan: #38bdf8;
   --verified: #2dd4bf;
-  --bg: #0b1020;
-  --bg-alt: #121a2d;
-  --surface: #182338;
-  --surface-subtle: #141e32;
-  --glass: rgba(18, 26, 45, 0.82);
-  --text: #f5f7fb;
-  --muted: #b8c2d9;
-  --border: #2a3652;
-  --border-strong: #455880;
-  --accent: #699bff;
-  --accent-soft: rgba(59, 130, 246, 0.16);
-  --primary: #699bff;
-  --primary-hover: #82adff;
-  --primary-fg: #0b1020;
-  --focus: #38bdf8;
-  --shadow: 0 20px 48px rgba(4, 7, 16, 0.55);
+  --bg: #0d0d0d;
+  --bg-alt: #141414;
+  --surface: #1b1b1b;
+  --surface-subtle: #232323;
+  --glass: rgba(13, 13, 13, 0.86);
+  --text: #f5f5f5;
+  --muted: #a3a3a3;
+  --border: #2a2a2a;
+  --border-strong: #404040;
+  --accent: #60a5fa;
+  --accent-soft: rgba(96, 165, 250, 0.14);
+  --primary: #f5f5f5;
+  --primary-hover: #e5e5e5;
+  --primary-fg: #0d0d0d;
+  --focus: #60a5fa;
+  --shadow: 0 20px 48px rgba(0, 0, 0, 0.55);
   --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 16px;
-  --radius-xl: 24px;
-  --font-display: "Sora", "Inter", system-ui, sans-serif;
+  --radius-xl: 20px;
+  --font-display: "Inter", "Segoe UI", ui-sans-serif, system-ui, sans-serif;
+  --font-brand: "Sora", "Inter", system-ui, sans-serif;
   --font-sans: "Inter", "Segoe UI", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
 [data-theme="light"] {
   color-scheme: light;
-  --bg: #f5f7fb;
-  --bg-alt: #edf2fa;
+  --bg: #f6f6f5;
+  --bg-alt: #efefed;
   --surface: #ffffff;
-  --surface-subtle: #eef2f9;
-  --glass: rgba(255, 255, 255, 0.86);
-  --text: #0b1020;
-  --muted: #3f4d68;
-  --border: #d0daeb;
-  --border-strong: #7384a3;
-  --accent: #1d4ed8;
-  --accent-soft: rgba(59, 130, 246, 0.11);
-  --primary: #1d4ed8;
-  --primary-hover: #1e40af;
+  --surface-subtle: #f5f5f4;
+  --glass: rgba(255, 255, 255, 0.88);
+  --text: #111111;
+  --muted: #525252;
+  --border: #e4e4e2;
+  --border-strong: #c8c8c4;
+  --accent: #2563eb;
+  --accent-soft: rgba(37, 99, 235, 0.1);
+  --primary: #111111;
+  --primary-hover: #262626;
   --primary-fg: #ffffff;
   --verified: #0f766e;
-  --focus: #1d4ed8;
-  --shadow: 0 16px 40px rgba(11, 16, 32, 0.08), 0 2px 8px rgba(11, 16, 32, 0.04);
+  --focus: #2563eb;
+  --shadow: 0 16px 40px rgba(17, 17, 17, 0.06), 0 2px 8px rgba(17, 17, 17, 0.04);
 }
 
 *,
@@ -131,10 +132,7 @@ html {
 body {
   margin: 0;
   font-family: var(--font-sans);
-  background:
-    radial-gradient(ellipse at 14% 0%, rgba(59, 130, 246, 0.16), transparent 42%),
-    radial-gradient(ellipse at 86% 12%, rgba(167, 139, 250, 0.12), transparent 40%),
-    var(--bg);
+  background: var(--bg);
   color: var(--text);
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
@@ -211,7 +209,7 @@ a {
 }
 
 .brand-name {
-  font-family: var(--font-display);
+  font-family: var(--font-brand);
   font-size: 1.15rem;
   font-weight: 700;
   letter-spacing: -0.03em;
@@ -219,6 +217,36 @@ a {
 
 .brand-name strong {
   color: var(--accent);
+}
+
+.brand-signature {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.brand-signature-logo {
+  height: 13px;
+  width: auto;
+  display: block;
+}
+
+:root .brand-signature-logo--light,
+[data-theme="dark"] .brand-signature-logo--light {
+  display: none;
+}
+
+[data-theme="light"] .brand-signature-logo--dark {
+  display: none;
+}
+
+[data-theme="light"] .brand-signature-logo--light {
+  display: block;
 }
 
 .brand-descriptor {

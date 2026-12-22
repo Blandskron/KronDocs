@@ -16,6 +16,13 @@
 
   function syncThemeUI(theme) {
     root.setAttribute("data-theme", theme);
+    const themeColorMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeColorMeta) {
+      themeColorMeta.setAttribute(
+        "content",
+        theme === "dark" ? "#0d0d0d" : "#ffffff",
+      );
+    }
     if (themeBtn) {
       themeBtn.textContent = theme === "dark" ? "Modo Claro" : "Modo Oscuro";
       themeBtn.setAttribute(
