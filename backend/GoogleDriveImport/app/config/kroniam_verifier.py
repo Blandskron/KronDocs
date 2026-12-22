@@ -13,7 +13,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-from fastapi import HTTPException, status
+from fastapi import HTTPException
 
 
 class _IntrospectCache:
@@ -85,7 +85,12 @@ def _aud_matches(aud: object, expected: str) -> bool:
 
 
 def introspect_kroniam_token(token: str, settings) -> dict:
-    cached = _cache.get(token)
+    issuer = settings.kroniam_issuer.strip()
+    audience = settings.kroniam_audience.strip()
+    if not issuer or not audience:
+        raise HTTPException(status_code=503, detail="Missing KronIAM issuer or audience.")
+    cache_key = json.dumps([issuer, audience, token])
+    cached = _cache.get(cache_key)
     if cached is not None:
         return cached
 
@@ -115,33 +120,18 @@ def introspect_kroniam_token(token: str, settings) -> dict:
     except (urllib.error.HTTPError, OSError, json.JSONDecodeError):
         raise HTTPException(status_code=503, detail="Identity provider unavailable.") from None
 
-    if not isinstance(payload, dict) or not payload.get("active"):
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid authentication token.",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
+    if not isinstance(payload, dict) or payload.get("active") is not True:
+        raise HTTPException(status_code=401, detail="Inactive token.")
+    if (
+        payload.get("iss") != issuer
+        or not _aud_matches(payload.get("aud"), audience)
+        or any(not isinstance(payload.get(k), str) or not payload[k].strip()
+               for k in ("sub", "organization"))
+        or not isinstance(payload.get("exp"), (int, float))
+        or not payload["exp"] > time.time()
+    ):
+        raise HTTPException(status_code=401, detail="Invalid token claims.")
 
-    expected_iss = settings.kroniam_issuer.strip().rstrip("/")
-    token_iss = str(payload.get("iss") or "").strip().rstrip("/")
-    if expected_iss and token_iss != expected_iss:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Token issuer mismatch.",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-    if not _aud_matches(payload.get("aud"), settings.kroniam_audience.strip()):
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Token audience mismatch.",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-    if not str(payload.get("sub") or "").strip():
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid authentication token.",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-
-    _cache.put(token, payload)
+    payload = {key: payload[key] for key in ("iss", "sub", "organization", "exp", "aud", "active")}
+    _cache.put(cache_key, payload)
     return payload

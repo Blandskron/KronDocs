@@ -77,5 +77,26 @@ class MigrationToolTests(unittest.TestCase):
         self.assertEqual(len(tenants), 1)
 
 
+    def test_import_contract_and_mapping(self):
+        org, user, disabled = mod.import_records(
+            [("1", "Example")],
+            [("1", "a@example.test", "A", True, "google-1", ["1"]),
+             ("2", "b@example.test", "B", False, None, ["1"])],
+        )
+        self.assertEqual(org["type"], "organization")
+        self.assertEqual(set(user), {"type", "id", "email", "name", "organizations", "status", "identities"})
+        self.assertEqual(user["identities"][0]["sub"], "google-1")
+        self.assertEqual(user["status"], "invited")
+        self.assertEqual(disabled["status"], "suspended")
+        mapping = mod.mapping_from_results([
+            '{"kind":"organization","id":"1","kroniam_id":"org"}',
+            '{"kind":"person","id":"1","kroniam_id":"user"}',
+        ], "https://iam.example.test")
+        self.assertEqual(mapping["principals"][0]["external_sub"], "user")
+        self.assertEqual(mapping["tenants"][0]["external_org_id"], "org")
+        with self.assertRaises(ValueError):
+            list(mod.import_records([], [("1", "a@example.test", "A", True, None, [])]))
+
+
 if __name__ == "__main__":
     unittest.main()

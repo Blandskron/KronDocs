@@ -30,7 +30,7 @@ services:
         condition: service_completed_successfully
 
   kroniam:
-    image: blandskron/kroniam:0.4.0.dev1@sha256:a62f8a52068f10ed8b6552c045be0ab6594be061265256107a0922a897c7f954
+    image: blandskron/kroniam:1.0.0@sha256:ed891092c202f29339f5c445661fee2bd3cf5195a5e9b549771a83d5cca75c7e
     profiles: ["kroniam-preview"]
     container_name: kroniam-preview
     read_only: true

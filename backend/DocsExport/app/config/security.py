@@ -23,6 +23,8 @@ bearer_scheme = HTTPBearer(auto_error=False)
 @dataclass(frozen=True)
 class ExportUser:
     user_id: str
+    organization: str | None = None
+    issuer: str | None = None
 
 
 def read_public_key(path: str | Path) -> str:
@@ -64,7 +66,7 @@ def require_authenticated_user(
                 detail="Invalid authentication token.",
                 headers={"WWW-Authenticate": "Bearer"},
             )
-        return ExportUser(principal_id)
+        return ExportUser(principal_id, claims["organization"], claims["iss"])
 
     try:
         payload = jwt.decode(

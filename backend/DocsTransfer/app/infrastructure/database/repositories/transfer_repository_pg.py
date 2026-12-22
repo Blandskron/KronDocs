@@ -131,4 +131,6 @@ class TransferRepositoryPg:
                               if membership.get("tenant_id")]
             clauses.append(or_(tenant.is_(None), tenant.in_(member_tenants))
                            & or_(*(DocumentModel.metadata_.contains({"owner_groups": [group]}) for group in groups)))
+        if self._current_user.get("auth_provider") == "kroniam":
+            statement = statement.filter(tenant == self._current_user["active_tenant_id"])
         return statement.filter(or_(*clauses))

@@ -36,6 +36,12 @@ services:
       CORS_ORIGINS: '${AGENTS_CORS_ORIGINS:-["http://localhost:3000","http://127.0.0.1:3000"]}'
       DATABASE_URL: postgresql+psycopg://agent_runtime@postgres:5432/documents_db
       PGPASSWORD: ${AGENT_DB_PASSWORD:-blandskron-local-agent}
+      AUTH_PROVIDER: ${AUTH_PROVIDER:-legacy}
+      KRONIAM_ISSUER: ${KRONIAM_ISSUER:-}
+      KRONIAM_AUDIENCE: ${KRONIAM_AUDIENCE:-}
+      KRONIAM_INTERNAL_URL: ${KRONIAM_INTERNAL_URL:-http://kroniam:8000}
+      KRONIAM_CLIENT_ID: ${KRONIAM_CLIENT_ID:-}
+      KRONIAM_CLIENT_SECRET_FILE: ${KRONIAM_CLIENT_SECRET_FILE:-}
       AUTH_JWT_PUBLIC_KEY_PATH: /app/auth_keys/public.pem
       AUTH_JWT_ALGORITHM: RS256
       AUTH_IDENTITY_URL: http://auth-service:8001/api/users/me/

@@ -285,7 +285,12 @@ def _audience_matches(aud_claim: object, expected_audience: str) -> bool:
 
 
 def _introspect_kroniam_token(token: str, settings: Settings) -> dict:
-    cached = _introspection_cache.get(token)
+    issuer = settings.kroniam_issuer.strip()
+    audience = settings.kroniam_audience.strip()
+    if not issuer or not audience:
+        raise HTTPException(status_code=503, detail="Missing KronIAM issuer or audience.")
+    cache_key = json.dumps([issuer, audience, token])
+    cached = _introspection_cache.get(cache_key)
     if cached is not None:
         return cached
 
@@ -333,30 +338,20 @@ def _introspect_kroniam_token(token: str, settings: Settings) -> dict:
             detail="Identity provider unavailable.",
         ) from None
 
-    if not isinstance(payload, dict) or not payload.get("active"):
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Token is inactive or revoked.",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
+    if not isinstance(payload, dict) or payload.get("active") is not True:
+        raise HTTPException(status_code=401, detail="Inactive token.")
+    if (
+        payload.get("iss") != issuer
+        or not _audience_matches(payload.get("aud"), audience)
+        or any(not isinstance(payload.get(k), str) or not payload[k].strip()
+               for k in ("sub", "organization"))
+        or not isinstance(payload.get("exp"), (int, float))
+        or not payload["exp"] > time.time()
+    ):
+        raise HTTPException(status_code=401, detail="Invalid token claims.")
 
-    expected_issuer = settings.kroniam_issuer.strip().rstrip("/")
-    token_issuer = str(payload.get("iss") or "").strip().rstrip("/")
-    if expected_issuer and token_issuer != expected_issuer:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Token issuer mismatch.",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-
-    if not _audience_matches(payload.get("aud"), settings.kroniam_audience.strip()):
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Token audience mismatch.",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-
-    _introspection_cache.put(token, payload)
+    payload = {key: payload[key] for key in ("iss", "sub", "organization", "exp", "aud", "active")}
+    _introspection_cache.put(cache_key, payload)
     return payload
 
 
@@ -389,9 +384,6 @@ def _resolve_or_provision_principal(session: Session, issuer: str, claims: dict)
 
     email = str(claims.get("email") or "").strip()
     display_name = str(claims.get("name") or claims.get("preferred_username") or email).strip()
-    roles = claims.get("roles") if isinstance(claims.get("roles"), list) else []
-    is_platform_admin = any(str(role).strip().lower() == "superadmin" for role in roles)
-
     new_principal_id = str(uuid4())
     inserted = session.execute(
         text(
@@ -416,7 +408,7 @@ def _resolve_or_provision_principal(session: Session, issuer: str, claims: dict)
             "sub": sub,
             "email": email,
             "display_name": display_name,
-            "is_platform_admin": is_platform_admin,
+            "is_platform_admin": False,
         },
     ).mappings().one()
     session.commit()
@@ -431,26 +423,20 @@ def _resolve_or_provision_principal(session: Session, issuer: str, claims: dict)
 
 def _verify_kroniam_token(token: str, settings: Settings, session: Session) -> PrincipalContext:
     claims = _introspect_kroniam_token(token, settings)
-    issuer = str(claims.get("iss") or settings.kroniam_issuer).strip().rstrip("/")
+    issuer = claims["iss"]
     principal = _resolve_or_provision_principal(session, issuer, claims)
     principal_id = str(principal["principal_id"])
     memberships = _load_memberships(session, principal_id)
 
-    active_tenant_id = memberships[0].tenant_id if memberships else None
-    active_role = memberships[0].role if memberships else None
-
-    external_org_id = str(claims.get("organization") or claims.get("org_id") or "").strip()
-    if external_org_id:
-        mapped = session.execute(
-            text("SELECT tenant_id FROM public.tenants WHERE external_org_id = :org_id AND status = 'ACTIVE'"),
-            {"org_id": external_org_id},
-        ).first()
-        if mapped is not None:
-            active_tenant_id = str(mapped[0])
-            for m in memberships:
-                if m.tenant_id == active_tenant_id:
-                    active_role = m.role
-                    break
+    mapped = session.execute(
+        text("SELECT tenant_id FROM public.tenants WHERE external_org_id = :org_id AND status = 'ACTIVE'"),
+        {"org_id": claims["organization"]},
+    ).first()
+    memberships = [m for m in memberships if mapped and m.tenant_id == str(mapped[0])]
+    if not memberships:
+        raise HTTPException(status_code=403, detail="No active organization membership.")
+    active_tenant_id = memberships[0].tenant_id
+    active_role = memberships[0].role
 
     return PrincipalContext(
         principal_id=principal_id,

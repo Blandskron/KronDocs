@@ -1,3 +1,8 @@
+import {
+  renewKronIam,
+  fetchOidcDiscovery,
+  buildRpInitiatedLogoutUrl,
+} from "../lib/kroniam-oidc";
 import { env } from "@/app/config/env.ts";
 import type {
   AuthSession,
@@ -151,7 +156,14 @@ export function useAuth() {
       const promise: Promise<string | null> = Promise.resolve().then(
         async () => {
           try {
-            const payload = await refreshTokenRequest(expected.refresh);
+            const payload =
+              env.authProvider === "kroniam"
+                ? await renewKronIam(
+                    env.kroniamIssuer,
+                    env.kroniamClientId,
+                    expected.refresh,
+                  )
+                : await refreshTokenRequest(expected.refresh);
             if (
               !mounted.current ||
               operation !== generation.current ||
@@ -164,7 +176,9 @@ export function useAuth() {
               refresh: payload.refresh || expected.refresh,
               user: payload.user
                 ? normalizeAuthUser(payload.user)
-                : userFromAccessToken(payload.access, expected.username),
+                : env.authProvider === "kroniam"
+                  ? expected.user
+                  : userFromAccessToken(payload.access, expected.username),
             };
             authRef.current = nextAuth;
             setAuth((current) =>
@@ -224,7 +238,7 @@ export function useAuth() {
 
   const bearerAccess = isCookieSession(auth) ? null : auth?.access;
   useEffect(() => {
-    if (!bearerAccess) return;
+    if (!bearerAccess || env.authProvider === "kroniam") return;
     meRequest(bearerAccess)
       .then((user) => {
         if (!mounted.current) return;
@@ -247,6 +261,22 @@ export function useAuth() {
     setAuth(null);
     setIsAuthenticating(false);
     setLoginError("");
+    if (env.authProvider === "kroniam") {
+      clearAuthSession();
+      const operation = generation.current;
+      void fetchOidcDiscovery(env.kroniamIssuer)
+        .then((doc) => {
+          const url = buildRpInitiatedLogoutUrl(
+            doc,
+            window.location.origin + "/login",
+            env.kroniamClientId,
+          );
+          if (url && operation === generation.current)
+            window.location.assign(url);
+        })
+        .catch(() => {});
+      return;
+    }
     if (isCookieSession(previous)) {
       cookieLogoutRequest()
         .catch(async (error) => {

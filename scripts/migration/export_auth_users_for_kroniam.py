@@ -17,6 +17,7 @@ from collections import Counter
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 import json
+import hashlib
 import os
 from pathlib import Path
 import sys
@@ -139,8 +140,7 @@ def evaluate_preflight(
                 "principal_id": user.user_id,
                 "email": norm_email,
                 "display_name": (user.display_name or user.username or norm_email).strip(),
-                "status": "active" if user.is_active else "suspended",
-                "is_platform_admin": bool(user.is_superuser),
+                "status": "invited" if user.is_active else "suspended",
             }
         )
 
@@ -258,6 +258,67 @@ def run_live_preflight(database_url: str) -> PreflightReport:
     return evaluate_preflight(legacy_users, principal_ids, orphan_ids, tenants)
 
 
+def import_records(organizations, people):
+    """Keep the source IDs stable across retries, including renamed tenants."""
+    for org_id, name in organizations:
+        slug = "kd-" + hashlib.sha256(org_id.encode()).hexdigest()[:24]
+        yield {"type": "organization", "id": org_id, "name": name, "slug": slug}
+    for pid, email, name, active, subject, org_ids in people:
+        if not org_ids or not email.strip():
+            raise ValueError("Resolve missing organization or email before import.")
+        record = {"type": "person", "id": pid, "email": email.strip(), "name": name,
+                  "organizations": org_ids, "status": "invited" if active else "suspended"}
+        if subject:
+            record["identities"] = [{"issuer": "https://accounts.google.com", "sub": subject}]
+        yield record
+
+
+def export_jsonl(database_url: str) -> str:
+    with _connect(database_url) as conn, conn.cursor() as cur:
+        cur.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
+        cur.execute("SELECT tenant_id, name FROM public.tenants WHERE status='ACTIVE' ORDER BY tenant_id")
+        organizations = cur.fetchall()
+        cur.execute("""
+            SELECT u.id::text, u.email, btrim(u.first_name || ' ' || u.last_name),
+                   u.is_active, g.subject, ARRAY(
+                       SELECT DISTINCT m.tenant_id FROM public.tenant_memberships m
+                       JOIN public.tenants t USING (tenant_id)
+                       WHERE m.user_id = u.id::text AND m.status='ACTIVE' AND t.status='ACTIVE'
+                       ORDER BY m.tenant_id)
+            FROM public.auth_user u
+            LEFT JOIN public.users_googleidentity g ON g.user_id=u.id
+            ORDER BY u.id
+        """)
+        return "".join(json.dumps(row, ensure_ascii=False) + "\n"
+                       for row in import_records(organizations, cur.fetchall()))
+
+
+def mapping_from_results(lines, issuer: str) -> dict:
+    principals, tenants = [], []
+    seen = set()
+    for line in lines:
+        row = json.loads(line)
+        kind = row.get("kind") or row.get("type")
+        source = row.get("id")
+        target = row.get("kroniam_id")
+        if not all(isinstance(v, str) and v.strip() for v in (source, target)):
+            raise ValueError("Incomplete import result.")
+        if (kind, source.strip()) in seen:
+            raise ValueError("Duplicate source identity.")
+        seen.add((kind, source.strip()))
+        if kind == "person":
+            principals.append({"principal_id": source, "external_sub": target})
+        elif kind == "organization":
+            tenants.append({"tenant_id": source, "external_org_id": target})
+        else:
+            raise ValueError("Unknown import result kind.")
+    if not seen:
+        raise ValueError("Empty import result.")
+    mapping = {"external_issuer": issuer, "principals": principals, "tenants": tenants}
+    validate_reconciliation_payload(mapping)
+    return mapping
+
+
 def run_live_reconciliation(database_url: str, mapping_path: Path, *, apply: bool) -> dict[str, int]:
     raw = json.loads(mapping_path.read_text(encoding="utf-8"))
     issuer, principals, tenants = validate_reconciliation_payload(raw)
@@ -316,7 +377,20 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="Execute writes during --reconcile-mapping (default is read-only dry-run).",
     )
+    parser.add_argument("--jsonl", type=Path, help="New private import-users JSONL file.")
+    parser.add_argument("--import-results", type=Path, help="Convert successful import-users results.")
+    parser.add_argument("--issuer", default=os.environ.get("KRONIAM_ISSUER", ""))
     args = parser.parse_args(argv)
+    if args.import_results:
+        if not args.output or args.apply or args.reconcile_mapping or args.jsonl:
+            parser.error("--import-results requires --output and a separate reconciliation step")
+        with args.import_results.open(encoding="utf-8-sig") as stream:
+            mapping = mapping_from_results(stream, args.issuer)
+        with args.output.open("x", encoding="utf-8") as stream:
+            json.dump(mapping, stream, indent=2)
+        return 0
+    if args.jsonl and (args.output or args.reconcile_mapping or args.apply):
+        parser.error("--jsonl is a standalone export")
 
     if not args.database_url:
         print("ERROR: --database-url or DATABASE_URL is required.", file=sys.stderr)
@@ -328,6 +402,10 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     report = run_live_preflight(args.database_url)
+    if args.jsonl and report.ready:
+        data = export_jsonl(args.database_url)
+        with args.jsonl.open("x", encoding="utf-8") as stream:
+            stream.write(data)
     payload = report.to_dict()
     if args.output is not None:
         args.output.parent.mkdir(parents=True, exist_ok=True)

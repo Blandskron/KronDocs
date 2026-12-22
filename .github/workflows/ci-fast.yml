@@ -113,8 +113,11 @@ jobs:
           assert "VITE_WORKSPACE_CONTROL_BASE_URL" in frontend["environment"]
           assert frontend["ports"][0]["target"] == 8080
           assert frontend["ports"][0]["host_ip"] == "127.0.0.1"
+          iam_keys = {"AUTH_PROVIDER", "KRONIAM_ISSUER", "KRONIAM_AUDIENCE",
+                      "KRONIAM_INTERNAL_URL", "KRONIAM_CLIENT_ID", "KRONIAM_CLIENT_SECRET_FILE"}
+          assert frontend["environment"]["VITE_KRONIAM_AUDIENCE"] == "http://localhost:3000"
           conversation_env = services["conversation-service"]["environment"]
-          assert set(conversation_env) == {
+          assert set(conversation_env) == iam_keys | {
               "APP_ENV", "APP_NAME", "LOG_LEVEL", "CORS_ORIGINS", "DATABASE_URL",
               "AUTH_JWT_PUBLIC_KEY_PATH", "AUTH_JWT_ALGORITHM", "AUTH_IDENTITY_URL", "PGPASSWORD",
           }
@@ -125,7 +128,7 @@ jobs:
               "postgresql+psycopg://conversation_runtime@postgres:5432/documents_db"
           )
           rag_chat_env = services["rag-document-chat-service"]["environment"]
-          assert set(rag_chat_env) == {
+          assert set(rag_chat_env) == iam_keys | {
               "APP_ENV", "APP_NAME", "LOG_LEVEL", "CORS_ORIGINS", "DATABASE_URL",
               "AUTH_JWT_PUBLIC_KEY_PATH", "AUTH_JWT_ALGORITHM", "AUTH_IDENTITY_URL", "GROQ_API_KEY", "GROQ_CHAT_MODEL",
               "CHAT_COMPLETION_MAX_TOKENS", "CHAT_COMPLETION_TEMPERATURE", "CHAT_COMPLETION_TIMEOUT_SECONDS",
@@ -137,7 +140,7 @@ jobs:
           ]
           assert rag_chat_env["DATABASE_URL"] == "postgresql+psycopg://rag_chat_runtime@postgres:5432/documents_db"
           embedding_env = services["rag-document-embedding-service"]["environment"]
-          assert set(embedding_env) == {
+          assert set(embedding_env) == iam_keys | {
               "APP_ENV", "APP_NAME", "LOG_LEVEL", "CORS_ORIGINS", "DATABASE_URL",
               "DOCUMENT_STORAGE_BASE_PATH", "MAX_CHUNK_SIZE", "CHUNK_OVERLAP",
               "AUTH_JWT_PUBLIC_KEY_PATH", "AUTH_JWT_ALGORITHM", "AUTH_IDENTITY_URL", "PGPASSWORD",
@@ -150,7 +153,7 @@ jobs:
           assert search["environment"]["DATABASE_URL"] == "postgresql+psycopg://document_search_runtime@postgres:5432/documents_db"
           assert search["depends_on"]["search-db-role"]["condition"] == "service_completed_successfully"
           search_env = search["environment"]
-          assert set(search_env) == {
+          assert set(search_env) == iam_keys | {
               "APP_ENV", "APP_NAME", "LOG_LEVEL", "CORS_ORIGINS", "DATABASE_URL",
               "AUTH_JWT_PUBLIC_KEY_PATH", "AUTH_JWT_ALGORITHM", "AUTH_IDENTITY_URL", "PGPASSWORD",
           }
@@ -164,7 +167,7 @@ jobs:
           assert access["user"] == "10004:10004"
           assert access["cap_drop"] == ["ALL"]
           assert "no-new-privileges:true" in access["security_opt"]
-          assert set(access_env) == {
+          assert set(access_env) == iam_keys | {
               "APP_ENV", "APP_NAME", "LOG_LEVEL", "CORS_ORIGINS", "DATABASE_URL",
               "DOCUMENT_STORAGE_BASE_PATH", "AUTH_JWT_PUBLIC_KEY_PATH", "AUTH_JWT_ALGORITHM", "AUTH_IDENTITY_URL", "PGPASSWORD",
           }
@@ -174,7 +177,7 @@ jobs:
           assert "health/db" in " ".join(access["healthcheck"]["test"])
           library = services["document-library-service"]
           library_env = library["environment"]
-          assert set(library_env) == {
+          assert set(library_env) == iam_keys | {
               "APP_ENV", "APP_NAME", "LOG_LEVEL", "CORS_ORIGINS", "DATABASE_URL",
               "AUTH_JWT_PUBLIC_KEY_PATH", "AUTH_JWT_ALGORITHM", "AUTH_IDENTITY_URL",
               "DB_POOL_MIN_SIZE", "DB_POOL_MAX_SIZE", "DB_TIMEOUT_SECONDS",
@@ -188,7 +191,7 @@ jobs:
           assert "no-new-privileges:true" in library["security_opt"]
           transfer = services["document-transfer-service"]
           transfer_env = transfer["environment"]
-          assert set(transfer_env) == {
+          assert set(transfer_env) == iam_keys | {
               "APP_ENV", "APP_NAME", "LOG_LEVEL", "CORS_ORIGINS", "DATABASE_URL",
               "AUTH_JWT_PUBLIC_KEY_PATH", "AUTH_JWT_ALGORITHM", "AUTH_IDENTITY_URL",
               "DB_POOL_MIN_SIZE", "DB_POOL_MAX_SIZE", "DB_TIMEOUT_SECONDS",
@@ -197,7 +200,7 @@ jobs:
           assert json.loads(transfer_env["CORS_ORIGINS"]) == ["http://localhost:3000", "http://127.0.0.1:3000"]
           assert "health/db" in " ".join(transfer["healthcheck"]["test"])
           export = services["document-export-service"]
-          assert set(export["environment"]) == {
+          assert set(export["environment"]) == iam_keys | {
               "APP_ENV", "APP_NAME", "LOG_LEVEL", "CORS_ORIGINS", "DATABASE_URL", "PGPASSWORD",
               "AUTH_JWT_PUBLIC_KEY_PATH", "AUTH_JWT_ALGORITHM",
               "DB_POOL_MIN_SIZE", "DB_POOL_MAX_SIZE", "DB_TIMEOUT_SECONDS",
@@ -224,7 +227,7 @@ jobs:
           assert "DJANGO_SECRET_KEY" not in drive["environment"]
           profile = services["profile-service"]
           profile_env = profile["environment"]
-          assert set(profile_env) == {
+          assert set(profile_env) == iam_keys | {
               "APP_ENV", "APP_NAME", "LOG_LEVEL", "CORS_ORIGINS", "DATABASE_URL", "PGPASSWORD",
               "AUTH_JWT_PUBLIC_KEY_PATH", "AUTH_JWT_ALGORITHM",
               "DB_POOL_MIN_SIZE", "DB_POOL_MAX_SIZE", "DB_TIMEOUT_SECONDS",
@@ -290,6 +293,12 @@ jobs:
           assert str(ollama["ports"][0]["published"]) == "11435"
           assert ollama["ports"][0]["host_ip"] == "127.0.0.1"
           kroniam = services["kroniam"]
+          assert kroniam["image"].startswith("blandskron/kroniam:1.0.0@sha256:")
+          for item in services.values():
+              env = item.get("environment", {})
+              if "AUTH_JWT_PUBLIC_KEY_PATH" in env:
+                  assert env["AUTH_PROVIDER"] == "legacy"
+                  assert "KRONIAM_ISSUER" in env and "KRONIAM_AUDIENCE" in env
           assert kroniam["read_only"] is True and kroniam["cap_drop"] == ["ALL"]
           assert "no-new-privileges:true" in kroniam["security_opt"]
           assert kroniam["ports"][0]["host_ip"] == "127.0.0.1"

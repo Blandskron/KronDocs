@@ -33,7 +33,7 @@ def require_agent_user(
         claims = verify_kroniam_bearer(credentials.credentials)
         return {
             "user_id": str(claims["user_id"]),
-            "active_tenant_id": str(claims.get("active_tenant_id") or "default"),
+            "active_tenant_id": claims["active_tenant_id"],
             "is_superuser": bool(claims.get("is_superuser")),
             "raw_token": credentials.credentials,
         }
