@@ -42,11 +42,11 @@ CHAPTERS = [
         "light_img": "login.webp",
         "dark_img": "login-dark.webp",
         "narration": (
-            "Bienvenido al recorrido completo de Blandskron Documental. "
+            "Bienvenido al recorrido completo de KronDocs, la plataforma de inteligencia documental de Blandskron. "
             "En el primer arranque, el sistema ofrece configuración inicial transaccional "
             "para crear la primera cuenta administradora sin editar archivos punto env, "
-            "con autenticación J W T R S 256, diseño Floating Glass en modo claro y oscuro, "
-            "y soporte opcional para Google O I D C."
+            "con autenticación J W T R S 256, diseño Kron Design System en modo claro y oscuro, "
+            "y soporte opcional para Google O I D C y KronIAM."
         ),
     },
     {
@@ -181,7 +181,7 @@ CHAPTERS = [
         "narration": (
             "Finalmente, el visor de auditoría de seguridad registra de forma inmutable cada cambio de proveedor de inteligencia artificial, "
             "cifrado de credenciales, aprobación de agentes y modificación de permisos, con filtrado reactivo y sin exponer jamás secretos ni tokens. "
-            "Blandskron Documental está listo para ejecutarse en tu entorno con un solo comando de Docker Compose."
+            "KronDocs está listo para ejecutarse en tu entorno con un solo comando de Docker Compose."
         ),
     },
 ]
@@ -229,32 +229,32 @@ def render_annotated_slide(
     draw.rounded_rectangle(
         [bx, by, bx + bw, by + bh],
         radius=16,
-        fill=(74, 20, 140, 236),
-        outline=(216, 181, 255, 225),
+        fill=(17, 17, 17, 238),
+        outline=(96, 165, 250, 225),
         width=1,
     )
-    draw.text((bx + 14, by + 6), badge_text, font=font_badge, fill=(255, 255, 255, 255))
+    draw.text((bx + 14, by + 6), badge_text, font=font_badge, fill=(245, 245, 245, 255))
 
-    # Bottom caption bar (semi-transparent dark glass)
+    # Bottom caption bar (KronDocs KDS neutral dark surface)
     bar_h = 72
     bar_y = HEIGHT - bar_h - 12
     draw.rounded_rectangle(
         [20, bar_y, WIDTH - 20, HEIGHT - 12],
         radius=14,
-        fill=(18, 14, 26, 230),
-        outline=(106, 39, 175, 210),
+        fill=(13, 13, 13, 238),
+        outline=(64, 64, 64, 225),
         width=1,
     )
-    draw.text((38, bar_y + 10), title, font=font_title, fill=(248, 245, 251, 255))
-    draw.text((38, bar_y + 36), subtitle, font=font_sub, fill=(216, 181, 255, 255))
+    draw.text((38, bar_y + 10), title, font=font_title, fill=(245, 245, 245, 255))
+    draw.text((38, bar_y + 36), subtitle, font=font_sub, fill=(163, 163, 163, 255))
 
     # Progress bar inside bottom of caption bar
     prog_x1 = 38
     prog_x2 = WIDTH - 38
     prog_y = bar_y + 62
-    draw.rounded_rectangle([prog_x1, prog_y, prog_x2, prog_y + 4], radius=2, fill=(70, 57, 87, 200))
+    draw.rounded_rectangle([prog_x1, prog_y, prog_x2, prog_y + 4], radius=2, fill=(46, 46, 46, 220))
     fill_x2 = prog_x1 + int((prog_x2 - prog_x1) * max(0.02, min(1.0, progress_ratio)))
-    draw.rounded_rectangle([prog_x1, prog_y, fill_x2, prog_y + 4], radius=2, fill=(216, 181, 255, 255))
+    draw.rounded_rectangle([prog_x1, prog_y, fill_x2, prog_y + 4], radius=2, fill=(96, 165, 250, 255))
 
     composed = Image.alpha_composite(base, overlay).convert("RGB")
     composed.save(out_png, "PNG")
