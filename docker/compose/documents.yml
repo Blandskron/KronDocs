@@ -105,7 +105,7 @@ services:
 
   rag-document-embedding-service:
     build:
-      context: ../../backend/RagDocEmbedding
+      context: ../../backend/RagDocsEmbedding
       dockerfile: Dockerfile
       additional_contexts:
         e5_model: service:e5-model
@@ -149,7 +149,7 @@ services:
   embedding-tests:
     profiles: ["test"]
     build:
-      context: ../../backend/RagDocEmbedding
+      context: ../../backend/RagDocsEmbedding
       target: test
     environment:
       DATABASE_URL: postgresql+psycopg://embedding_runtime@postgres:5432/documents_db

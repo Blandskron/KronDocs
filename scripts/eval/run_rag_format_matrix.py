@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Deterministic RAG format & edge-case validation matrix (STB-08).
 
-Verifies real extractors/normalizers in RagDocEmbedding across:
+Verifies real extractors/normalizers in RagDocsEmbedding across:
 - UTF-8 TXT (special chars & multilingual ES/EN/PT)
 - Markdown (YAML frontmatter, wikilinks, tags)
 - Synthetic DOCX (valid OOXML zip)
@@ -22,7 +22,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-EMBEDDING_DIR = ROOT / "backend" / "RagDocEmbedding"
+EMBEDDING_DIR = ROOT / "backend" / "RagDocsEmbedding"
 sys.path.insert(0, str(EMBEDDING_DIR))
 
 from app.infrastructure.extractors.markdown_normalizer import normalize_markdown  # noqa: E402
@@ -108,7 +108,7 @@ def main() -> int:
             results["pdf_runtime_available"] = {
                 "passed": True,
                 "available": False,
-                "note": "pypdf verified inside RagDocEmbedding Docker image (test_file_boundary.py).",
+                "note": "pypdf verified inside RagDocsEmbedding Docker image (test_file_boundary.py).",
             }
 
     all_passed = all(entry.get("passed") for entry in results.values())

@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "backend" / "RagDocEmbedding"))
+sys.path.insert(0, str(ROOT / "backend" / "RagDocsEmbedding"))
 
 from app.config.logging import configure_logging
 from app.config.settings import get_settings

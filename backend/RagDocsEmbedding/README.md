@@ -1,4 +1,4 @@
-# RagDocEmbedding
+# RagDocsEmbedding
 
 Recibe archivos individuales (`POST /api/v1/documents/upload` con idempotencia por `Idempotency-Key` y `content_sha256`, y `415` para tipos no admitidos antes de almacenar) o lotes Markdown/ZIP (`POST /api/v1/documents/import-batch` con resultado por elemento, sin truncado y con protección anti zip-bomb, symlinks y path-traversal). Conserva el original, normaliza Markdown (YAML frontmatter, `[[wikilinks]]`, `#tags`), ejecuta chunking estructural con `metadata.page`/`section` y genera embeddings locales (`intfloat/multilingual-e5-small`, precargado al arrancar) en CPU. La sincronización de carpetas del servidor y `internal/embed-query` están desactivadas salvo configuración explícita.
 

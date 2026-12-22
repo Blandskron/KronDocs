@@ -13,7 +13,7 @@ Microservicio responsable de conectar Google Drive con la biblioteca documental 
 - Refrescar access tokens cuando expiran.
 - Descargar archivos seleccionados desde Google Drive.
 - Exportar archivos nativos de Google Workspace; la conversión elegida debe ser admitida por la ingesta.
-- Enviar los archivos importados a `RagDocEmbedding` para que entren al flujo normal de documentos, procesamiento y embeddings.
+- Enviar los archivos importados a `RagDocsEmbedding` para que entren al flujo normal de documentos, procesamiento y embeddings.
 - Registrar el historial de importaciones y el estado por archivo.
 
 ## Puerto
@@ -87,7 +87,7 @@ Los clientes web de Documentos y Aplicaciones usan el flujo normal de importacio
 4. El frontend abre Google Picker con la misma aplicación OAuth.
 5. El frontend envía los `file_id` seleccionados a `/google-drive/imports`.
 6. El microservicio descarga o exporta cada archivo.
-7. El microservicio sube cada archivo a `RagDocEmbedding`.
+7. El microservicio sube cada archivo a `RagDocsEmbedding`.
 8. Los documentos quedan disponibles en la biblioteca documental de Blandskron Documental.
 
 ## Tamaño del lote — DRIVE-005A

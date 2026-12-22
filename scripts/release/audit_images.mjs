@@ -17,7 +17,7 @@ const scanner = "aquasec/trivy@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d
 const services = {
   "auth-service": ["Auth", 10001], "conversation-service": ["Conversation", 10002],
   "rag-document-chat-service": ["RagDocsChat", 10003],
-  "rag-document-embedding-service": ["RagDocEmbedding", 10004],
+  "rag-document-embedding-service": ["RagDocsEmbedding", 10004],
   "document-search-service": ["DocsSearch", 10005],
   "document-access-service": ["DocsAccess", 10004],
   "document-library-service": ["DocsLibrary", 10006],

@@ -89,7 +89,7 @@ sequenceDiagram
     pdf-->>web: Bytes PDF
 ```
 
-Las fuentes de chat incluyen identificadores de documento y fragmento. La exportación recibe la instantánea desde la web y valida las referencias persistidas cuando se incluyen. Si el mensaje todavía es local, el PDF puede guardarse sin vincularlo a ese mensaje. Una clave de operación conserva la idempotencia ante reintentos. [Contrato de ingesta](../backend/RagDocEmbedding/README.md) · [Contrato de chat](../backend/RagDocsChat/README.md) · [Contrato de exportación](../backend/DocsExport/README.md)
+Las fuentes de chat incluyen identificadores de documento y fragmento. La exportación recibe la instantánea desde la web y valida las referencias persistidas cuando se incluyen. Si el mensaje todavía es local, el PDF puede guardarse sin vincularlo a ese mensaje. Una clave de operación conserva la idempotencia ante reintentos. [Contrato de ingesta](../backend/RagDocsEmbedding/README.md) · [Contrato de chat](../backend/RagDocsChat/README.md) · [Contrato de exportación](../backend/DocsExport/README.md)
 
 ## Mapa de servicios
 
@@ -100,7 +100,7 @@ Los puertos son los del host en la configuración local predeterminada.
 | [Frontend](../frontend/README.md) | 3000 | Sesión, biblioteca, chat, gestión e integraciones. |
 | [Auth](../backend/Auth/README.md) | 8001 | Usuarios, permisos, membresías e identidad JWT. |
 | [Chat RAG](../backend/RagDocsChat/README.md) | 8002 | Recuperación autorizada y respuestas con fuentes. |
-| [Ingesta](../backend/RagDocEmbedding/README.md) | 8003 | Almacenamiento, extracción, indexación y reindexación. |
+| [Ingesta](../backend/RagDocsEmbedding/README.md) | 8003 | Almacenamiento, extracción, indexación y reindexación. |
 | [Búsqueda](../backend/DocsSearch/README.md) | 8004 | Búsqueda, detalle y selección documental. |
 | [Acceso](../backend/DocsAccess/README.md) | 8005 | Contenido, vista previa, descarga y borrado. |
 | [Biblioteca](../backend/DocsLibrary/README.md) | 8006 | Carpetas, favoritos y documentos recientes. |

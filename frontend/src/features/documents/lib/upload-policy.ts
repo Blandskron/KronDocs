@@ -1,5 +1,5 @@
 /**
- * Límites de ingesta que aplica RagDocEmbedding (`app/shared/constants.py` y
+ * Límites de ingesta que aplica RagDocsEmbedding (`app/shared/constants.py` y
  * `import_markdown_batch.py`). Se comprueban antes de enviar para no subir
  * 20 MiB solo para recibir un rechazo.
  */

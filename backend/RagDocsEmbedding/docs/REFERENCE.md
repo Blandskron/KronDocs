@@ -1,9 +1,9 @@
-# RagDocEmbedding
+# RagDocsEmbedding
 
 > Evidencia transversal fechada: [verificación de entrega](../../../docs/release/README.md). Auditoría del servicio, hallazgos y mediciones: [AUDIT.md](AUDIT.md).
 
 ## Overview
-RagDocEmbedding es un microservicio FastAPI que ingiere documentos para el sistema RAG. Conserva el original, extrae texto (con OCR si hace falta), lo divide en fragmentos estructurales y genera embeddings locales E5 en PostgreSQL con pgvector. Expone carga individual y por lotes, reindexación, consulta de estado, sondas de salud y dos funciones opcionales desactivadas por defecto: sincronización de carpetas del servidor y embeddings de consulta para RagDocsChat.
+RagDocsEmbedding es un microservicio FastAPI que ingiere documentos para el sistema RAG. Conserva el original, extrae texto (con OCR si hace falta), lo divide en fragmentos estructurales y genera embeddings locales E5 en PostgreSQL con pgvector. Expone carga individual y por lotes, reindexación, consulta de estado, sondas de salud y dos funciones opcionales desactivadas por defecto: sincronización de carpetas del servidor y embeddings de consulta para RagDocsChat.
 
 ## API Endpoints
 

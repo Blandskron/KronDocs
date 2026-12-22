@@ -1,4 +1,4 @@
-# Auditoría de RagDocEmbedding
+# Auditoría de RagDocsEmbedding
 
 Registro persistente de la auditoría técnica, funcional y arquitectónica iniciada el 2026-12-18 sobre `develop` (base `a44c979`). Retoma desde la tabla de estado: un endpoint solo pasa a **validado** con pruebas y evidencia registradas aquí. Alcance: este microservicio, su esquema y rol de base de datos, y sus consumidores directos (web, GoogleDriveImport, RagDocsChat y scripts de entrega). Ningún otro servicio se audita aquí.
 
