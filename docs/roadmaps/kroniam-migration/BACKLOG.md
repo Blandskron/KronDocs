@@ -1,6 +1,6 @@
 # Backlog de Migración hacia KronIAM
 
-[Plan maestro](README.md) · [Compatibilidad y responsabilidades](COMPATIBILITY_AND_RESPONSIBILITIES.md) · [Mini-prompts KronIAM](KRONIAM_MINI_PROMPTS.md)
+[Plan maestro](README.md) · [Compatibilidad y responsabilidades](COMPATIBILITY_AND_RESPONSIBILITIES.md) · [Mini-prompts KronIAM](KRONIAM_MINI_PROMPTS.md) · [Runbook de cutover y rollback](CUTOVER_RUNBOOK.md)
 
 Todas las tareas son atómicas, revisables en un único PR hacia `develop` (según [la estrategia de CI/CD](../../CI_CD_STRATEGY.md)) y reversibles sin pérdida de datos. Las fichas de fases completadas (`F0`–`F3`) se conservan en el historial de Git; aquí permanecen activas las fichas de `F4`–`F6`.
 

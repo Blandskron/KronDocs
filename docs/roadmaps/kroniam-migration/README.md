@@ -2,14 +2,15 @@
 
 Plan arquitectónico y operativo para sustituir gradualmente el servicio interno `backend/Auth` de **KronDocs — Document Intelligence** por **KronIAM**, consumiendo directamente su imagen oficial versionada de Docker Hub ([`blandskron/kroniam`](https://hub.docker.com/r/blandskron/kroniam), repositorio [`Blandskron/KronIAM`](https://github.com/Blandskron/KronIAM)), sin acoplamiento entre productos, sin duplicar autoridades de identidad y preservando datos históricos, aislamiento multi-tenant, seguridad y arranque local con Docker Compose.
 
-**Estado actual.** `F0` cerrada (`KIAM-F0-T01`, `KIAM-F0-T02`), `KIAM-F1-T01` (`WorkspaceControl`) y `KIAM-F2-T01` (`workspace_principals`) completadas el `2026-12-21`. Ningún componente crítico en producción local ha sido eliminado ni sustituido. Siguientes tareas desbloqueadas de inmediato sin bloqueos externos: `KIAM-F1-T02` (extraer `/api/integrations/*` a `WorkspaceControl`), `KIAM-F1-T03` (extraer `/api/audit-logs/`), `KIAM-F1-T04` (extraer áreas/grupos documentales) y `KIAM-F2-T02` (reemplazar FK `tenant_memberships -> auth_user`). Las fases `F3` a `F6` están gobernadas por gates verificables sobre versiones publicadas de `blandskron/kroniam`.
+**Estado actual.** `F0`–`F3` y `KIAM-F4-T02`/`T03` completadas sobre `blandskron/kroniam:0.4.0.dev1`; herramientas de preflight/reconciliación (`KIAM-F4-T01`), verificador de preparación y [runbook de cutover y rollback](CUTOVER_RUNBOOK.md) (`KIAM-F5-T01`) disponibles. `AUTH_PROVIDER=legacy` permanece como valor por defecto sin eliminar `backend/Auth` hasta superar los gates externos (`MP-05`, `MP-06`, `MP-08`, `MP-09`) y certificar el simulacro en vivo.
 
 | Documento | Contenido |
 |---|---|
 | [ADR-008 Frontera de identidad](../../ADR_KRONIAM_IDENTITY_BOUNDARY.md) | Decisión formal de aislamiento de BD, contrato `PrincipalContext`, mapeo de los 24 claims de `Auth` y conmutador `AUTH_PROVIDER` |
-| [Compatibilidad y separación de responsabilidades](COMPATIBILITY_AND_RESPONSIBILITIES.md) | Frontera exacta entre IAM universal y dominio KronDocs, auditoría real contra `blandskron/kroniam:0.1.0.dev1` (`df85c31`) y brechas detectadas |
+| [Compatibilidad y separación de responsabilidades](COMPATIBILITY_AND_RESPONSIBILITIES.md) | Frontera exacta entre IAM universal y dominio KronDocs, auditoría real contra `blandskron/kroniam` y brechas detectadas |
 | [Mini-prompts para KronIAM](KRONIAM_MINI_PROMPTS.md) | Prompts independientes, agnósticos y accionables para verificar o implementar capacidades de IAM universal en `Blandskron/KronIAM` |
 | [Backlog priorizado](BACKLOG.md) | Índice maestro de las 24 tareas (`F0`–`F6`) ordenadas por prioridad, puntos, gates de KronIAM y dependencias |
+| [Runbook de cutover y rollback](CUTOVER_RUNBOOK.md) | Procedimiento paso a paso de preflight, migración/reconciliación, conmutación `AUTH_PROVIDER=kroniam` y rollback en < 2 min |
 | F0 · Contratos frontera y preview aislado *(Hecha)* | ADR de identidad desacoplada y overlay opcional con `blandskron/kroniam:0.4.0.dev1` |
 | F1 · Extracción de dominio desde Auth *(Hecha)* | Extracción de integraciones IA (Groq/Ollama), auditoría de negocio y estructura documental (`WorkspaceControl`) |
 | F2 · Desacoplamiento SQL y verificador unificado *(Hecha)* | Proyección `workspace_principals`, eliminación de FKs/funciones SQL atadas a `public.auth_user` y adaptador `IdentityVerifier` |

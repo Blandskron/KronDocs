@@ -300,6 +300,10 @@ jobs:
           assert "VITE_WORKSPACE_CONTROL_BASE_URL" in runtime_sh
           assert "VITE_AUTH_SESSION_MODE" in runtime_sh
           PY
+      - name: Verificar preparación de cutover y herramientas de migración KronIAM
+        run: |
+          python3 scripts/ci/verify_kroniam_cutover_drill.py
+          python3 -m unittest scripts/migration/test_export_auth_users_for_kroniam.py
 
   auth-fast:
     name: Auth (Django y OpenAPI)
