@@ -17,7 +17,7 @@ psycopg[binary]==3.2.9
 PyYAML==6.0.3
 referencing==0.37.0
 rpds-py==0.30.0
-sqlparse==0.6.0
+sqlparse==0.6.1
 tzdata==2025.3
 uritemplate==4.2.0
 whitenoise==6.9.0
