@@ -6,7 +6,7 @@ Lee el [README](README.md), las [reglas raíz](../../AGENTS.md) y la [verificaci
 
 - Comprueba identidad JWT, propiedad de carpeta y permiso documental por separado. Una asociación o favorito nunca concede lectura.
 - Reutiliza Identifier y los esquemas de entrada. Valida nombres tras trim, metadatos y cuerpos según README. Mover exige destino explícito; PATCH rechaza cambios nulos o ausentes. Conserva errores sin input, ctx, claves desconocidas o detalles SQL, y no traduzcas errores inesperados a éxitos.
-- Contrasta filtros con DocSearch y DocsAccess. Incluye revocación, columnas canónicas, metadatos históricos y grupos por tenant en listas y conteos.
+- Contrasta filtros con DocsSearch y DocsAccess. Incluye revocación, columnas canónicas, metadatos históricos y grupos por tenant en listas y conteos.
 - Preserva carpetas y favoritos personales. No conviertas administradores documentales en propietarios de bibliotecas ajenas.
 - Distingue agregar una asociación de mover todas las asociaciones personales. Prueba reintentos y concurrencia con sesiones independientes.
 - Conserva el protocolo compartido con Drive: bloqueo transaccional por usuario/documento, referencia documental, ancestros de raíz a destino y marcadores. Usa altas con conflicto explícito y rollback ante fallos. Prueba esperas reales y liberación de bloqueos también en salidas denegadas.

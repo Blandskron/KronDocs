@@ -17,7 +17,7 @@ Puerto local **8019**.
 ## Endpoints principales
 
 - `GET /api/v1/health`: estado del servicio y banderas `agents_enabled` / `code_mode_enabled`.
-- `GET /api/v1/agents/tools`, `/tools/search` y `/tools/{tool_name}`: catálogo allowlisted y descubrimiento progresivo estrictamente `read_only=True` (MCP + `DocSearch` + `DocsAccess`, requiere JWT RS256 + verificación vigente en `Auth /api/users/me/`).
+- `GET /api/v1/agents/tools`, `/tools/search` y `/tools/{tool_name}`: catálogo allowlisted y descubrimiento progresivo estrictamente `read_only=True` (MCP + `DocsSearch` + `DocsAccess`, requiere JWT RS256 + verificación vigente en `Auth /api/users/me/`).
 - `GET /api/v1/agents/templates`: plantillas especializadas (`research_general`, `contract_comparison`, `dates_amounts_extraction`, `executive_report_studio`).
 - `GET /api/v1/agents/quota` y `GET /api/v1/agents/metrics`: cuota diaria y telemetría no sensible por tenant.
 - `POST /api/v1/agents/runs`: inicia una ejecución idempotente (`mode: agent | code_mode`, `template_id`, `idempotency_key`, rate-limit deslizante + cuotas diarias).

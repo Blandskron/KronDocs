@@ -1,4 +1,4 @@
-"""Read-only HTTP client for DocSearch with JWT propagation (AG-015)."""
+"""Read-only HTTP client for DocsSearch with JWT propagation (AG-015)."""
 
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
 
 
 class DocumentSearchHttpClient:
-    """Queries DocSearch GET /api/v1/documents/search propagating the user's JWT."""
+    """Queries DocsSearch GET /api/v1/documents/search propagating the user's JWT."""
 
     def __init__(
         self,
@@ -42,7 +42,7 @@ class DocumentSearchHttpClient:
         status_filter: str | None = None,
     ) -> dict[str, Any]:
         if not user_jwt or not user_jwt.strip():
-            raise PermissionError("Missing user JWT for DocSearch propagation.")
+            raise PermissionError("Missing user JWT for DocsSearch propagation.")
         safe_limit = max(1, min(int(limit), 20))
         params: dict[str, str] = {"q": (query or "").strip(), "limit": str(safe_limit)}
         if status_filter:
@@ -67,14 +67,14 @@ class DocumentSearchHttpClient:
             except (OSError, ValueError) as exc:
                 code = getattr(exc, "code", None)
                 if code in (401, 403):
-                    raise PermissionError("DocSearch authorization failed.") from None
-                raise RuntimeError("DocSearch request failed.") from None
+                    raise PermissionError("DocsSearch authorization failed.") from None
+                raise RuntimeError("DocsSearch request failed.") from None
 
         if not isinstance(raw, dict):
-            raise RuntimeError("Invalid DocSearch response.")
+            raise RuntimeError("Invalid DocsSearch response.")
         items = raw.get("items", raw.get("documents"))
         if not isinstance(items, list):
-            raise RuntimeError("Invalid DocSearch result list.")
+            raise RuntimeError("Invalid DocsSearch result list.")
         normalized = []
         for item in items[:safe_limit]:
             if isinstance(item, dict) and (item.get("document_id") or item.get("id")):
@@ -93,7 +93,7 @@ def register_document_search_tools(
     registry: ToolRegistry,
     search_client: DocumentSearchHttpClient,
 ) -> None:
-    """Registers hybrid FTS/trigram discovery from DocSearch in ToolRegistry."""
+    """Registers hybrid FTS/trigram discovery from DocsSearch in ToolRegistry."""
 
     def _handler(args: dict[str, Any], user: dict[str, Any]) -> dict[str, Any]:
         return search_client.search(
@@ -106,7 +106,7 @@ def register_document_search_tools(
     registry.register(
         ToolSpec(
             name="search_documents_fts",
-            description="Busca documentos autorizados vía DocSearch (FTS + trigram).",
+            description="Busca documentos autorizados vía DocsSearch (FTS + trigram).",
             input_schema={
                 "type": "object",
                 "properties": {

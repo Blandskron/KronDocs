@@ -144,7 +144,7 @@ def evaluate_corpus(corpus_dir: Path) -> dict[str, Any]:
         q_tokens = tokenize(query)
         expected_docs = set(case["expected_docs"])
 
-        # Proxy ILIKE actual (DocSearch usa ILIKE '%query%' completo)
+        # Proxy ILIKE actual (DocsSearch usa ILIKE '%query%' completo)
         ilike_hits = {
             chunk.doc_path
             for chunk in all_chunks

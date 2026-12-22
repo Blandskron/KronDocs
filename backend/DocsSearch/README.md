@@ -1,4 +1,4 @@
-# DocSearch
+# DocsSearch
 
 Expone búsqueda léxica moderna (PostgreSQL FTS `ts_rank_cd` sobre `content_tsv` + índice trigram `pg_trgm` sobre `filename`), detalle y selección de documentos visibles para la identidad vigente.
 

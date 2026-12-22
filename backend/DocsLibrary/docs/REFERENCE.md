@@ -66,7 +66,7 @@ La interfaz permite cargar más carpetas raíz, contenido de la carpeta seleccio
 
 La API admite crear y listar subcarpetas con `parent_folder_id`, incluso con paginación y control de propietario. La interfaz web actual crea y navega raíces y su contenido; no ofrece árbol, breadcrumbs, creación de subcarpetas ni movimiento de carpetas. No interpreta una raíz como un listado recursivo de sus descendientes.
 
-El frontend y Library deben desplegarse juntos: los arreglos anteriores se sustituyen por páginas. El adaptador rechaza un contrato incompatible con un error visible. No hay migración ni variables nuevas en LIB-007. La búsqueda general conserva su contrato propio de DocSearch y su límite actual; esta entrega no agrega paginación a esa búsqueda.
+El frontend y Library deben desplegarse juntos: los arreglos anteriores se sustituyen por páginas. El adaptador rechaza un contrato incompatible con un error visible. No hay migración ni variables nuevas en LIB-007. La búsqueda general conserva su contrato propio de DocsSearch y su límite actual; esta entrega no agrega paginación a esa búsqueda.
 
 Crear recibe `name`, `parent_folder_id` opcional y `metadata`. Actualizar recibe al menos `name` o `metadata`; omitir un campo lo conserva y enviar `null` se rechaza. Mover exige `folder_id` explícito: un ID selecciona destino y `null` retira las asociaciones personales. Un cuerpo vacío nunca se interpreta como mover a ninguno. Los tres cuerpos rechazan campos desconocidos.
 
@@ -96,7 +96,7 @@ Los errores 422 conservan solo `loc`, `msg` y `type`; omiten `input`, `ctx` y el
 
 ## Lectura y organización personal
 
-Recientes, favoritos, contenido de carpeta, conteos y comprobaciones de alta o movimiento aplican la misma política documental que DocSearch y DocsAccess.
+Recientes, favoritos, contenido de carpeta, conteos y comprobaciones de alta o movimiento aplican la misma política documental que DocsSearch y DocsAccess.
 
 | Concesión | Alcance |
 | --- | --- |

@@ -1,4 +1,4 @@
-# DocSearch
+# DocsSearch
 
 Skill del componente: [documental-search](../../.agents/skills/documental-search/SKILL.md).
 

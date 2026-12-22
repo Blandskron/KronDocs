@@ -23,7 +23,7 @@ flowchart LR
 | [WorkspaceControl](WorkspaceControl/README.md) | 8020 | Servicio de dominio para configuración de espacio, integraciones IA, áreas y auditoría ([ADR-008](../docs/ADR_KRONIAM_IDENTITY_BOUNDARY.md)). |
 | [RagDocEmbedding](RagDocEmbedding/README.md) | 8003 | Recibe archivos, conserva el original y genera fragmentos y embeddings locales para su recuperación. |
 | [RagDocChat](RagDocChat/README.md) | 8002 | Recupera fragmentos autorizados y devuelve respuestas con fuentes a partir del contexto documental. |
-| [DocSearch](DocSearch/README.md) | 8004 | Expone búsqueda, detalle y selección de documentos visibles para la identidad vigente. |
+| [DocsSearch](DocsSearch/README.md) | 8004 | Expone búsqueda, detalle y selección de documentos visibles para la identidad vigente. |
 | [DocsAccess](DocsAccess/README.md) | 8005 | Entrega contenido y originales autorizados y coordina el borrado documental. |
 | [DocsLibrary](DocsLibrary/README.md) | 8006 | Organiza carpetas, favoritos y documentos recientes dentro de la biblioteca autorizada. |
 | [DocTransfer](DocTransfer/README.md) | 8007 | Registra el historial privado de cargas y descargas que comunica la web. |

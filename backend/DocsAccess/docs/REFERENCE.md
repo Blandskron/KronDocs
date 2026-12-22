@@ -69,7 +69,7 @@ DocsAccess is a FastAPI-based microservice responsible for secure access, previe
 ## Authentication
 Las rutas documentales requieren un token de acceso de Auth en `Authorization: Bearer <token>`, con firma RSA válida, `user_id` entero positivo y `exp` entero vigente.
 
-Preview y contenido usan la misma regla de lectura que DocSearch. El acceso puede venir del propietario, un administrador del tenant, un grupo compartido, una asignación vigente como destinatario o asignador, o el rol de superadministrador. Los grupos exigen pertenencia al tenant cuando el documento tiene tenant. Las asignaciones canceladas o expiradas dejan de conceder lectura.
+Preview y contenido usan la misma regla de lectura que DocsSearch. El acceso puede venir del propietario, un administrador del tenant, un grupo compartido, una asignación vigente como destinatario o asignador, o el rol de superadministrador. Los grupos exigen pertenencia al tenant cuando el documento tiene tenant. Las asignaciones canceladas o expiradas dejan de conceder lectura.
 
 Las columnas de propietario y tenant tienen prioridad sobre los metadatos históricos. Estos sirven como respaldo cuando falta la columna correspondiente. Un documento inaccesible se trata igual que uno inexistente y devuelve HTTP 404.
 

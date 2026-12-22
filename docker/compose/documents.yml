@@ -175,7 +175,7 @@ services:
 
   document-search-service:
     build:
-      context: ../../backend/DocSearch
+      context: ../../backend/DocsSearch
       dockerfile: Dockerfile
     container_name: document-search-service
     environment:
@@ -210,7 +210,7 @@ services:
   search-tests:
     profiles: ["test"]
     build:
-      context: ../../backend/DocSearch
+      context: ../../backend/DocsSearch
       target: test
     environment:
       DATABASE_URL: postgresql+psycopg://document_search_runtime@postgres:5432/documents_db
