@@ -162,7 +162,7 @@ import { InlineAlert } from "@/shared/ui/kds/Alert.tsx";
 - El rol lo decide `urgent`; un `role` pasado por props se ignora.
 - Monta la alerta cuando aparece el mensaje (renderizado condicional). Un contenedor vacío que cambia de texto también se anuncia, pero no lo dejes visible sin contenido.
 - [alert.css](../../styles/extensions/alert.css) deja el tono en el borde, el fondo y el título, y el mensaje en el color de texto (≥ 4,5:1 en ambos temas).
-- Los fallos de página completa siguen en `PageState` hasta KDS-E02-C15-T001.
+- Los fallos de página completa usan [ErrorState](../ErrorState.tsx) (también integrado en `PageState` y `ErrorBoundary`).
 
 ## ActionMenu
 
@@ -318,3 +318,17 @@ import { Button } from "@/shared/ui/kds/Button.tsx";
 - **Descripción:** una frase breve que explique qué aparecerá aquí o cómo desbloquear la vista; omítela si el título basta.
 - **Acción principal:** un único verbo en infinitivo y concreto («Subir documento», «Limpiar filtros»). Usa `secondaryAction` solo cuando exista una alternativa real y nunca más de dos botones.
 - **Jerarquía:** ajusta `headingLevel` (`h1`, `h2` o `h3`) al nivel semántico de la pantalla; el icono es siempre decorativo (`aria-hidden="true"`).
+
+## ErrorState
+
+[ErrorState](../ErrorState.tsx) presenta errores bloqueantes de página o sección sobre tokens KDS ([error-state.css](../../styles/extensions/error-state.css)) con `role="alert"`, sin exponer trazas técnicas y con acción de recuperación (`onRetry` o `action`). Lo consumen `ErrorBoundary` y `PageState`.
+
+```tsx
+import { ErrorState } from "@/shared/ui/ErrorState.tsx";
+
+<ErrorState
+  title="No pudimos mostrar esta página"
+  description="Vuelve a cargar para recuperar la aplicación."
+  onRetry={() => window.location.reload()}
+/>;
+```

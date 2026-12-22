@@ -35,7 +35,6 @@ Consolida los presupuestos de rendimiento, controles visuales, componentes pendi
 
 | Componente / Área | KDS / Estrategia | Incremento | Nota |
 | --- | --- | --- | --- |
-| `ErrorState` + `ErrorBoundary` | `.k-alert` + acción reintento | `I1` | Retira `role="alert"` ad-hoc de `PageState` |
 | `Skeleton`, `Spinner` + `PageState` | `.k-skeleton`, `.k-spinner` | `I1` | Respeta `prefers-reduced-motion` |
 | `Progress` (subida/descarga) | `<progress>` nativo (FB-16) | `I1` | Determinado e indeterminado |
 | `Pagination` + `LibraryPagination` | `.k-nav` | `I1` | Reemplaza paginación legada |

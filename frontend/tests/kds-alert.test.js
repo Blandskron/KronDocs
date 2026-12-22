@@ -71,10 +71,9 @@ test("widgets/ y shared/ no usan role=alert fuera de InlineAlert", () => {
   };
   for (const scope of ["widgets", "shared/components", "shared/layouts"])
     walk(join(root, scope));
-  // PageState anuncia con role="alert" que la página entera no cargó: es un
-  // bloqueo real. Migra a ErrorState en KDS-E02-C13-T001 y KDS-E02-C15-T001.
+  // PageState delega los errores de página en ErrorState (shared/ui/ErrorState.tsx).
   assert.deepEqual(
     offenders.map((path) => path.replaceAll("\\", "/").split("/src/")[1]),
-    ["shared/components/PageState.tsx"],
+    [],
   );
 });

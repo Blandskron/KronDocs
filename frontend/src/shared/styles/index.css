@@ -18,6 +18,7 @@
 @import "./extensions/menu.css" layer(krondocs-extensions);
 @import "./extensions/table.css" layer(krondocs-extensions);
 @import "./extensions/empty-state.css" layer(krondocs-extensions);
+@import "./extensions/error-state.css" layer(krondocs-extensions);
 
 /* Conservar las métricas y controles actuales hasta migrar cada componente. */
 @layer kron {

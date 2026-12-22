@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Icon } from "@/shared/ui/kds/Icon.tsx";
 import { EmptyState } from "@/shared/ui/EmptyState.tsx";
+import { ErrorState } from "@/shared/ui/ErrorState.tsx";
 import { LoaderCircle, type LucideIcon } from "lucide-react";
 import { Button } from "./Button/Button.tsx";
 
@@ -39,16 +40,29 @@ export function PageState({
     );
   }
 
+  if (loading) {
+    return (
+      <main className="page-state" id="main-content" tabIndex={-1}>
+        <div role="status">
+          <Icon icon={LoaderCircle} className="loading-icon" size="large" />
+          <h1>{title}</h1>
+          {description && <p>{description}</p>}
+        </div>
+      </main>
+    );
+  }
+
   return (
     <main className="page-state" id="main-content" tabIndex={-1}>
-      <div role={loading ? "status" : "alert"}>
-        {loading && (
-          <Icon icon={LoaderCircle} className="loading-icon" size="large" />
-        )}
-        <h1>{title}</h1>
-        {description && <p>{description}</p>}
-      </div>
-      {retry && <Button onClick={retry}>Volver a cargar</Button>}
+      <ErrorState
+        as="div"
+        headingLevel="h1"
+        title={title}
+        description={description}
+        icon={icon}
+        onRetry={retry}
+        action={action}
+      />
     </main>
   );
 }
