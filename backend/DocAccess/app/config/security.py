@@ -10,6 +10,7 @@ from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jwt import InvalidTokenError
 
+from app.config.kroniam_verifier import is_kroniam_provider, verify_kroniam_bearer
 from app.config.settings import Settings, get_settings
 
 
@@ -31,6 +32,9 @@ def require_authenticated_user(
             detail="Authentication token required.",
             headers={"WWW-Authenticate": "Bearer"},
         )
+
+    if is_kroniam_provider():
+        return verify_kroniam_bearer(credentials.credentials)
 
     try:
         payload = jwt.decode(

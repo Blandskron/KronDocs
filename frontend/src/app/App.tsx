@@ -1,3 +1,4 @@
+import { env } from "@/app/config/env.ts";
 import {
   hasTenantPermission,
   isTenantAdmin,
@@ -88,9 +89,16 @@ function AppContent() {
   }, [isAuthenticated, denied, navigate]);
 
   useEffect(() => {
+    const isOidcCallback =
+      env.authProvider === "kroniam" &&
+      window.location.pathname === "/auth/callback";
     if (isAuthenticated && route === appRoutes.login) {
       navigate(appRoutes.chat, true);
-    } else if (!isAuthenticated && route !== appRoutes.login) {
+    } else if (
+      !isAuthenticated &&
+      route !== appRoutes.login &&
+      !isOidcCallback
+    ) {
       navigate(appRoutes.login, true);
     }
   }, [isAuthenticated, route, navigate]);

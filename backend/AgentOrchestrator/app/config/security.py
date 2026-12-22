@@ -15,6 +15,7 @@ from app.config.identity_verifier import (
     IdentityUnauthorizedError,
     get_default_identity_verifier,
 )
+from app.config.kroniam_verifier import is_kroniam_provider, verify_kroniam_bearer
 
 _bearer = HTTPBearer(auto_error=False)
 
@@ -28,6 +29,14 @@ def require_agent_user(
             detail="Autenticación requerida para AgentOrchestrator.",
             headers={"WWW-Authenticate": "Bearer"},
         )
+    if is_kroniam_provider():
+        claims = verify_kroniam_bearer(credentials.credentials)
+        return {
+            "user_id": str(claims["user_id"]),
+            "active_tenant_id": str(claims.get("active_tenant_id") or "default"),
+            "is_superuser": bool(claims.get("is_superuser")),
+            "raw_token": credentials.credentials,
+        }
     key_path = Path(os.environ.get("AUTH_JWT_PUBLIC_KEY_PATH", "/app/auth_keys/public.pem"))
     if not key_path.is_file():
         raise HTTPException(
