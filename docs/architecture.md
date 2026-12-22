@@ -103,7 +103,7 @@ Los puertos son los del host en la configuración local predeterminada.
 | [Ingesta](../backend/RagDocEmbedding/README.md) | 8003 | Almacenamiento, extracción, indexación y reindexación. |
 | [Búsqueda](../backend/DocSearch/README.md) | 8004 | Búsqueda, detalle y selección documental. |
 | [Acceso](../backend/DocsAccess/README.md) | 8005 | Contenido, vista previa, descarga y borrado. |
-| [Biblioteca](../backend/DocLibrary/README.md) | 8006 | Carpetas, favoritos y documentos recientes. |
+| [Biblioteca](../backend/DocsLibrary/README.md) | 8006 | Carpetas, favoritos y documentos recientes. |
 | [Transferencias](../backend/DocTransfer/README.md) | 8007 | Historial de cargas y descargas. |
 | [Conversaciones](../backend/Conversation/README.md) | 8008 | Historial y mensajes de chat. |
 | [Perfil](../backend/Profile/README.md) | 8015 | Perfil personal y avatar privado. |

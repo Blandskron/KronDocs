@@ -20,7 +20,7 @@ const services = {
   "rag-document-embedding-service": ["RagDocEmbedding", 10004],
   "document-search-service": ["DocSearch", 10005],
   "document-access-service": ["DocsAccess", 10004],
-  "document-library-service": ["DocLibrary", 10006],
+  "document-library-service": ["DocsLibrary", 10006],
   "document-transfer-service": ["DocTransfer", 10007], "profile-service": ["Profile", 10008],
   "document-export-service": ["DocsExport", 10009],
   "google-drive-import-service": ["GoogleDriveImport", 10010], "blandskron-frontend": [null, 101],

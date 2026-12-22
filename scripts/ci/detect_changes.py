@@ -63,7 +63,7 @@ BACKEND_SERVICES = [
     },
     {
         "name": "library",
-        "dir": "backend/DocLibrary",
+        "dir": "backend/DocsLibrary",
         "test_service": "library-tests",
         "audit_service": "library-audit",
         "role_service": "library-db-role",

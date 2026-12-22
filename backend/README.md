@@ -25,7 +25,7 @@ flowchart LR
 | [RagDocChat](RagDocChat/README.md) | 8002 | Recupera fragmentos autorizados y devuelve respuestas con fuentes a partir del contexto documental. |
 | [DocSearch](DocSearch/README.md) | 8004 | Expone búsqueda, detalle y selección de documentos visibles para la identidad vigente. |
 | [DocsAccess](DocsAccess/README.md) | 8005 | Entrega contenido y originales autorizados y coordina el borrado documental. |
-| [DocLibrary](DocLibrary/README.md) | 8006 | Organiza carpetas, favoritos y documentos recientes dentro de la biblioteca autorizada. |
+| [DocsLibrary](DocsLibrary/README.md) | 8006 | Organiza carpetas, favoritos y documentos recientes dentro de la biblioteca autorizada. |
 | [DocTransfer](DocTransfer/README.md) | 8007 | Registra el historial privado de cargas y descargas que comunica la web. |
 | [Conversation](Conversation/README.md) | 8008 | Persiste conversaciones y mensajes privados del chat documental y sus vínculos autorizados. |
 | [Profile](Profile/README.md) | 8015 | Gestiona el perfil de contacto y el avatar privado de la cuenta autenticada. |

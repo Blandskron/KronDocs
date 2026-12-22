@@ -1,4 +1,4 @@
-# DocLibrary
+# DocsLibrary
 
 Skill del componente: [documental-library](../../.agents/skills/documental-library/SKILL.md).
 

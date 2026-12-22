@@ -41,7 +41,7 @@ docker compose --env-file .env -f docker/docker-compose.yml exec postgres psql -
 3. Revisa las migraciones aplicables. La migración de embeddings de 1536 a 384 dimensiones retira los vectores heredados y conserva los originales. Reindexa antes de habilitar chat. Para el antiguo volumen JWT compartido, sigue la guía de Auth. Para PDFs heredados, sigue la migración revisada de Exportación.
 4. Actualiza esquema, API y web de forma coordinada. Revisa los healthchecks y prueba con datos sintéticos.
 
-[Esquema y preflight](../scripts/database/README.md) · [Integridad de carpetas](../backend/DocLibrary/docs/REFERENCE.md#integridad-y-migración-de-carpetas) · [Claves JWT](../backend/Auth/docs/OPERATIONS.md#actualización-desde-el-volumen-jwt-compartido) · [Migración de PDF](../backend/DocsExport/docs/REFERENCE.md#migración-revisada-de-pdfs-heredados)
+[Esquema y preflight](../scripts/database/README.md) · [Integridad de carpetas](../backend/DocsLibrary/docs/REFERENCE.md#integridad-y-migración-de-carpetas) · [Claves JWT](../backend/Auth/docs/OPERATIONS.md#actualización-desde-el-volumen-jwt-compartido) · [Migración de PDF](../backend/DocsExport/docs/REFERENCE.md#migración-revisada-de-pdfs-heredados)
 
 ## Migrar la imagen de PostgreSQL
 
