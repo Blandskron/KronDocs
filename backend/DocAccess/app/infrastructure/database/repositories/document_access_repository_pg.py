@@ -442,15 +442,29 @@ class DocumentAccessRepositoryPg:
         return str(tenant_id) if tenant_id is not None else None
 
     def _active_user(self, identifier: str) -> AuthUserModel | None:
+        if not isinstance(identifier, str) or not identifier.strip():
+            return None
         try:
             numeric_id = int(identifier)
+            is_canonical_int = str(numeric_id) == identifier and 0 < numeric_id <= 2**63 - 1
         except (TypeError, ValueError):
+            numeric_id = None
+            is_canonical_int = False
+
+        if is_canonical_int:
+            legacy_user = self._session.query(AuthUserModel).from_statement(
+                text("SELECT * FROM public.access_active_user(:identifier)"),
+            ).params(identifier=numeric_id).populate_existing().first()
+            if legacy_user is not None:
+                return legacy_user
+
+        row = self._session.execute(
+            text("SELECT principal_id, is_active, is_superuser FROM public.access_active_principal(:identifier)"),
+            {"identifier": identifier},
+        ).mappings().first()
+        if row is None:
             return None
-        if str(numeric_id) != identifier or not 0 < numeric_id <= 2**63 - 1:
-            return None
-        return self._session.query(AuthUserModel).from_statement(
-            text("SELECT * FROM public.access_active_user(:identifier)"),
-        ).params(identifier=numeric_id).populate_existing().first()
+        return AuthUserModel(id=0, is_active=bool(row["is_active"]), is_superuser=bool(row["is_superuser"]))
 
     def _active_membership(self, tenant_id: str, identifier: str) -> TenantMembershipModel | None:
         return self._session.query(TenantMembershipModel).from_statement(

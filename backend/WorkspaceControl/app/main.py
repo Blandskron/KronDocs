@@ -52,7 +52,7 @@ app.include_router(api_router)
 @app.middleware("http")
 async def add_no_store_headers(request: Request, call_next):
     response = await call_next(request)
-    if request.url.path.startswith(("/api/audit-logs", "/api/integrations")):
+    if request.url.path.startswith(("/api/audit-logs", "/api/integrations", "/api/workspace")):
         response.headers.setdefault("Cache-Control", "no-store")
     return response
 

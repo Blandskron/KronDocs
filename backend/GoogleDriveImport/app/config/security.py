@@ -13,6 +13,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
+from app.config.kroniam_verifier import introspect_kroniam_token
 from app.config.settings import Settings, get_settings
 
 bearer_scheme = HTTPBearer(auto_error=False)
@@ -27,6 +28,7 @@ class DriveUser:
     user_id: str
     fingerprint: str = field(repr=False)
     tenant_id: str | None = None
+    auth_provider: str = "legacy"
 
 
 def read_public_key(path: str | Path) -> str:
@@ -51,6 +53,17 @@ def require_authenticated_user(
             detail="Authentication token required.",
             headers={"WWW-Authenticate": "Bearer"},
         )
+
+    if settings.auth_provider == "kroniam":
+        claims = introspect_kroniam_token(credentials.credentials, settings)
+        principal_id = str(claims["sub"]).strip()
+        tenant = claims.get("org_id") or claims.get("active_tenant_id")
+        if tenant is not None and (not isinstance(tenant, str) or not 1 <= len(tenant) <= 128 or not tenant.isprintable()):
+            raise HTTPException(status_code=401, detail="Invalid authentication token.")
+        user = DriveUser(principal_id, "", tenant, auth_provider="kroniam")
+        with request.app.state.database.session() as session:
+            check_identity(session, user)
+        return user
 
     try:
         payload = jwt.decode(
@@ -96,6 +109,18 @@ def require_authenticated_user(
 
 def check_identity(session: Session, user: DriveUser):
     try:
+        if user.auth_provider == "kroniam":
+            if not session.scalar(
+                text("SELECT public.drive_principal_is_active(:principal_id)"),
+                {"principal_id": user.user_id},
+            ):
+                raise HTTPException(status_code=401, detail="Invalid authentication token.", headers={"WWW-Authenticate": "Bearer"})
+            if not session.scalar(
+                text("SELECT public.drive_principal_access_is_allowed(:principal_id,:tenant)"),
+                {"principal_id": user.user_id, "tenant": user.tenant_id},
+            ):
+                raise HTTPException(status_code=403, detail="Google Drive permission required for the active tenant.")
+            return
         if not session.scalar(text("SELECT public.drive_identity_is_current(:identifier,:fingerprint)"),
                               {"identifier": int(user.user_id), "fingerprint": user.fingerprint}):
             raise HTTPException(status_code=401, detail="Invalid authentication token.", headers={"WWW-Authenticate": "Bearer"})

@@ -14,6 +14,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.config.database import get_session
+from app.config.kroniam_verifier import introspect_kroniam_token
 from app.config.settings import Settings, get_settings
 
 bearer_scheme = HTTPBearer(auto_error=False)
@@ -46,6 +47,24 @@ def require_authenticated_user(
             detail="Authentication token required.",
             headers={"WWW-Authenticate": "Bearer"},
         )
+
+    if settings.auth_provider == "kroniam":
+        claims = introspect_kroniam_token(credentials.credentials, settings)
+        principal_id = str(claims["sub"]).strip()
+        try:
+            active = session.scalar(
+                text("SELECT public.export_principal_is_active(:principal_id)"),
+                {"principal_id": principal_id},
+            )
+        except SQLAlchemyError:
+            raise HTTPException(status_code=503, detail="Export identity verification is unavailable.") from None
+        if not active:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Invalid authentication token.",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+        return ExportUser(principal_id)
 
     try:
         payload = jwt.decode(

@@ -184,6 +184,7 @@ export async function attachApiMocks(page, { authenticated = true, theme = "ligh
     ({ user, raw, authenticated, initialTheme }) => {
       const names = [
         "AUTH",
+        "WORKSPACE_CONTROL",
         "PROFILE",
         "RAG_CHAT",
         "RAG_DOCUMENT",

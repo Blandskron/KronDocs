@@ -23,6 +23,11 @@ const authSessionMode =
     ? ("cookie" as const)
     : ("bearer" as const);
 
+const authProvider =
+  readEnv("VITE_AUTH_PROVIDER", "legacy").trim().toLowerCase() === "kroniam"
+    ? ("kroniam" as const)
+    : ("legacy" as const);
+
 // En modo cookie la web llama a todo por el gateway del mismo origen
 // (frontend/nginx.conf), para que el navegador envíe las cookies HttpOnly.
 // Las URL directas de cada puerto solo aplican al modo Bearer.
@@ -109,4 +114,7 @@ export const env = {
     "workspace",
   ),
   authSessionMode,
+  authProvider,
+  kroniamIssuer: trimTrailingSlash(readEnv("VITE_KRONIAM_ISSUER", "")),
+  kroniamClientId: readEnv("VITE_KRONIAM_CLIENT_ID", "").trim(),
 };

@@ -8,6 +8,7 @@ GRANT UPDATE (email,phone_number,profile_picture_url,additional_info,version,ava
 
 -- The non-login owner can check and lock identity; runtime never reads encoded passwords.
 GRANT SELECT (id,is_active,password), UPDATE (id) ON public.auth_user TO profile_identity_owner;
+GRANT SELECT (principal_id,status), UPDATE (principal_id) ON public.workspace_principals TO profile_identity_owner;
 CREATE OR REPLACE FUNCTION public.profile_identity_is_current(identifier bigint, fingerprint text)
 RETURNS boolean LANGUAGE plpgsql VOLATILE STRICT SECURITY DEFINER
 SET search_path = pg_catalog, pg_temp
@@ -20,6 +21,19 @@ BEGIN
     );
 END
 $$;
+CREATE OR REPLACE FUNCTION public.profile_principal_is_active(principal_identifier text)
+RETURNS boolean LANGUAGE plpgsql VOLATILE STRICT SECURITY DEFINER
+SET search_path = pg_catalog, pg_temp
+AS $$
+BEGIN
+    RETURN EXISTS (
+        SELECT 1 FROM public.workspace_principals AS wp
+        WHERE wp.principal_id=principal_identifier AND wp.status='ACTIVE'
+        FOR SHARE OF wp
+    );
+END
+$$;
 ALTER FUNCTION public.profile_identity_is_current(bigint,text) OWNER TO profile_identity_owner;
-REVOKE ALL ON FUNCTION public.profile_identity_is_current(bigint,text) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION public.profile_identity_is_current(bigint,text) TO profile_runtime;
+ALTER FUNCTION public.profile_principal_is_active(text) OWNER TO profile_identity_owner;
+REVOKE ALL ON FUNCTION public.profile_identity_is_current(bigint,text), public.profile_principal_is_active(text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.profile_identity_is_current(bigint,text), public.profile_principal_is_active(text) TO profile_runtime;
