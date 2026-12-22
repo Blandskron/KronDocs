@@ -30,7 +30,7 @@ Para migrar gradualmente hacia la imagen oficial de Docker Hub [`blandskron/kron
 
 ### 2.2 Contrato canónico interno `PrincipalContext`
 
-Todos los microservicios backend de KronDocs (`RagDocChat`, `RagDocEmbedding`, `DocsSearch`, `DocsAccess`, `DocsLibrary`, `DocsTransfer`, `Conversation`, `Profile`, `DocsExport`, `GoogleDriveImport`, `KnowledgeStudio`, `AgentOrchestrator` y el nuevo `WorkspaceControl`) consumirán únicamente un objeto inmutable `PrincipalContext` entregado por el adaptador `IdentityVerifier`, nunca el payload crudo del token ni consultas directas a `public.auth_user`.
+Todos los microservicios backend de KronDocs (`RagDocsChat`, `RagDocEmbedding`, `DocsSearch`, `DocsAccess`, `DocsLibrary`, `DocsTransfer`, `Conversation`, `Profile`, `DocsExport`, `GoogleDriveImport`, `KnowledgeStudio`, `AgentOrchestrator` y el nuevo `WorkspaceControl`) consumirán únicamente un objeto inmutable `PrincipalContext` entregado por el adaptador `IdentityVerifier`, nunca el payload crudo del token ni consultas directas a `public.auth_user`.
 
 ```python
 @dataclass(frozen=True, slots=True)

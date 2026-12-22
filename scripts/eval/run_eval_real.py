@@ -7,7 +7,7 @@ Calcula métricas IR y RAG estándar:
   - Tasa de rechazo en preguntas sin respuesta (S6-S8)
 
 Modos de ejecución:
-  1. Live HTTP contra RagDocChat (`--chat-url` + `--token`), ejercitando
+  1. Live HTTP contra RagDocsChat (`--chat-url` + `--token`), ejercitando
      PostgreSQL 16 + pgvector HNSW + FTS + RRF + multilingual-e5-small + LLM reales.
      Usa una instancia sintética con el corpus cargado y nombres de archivo únicos.
   2. Evaluación local sobre `tests/fixtures/eval_corpus/ground_truth.json` (sin servicios
@@ -320,7 +320,7 @@ def run_reranker_ab_evaluation(
     """Synthetic A/B evaluation comparing baseline retrieval vs OptionalCrossEncoderReranker (EVO-016)."""
     import sys
 
-    chat_root = str(REPO_ROOT / "backend" / "RagDocChat")
+    chat_root = str(REPO_ROOT / "backend" / "RagDocsChat")
     if chat_root not in sys.path:
         sys.path.insert(0, chat_root)
     from app.domain.embeddings import SearchResult

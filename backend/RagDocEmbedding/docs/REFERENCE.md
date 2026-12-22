@@ -3,7 +3,7 @@
 > Evidencia transversal fechada: [verificación de entrega](../../../docs/release/README.md). Auditoría del servicio, hallazgos y mediciones: [AUDIT.md](AUDIT.md).
 
 ## Overview
-RagDocEmbedding es un microservicio FastAPI que ingiere documentos para el sistema RAG. Conserva el original, extrae texto (con OCR si hace falta), lo divide en fragmentos estructurales y genera embeddings locales E5 en PostgreSQL con pgvector. Expone carga individual y por lotes, reindexación, consulta de estado, sondas de salud y dos funciones opcionales desactivadas por defecto: sincronización de carpetas del servidor y embeddings de consulta para RagDocChat.
+RagDocEmbedding es un microservicio FastAPI que ingiere documentos para el sistema RAG. Conserva el original, extrae texto (con OCR si hace falta), lo divide en fragmentos estructurales y genera embeddings locales E5 en PostgreSQL con pgvector. Expone carga individual y por lotes, reindexación, consulta de estado, sondas de salud y dos funciones opcionales desactivadas por defecto: sincronización de carpetas del servidor y embeddings de consulta para RagDocsChat.
 
 ## API Endpoints
 
@@ -29,7 +29,7 @@ RagDocEmbedding es un microservicio FastAPI que ingiere documentos para el siste
 - `POST /api/v1/documents/sync-local/preview` y `.../apply`: sincronización incremental por SHA-256 de una carpeta del servidor. Está **desactivada por defecto** (`404`); consulta [Sincronización de carpetas locales](#sincronización-de-carpetas-locales).
 
 ### Interno
-- `POST /api/v1/internal/embed-query`: embedding E5 de consulta (`query:`) para RagDocChat. Está **desactivado** (`404`) mientras `EMBEDDING_INTERNAL_TOKEN` esté vacío. Con el token configurado exige la cabecera `X-Internal-Service-Token` con el mismo valor (`403` si falta o no coincide). El gateway web reenvía esta ruta, así que no debe quedar abierta.
+- `POST /api/v1/internal/embed-query`: embedding E5 de consulta (`query:`) para RagDocsChat. Está **desactivado** (`404`) mientras `EMBEDDING_INTERNAL_TOKEN` esté vacío. Con el token configurado exige la cabecera `X-Internal-Service-Token` con el mismo valor (`403` si falta o no coincide). El gateway web reenvía esta ruta, así que no debe quedar abierta.
 
 ### Límites de extracción
 
@@ -108,7 +108,7 @@ Solo se habilita si defines `LOCAL_SYNC_BASE_PATH` con una carpeta dedicada. Esa
 
 ### Embeddings de consulta compartidos
 
-Para que RagDocChat delegue los embeddings de consulta, configura el mismo secreto aleatorio, de al menos 32 caracteres, en `EMBEDDING_INTERNAL_TOKEN` (este servicio) y en `SHARED_EMBEDDING_INTERNAL_TOKEN` (chat). Configura además `SHARED_EMBEDDING_SERVICE_URL`. Sin el token, la ruta queda desactivada.
+Para que RagDocsChat delegue los embeddings de consulta, configura el mismo secreto aleatorio, de al menos 32 caracteres, en `EMBEDDING_INTERNAL_TOKEN` (este servicio) y en `SHARED_EMBEDDING_INTERNAL_TOKEN` (chat). Configura además `SHARED_EMBEDDING_SERVICE_URL`. Sin el token, la ruta queda desactivada.
 
 ### Pruebas
 

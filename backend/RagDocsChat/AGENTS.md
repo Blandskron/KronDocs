@@ -1,4 +1,4 @@
-# RagDocChat
+# RagDocsChat
 
 Skill del componente: [documental-rag](../../.agents/skills/documental-rag/SKILL.md).
 

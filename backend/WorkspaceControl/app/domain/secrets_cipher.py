@@ -1,4 +1,4 @@
-"""Authenticated encryption at rest (`secrets1.<key_id>.<fernet>`) compatible with Auth & RagDocChat."""
+"""Authenticated encryption at rest (`secrets1.<key_id>.<fernet>`) compatible with Auth & RagDocsChat."""
 
 from __future__ import annotations
 

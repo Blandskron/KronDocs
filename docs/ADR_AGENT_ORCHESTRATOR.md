@@ -8,7 +8,7 @@
 
 ## 1. Contexto
 
-El chat documental actual (`RagDocChat`) resuelve consultas *single-turn* con recuperación híbrida (`pgvector` HNSW + FTS + RRF) y citas verificables `[Fuente N]`. Para tareas documentales multi-etapa (investigación entre varios documentos, comparación de contratos, detección de vencimientos, flujos con aprobación humana y reanudación tras reinicios) se requiere orquestación con estado persistente sin comprometer el RAG base ni el arranque en 1 comando de Docker Compose.
+El chat documental actual (`RagDocsChat`) resuelve consultas *single-turn* con recuperación híbrida (`pgvector` HNSW + FTS + RRF) y citas verificables `[Fuente N]`. Para tareas documentales multi-etapa (investigación entre varios documentos, comparación de contratos, detección de vencimientos, flujos con aprobación humana y reanudación tras reinicios) se requiere orquestación con estado persistente sin comprometer el RAG base ni el arranque en 1 comando de Docker Compose.
 
 ## 2. Decisión
 

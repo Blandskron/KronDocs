@@ -31,7 +31,7 @@ services:
 
   rag-document-chat-service:
     build:
-      context: ../../backend/RagDocChat
+      context: ../../backend/RagDocsChat
       dockerfile: Dockerfile
       additional_contexts:
         e5_model: service:e5-model
@@ -79,7 +79,7 @@ services:
   rag-chat-tests:
     profiles: ["test"]
     build:
-      context: ../../backend/RagDocChat
+      context: ../../backend/RagDocsChat
       target: test
     environment:
       DATABASE_URL: postgresql+psycopg://rag_chat_runtime@postgres:5432/documents_db

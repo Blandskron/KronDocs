@@ -1,6 +1,6 @@
 # Auditoría de RagDocEmbedding
 
-Registro persistente de la auditoría técnica, funcional y arquitectónica iniciada el 2026-12-18 sobre `develop` (base `a44c979`). Retoma desde la tabla de estado: un endpoint solo pasa a **validado** con pruebas y evidencia registradas aquí. Alcance: este microservicio, su esquema y rol de base de datos, y sus consumidores directos (web, GoogleDriveImport, RagDocChat y scripts de entrega). Ningún otro servicio se audita aquí.
+Registro persistente de la auditoría técnica, funcional y arquitectónica iniciada el 2026-12-18 sobre `develop` (base `a44c979`). Retoma desde la tabla de estado: un endpoint solo pasa a **validado** con pruebas y evidencia registradas aquí. Alcance: este microservicio, su esquema y rol de base de datos, y sus consumidores directos (web, GoogleDriveImport, RagDocsChat y scripts de entrega). Ningún otro servicio se audita aquí.
 
 ## Inventario
 
@@ -16,7 +16,7 @@ Registro persistente de la auditoría técnica, funcional y arquitectónica inic
 | 8 | `POST /api/v1/documents/{id}/process` | GoogleDriveImport `process_document` | Auth, volumen, extractores, E5, PostgreSQL | Validado |
 | 9 | `POST /api/v1/documents/{id}/reindex` | `demo_flow.py`, `smoke_documental.ps1` | Los mismos que 8 | Validado |
 | 10 | `GET /api/v1/documents/{id}/status` | Web: `waitForDocumentProcessed`; `demo_flow.py` | Auth, PostgreSQL | Validado |
-| 11 | `POST /api/v1/internal/embed-query` | RagDocChat `SharedEmbeddingHttpClient`, solo si se configura `SHARED_EMBEDDING_SERVICE_URL` (no lo hace Compose) | E5 | Validado (desactivado por defecto) |
+| 11 | `POST /api/v1/internal/embed-query` | RagDocsChat `SharedEmbeddingHttpClient`, solo si se configura `SHARED_EMBEDDING_SERVICE_URL` (no lo hace Compose) | E5 | Validado (desactivado por defecto) |
 
 Los endpoints 8 y 9 son el mismo manejador: se conservan como alias porque los usan consumidores distintos. Los endpoints 6, 7 y 11 no tienen consumidores en el despliegue soportado. El gateway web (`/gateway/rag-documents/…` en `frontend/nginx.conf`) reenvía cualquier ruta del servicio, incluidas las internas. El servicio publica además el puerto 8003 en loopback.
 
@@ -97,7 +97,7 @@ Orden por criticidad. Cada ciclo definió criterios de aceptación, implementó 
 - `verify_aud` está desactivado y Auth se consulta en cada petición, igual que en el resto de servicios.
 - Las respuestas incluyen `storage_path`, el nombre interno del original. Se conserva porque la Biblioteca lo usa.
 - Con `LOCAL_SYNC_BASE_PATH` configurado, `apply` no limita el número de archivos por petición. Es una función opcional del operador.
-- RagDocChat solo puede delegar en `embed-query` si se configuran `SHARED_EMBEDDING_INTERNAL_TOKEN` y `EMBEDDING_INTERNAL_TOKEN` con el mismo secreto.
+- RagDocsChat solo puede delegar en `embed-query` si se configuran `SHARED_EMBEDDING_INTERNAL_TOKEN` y `EMBEDDING_INTERNAL_TOKEN` con el mismo secreto.
 - EMB-F01: 50 coincidencias HIGH de Debian 13.8 (14 CVE) sin corrección publicada. Se reevalúan en cada reconstrucción sin caché.
 
 ## Imagen
