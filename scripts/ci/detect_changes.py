@@ -73,7 +73,7 @@ BACKEND_SERVICES = [
     },
     {
         "name": "transfer",
-        "dir": "backend/DocTransfer",
+        "dir": "backend/DocsTransfer",
         "test_service": "transfer-tests",
         "audit_service": "transfer-audit",
         "role_service": "transfer-db-role",

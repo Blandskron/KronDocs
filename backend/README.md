@@ -26,7 +26,7 @@ flowchart LR
 | [DocsSearch](DocsSearch/README.md) | 8004 | Expone búsqueda, detalle y selección de documentos visibles para la identidad vigente. |
 | [DocsAccess](DocsAccess/README.md) | 8005 | Entrega contenido y originales autorizados y coordina el borrado documental. |
 | [DocsLibrary](DocsLibrary/README.md) | 8006 | Organiza carpetas, favoritos y documentos recientes dentro de la biblioteca autorizada. |
-| [DocTransfer](DocTransfer/README.md) | 8007 | Registra el historial privado de cargas y descargas que comunica la web. |
+| [DocsTransfer](DocsTransfer/README.md) | 8007 | Registra el historial privado de cargas y descargas que comunica la web. |
 | [Conversation](Conversation/README.md) | 8008 | Persiste conversaciones y mensajes privados del chat documental y sus vínculos autorizados. |
 | [Profile](Profile/README.md) | 8015 | Gestiona el perfil de contacto y el avatar privado de la cuenta autenticada. |
 | [DocsExport](DocsExport/README.md) | 8016 | Genera y almacena el PDF de una instantánea de chat con historial y descarga privados. |

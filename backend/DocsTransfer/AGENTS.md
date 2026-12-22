@@ -1,4 +1,4 @@
-# Colaborar en DocTransfer
+# Colaborar en DocsTransfer
 
 Skill del componente: [documental-transfer](../../.agents/skills/documental-transfer/SKILL.md).
 

@@ -386,7 +386,7 @@ services:
 
   document-transfer-service:
     build:
-      context: ../../backend/DocTransfer
+      context: ../../backend/DocsTransfer
       dockerfile: Dockerfile
     container_name: document-transfer-service
     cap_drop: ["ALL"]
@@ -426,13 +426,13 @@ services:
   transfer-audit:
     profiles: ["test"]
     build:
-      context: ../../backend/DocTransfer
+      context: ../../backend/DocsTransfer
       target: audit
 
   transfer-tests:
     profiles: ["test"]
     build:
-      context: ../../backend/DocTransfer
+      context: ../../backend/DocsTransfer
       target: test
     environment:
       DATABASE_URL: postgresql+psycopg://document_transfer_runtime@postgres:5432/documents_db

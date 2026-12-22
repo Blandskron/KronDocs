@@ -1,4 +1,4 @@
-# Auditoría de DocTransfer
+# Auditoría de DocsTransfer
 
 Registro persistente de la auditoría técnica, funcional y arquitectónica iniciada el 2026-12-17 sobre `develop` (base `02c0c43`). Retoma desde la tabla de estado: un endpoint solo pasa a **validado** con pruebas y evidencia registradas aquí. Alcance: este microservicio, su esquema compartido y sus consumidores web; ningún otro servicio.
 
@@ -13,7 +13,7 @@ Registro persistente de la auditoría técnica, funcional y arquitectónica inic
 | 5 | `PATCH /api/v1/transfers/{transfer_id}` | Cola del diario: etapa 65, `COMPLETED` o `FAILED` | Auth, PostgreSQL, función de referencia | Validado |
 | 6 | `DELETE /api/v1/transfers/history` | `clearTransferHistory` → botón Limpiar de `TransferModal` | Auth, PostgreSQL | Validado |
 
-No hay endpoints duplicados ni obsoletos. Ningún otro microservicio llama a DocTransfer; solo depende de Auth (identidad vigente) y del esquema documental compartido. GoogleDriveImport no registra aquí sus importaciones.
+No hay endpoints duplicados ni obsoletos. Ningún otro microservicio llama a DocsTransfer; solo depende de Auth (identidad vigente) y del esquema documental compartido. GoogleDriveImport no registra aquí sus importaciones.
 
 ## Línea base
 
