@@ -1,9 +1,9 @@
-# DocAccess
+# DocsAccess
 
 > Evidencia transversal fechada: [verificación de entrega](../../../docs/release/README.md). Runtime Python sin pip/ensurepip; comprobación del grafo durante el build, herramientas en test/audit. Los escaneos fechados anteriores conservan su valor histórico y no describen esta imagen.
 
 ## Overview
-DocAccess is a FastAPI-based microservice responsible for secure access, preview, download, content retrieval, and deletion of documents. It is designed for integration in a microservices architecture, supporting JWT authentication, PostgreSQL persistence, and local file storage resolution.
+DocsAccess is a FastAPI-based microservice responsible for secure access, preview, download, content retrieval, and deletion of documents. It is designed for integration in a microservices architecture, supporting JWT authentication, PostgreSQL persistence, and local file storage resolution.
 
 ## Features
 - Preview documents (inline viewing)

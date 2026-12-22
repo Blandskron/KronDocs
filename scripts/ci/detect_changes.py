@@ -53,7 +53,7 @@ BACKEND_SERVICES = [
     },
     {
         "name": "access",
-        "dir": "backend/DocAccess",
+        "dir": "backend/DocsAccess",
         "test_service": "access-tests",
         "audit_service": "access-audit",
         "role_service": "access-db-role",

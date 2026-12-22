@@ -16,7 +16,7 @@ DocumentSearchPage
 
 Modifica `document_versions`, `tags`, `document_tags`, `document_folders`, `document_folder_items` y `document_favorites`. Consulta `documents`, `document_assignments` y los IDs de `document_embeddings` para contar fragmentos. No abre archivos, no extrae texto ni llama a un proveedor de IA.
 
-Eliminar una carpeta elimina sus descendientes y asociaciones mediante cascadas de PostgreSQL. Conserva documentos, favoritos y archivos. Retirar una asociación o un favorito tampoco borra el documento. La eliminación documental corresponde a DocAccess.
+Eliminar una carpeta elimina sus descendientes y asociaciones mediante cascadas de PostgreSQL. Conserva documentos, favoritos y archivos. Retirar una asociación o un favorito tampoco borra el documento. La eliminación documental corresponde a DocsAccess.
 
 `recent` devuelve documentos `PROCESSED` ordenados por `documents.updated_at`. Representa documentos actualizados, no un historial de visitas del usuario.
 
@@ -96,7 +96,7 @@ Los errores 422 conservan solo `loc`, `msg` y `type`; omiten `input`, `ctx` y el
 
 ## Lectura y organización personal
 
-Recientes, favoritos, contenido de carpeta, conteos y comprobaciones de alta o movimiento aplican la misma política documental que DocSearch y DocAccess.
+Recientes, favoritos, contenido de carpeta, conteos y comprobaciones de alta o movimiento aplican la misma política documental que DocSearch y DocsAccess.
 
 | Concesión | Alcance |
 | --- | --- |

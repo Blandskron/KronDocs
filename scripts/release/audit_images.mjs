@@ -19,7 +19,7 @@ const services = {
   "rag-document-chat-service": ["RagDocChat", 10003],
   "rag-document-embedding-service": ["RagDocEmbedding", 10004],
   "document-search-service": ["DocSearch", 10005],
-  "document-access-service": ["DocAccess", 10004],
+  "document-access-service": ["DocsAccess", 10004],
   "document-library-service": ["DocLibrary", 10006],
   "document-transfer-service": ["DocTransfer", 10007], "profile-service": ["Profile", 10008],
   "document-export-service": ["DocExport", 10009],

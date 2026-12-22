@@ -18,7 +18,7 @@ Codex descubre las skills versionadas en .agents/skills. Los AGENTS.md locales e
 | RagDocEmbedding | [README](../backend/RagDocEmbedding/README.md) | [documental-ingest](../.agents/skills/documental-ingest/SKILL.md) |
 | RagDocChat | [README](../backend/RagDocChat/README.md) | [documental-rag](../.agents/skills/documental-rag/SKILL.md) |
 | DocSearch | [README](../backend/DocSearch/README.md) | [documental-search](../.agents/skills/documental-search/SKILL.md) |
-| DocAccess | [README](../backend/DocAccess/README.md) | [documental-access](../.agents/skills/documental-access/SKILL.md) |
+| DocsAccess | [README](../backend/DocsAccess/README.md) | [documental-access](../.agents/skills/documental-access/SKILL.md) |
 | DocLibrary | [README](../backend/DocLibrary/README.md) | [documental-library](../.agents/skills/documental-library/SKILL.md) |
 | DocTransfer | [README](../backend/DocTransfer/README.md) | [documental-transfer](../.agents/skills/documental-transfer/SKILL.md) |
 | Conversation | [README](../backend/Conversation/README.md) | [documental-conversations](../.agents/skills/documental-conversations/SKILL.md) |

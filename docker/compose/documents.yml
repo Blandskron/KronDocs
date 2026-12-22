@@ -238,7 +238,7 @@ services:
 
   document-access-service:
     build:
-      context: ../../backend/DocAccess
+      context: ../../backend/DocsAccess
       dockerfile: Dockerfile
     container_name: document-access-service
     user: "${ACCESS_UID:-${EMBEDDING_UID:-10004}}:${ACCESS_GID:-${EMBEDDING_GID:-10004}}"
@@ -280,13 +280,13 @@ services:
   access-audit:
     profiles: ["test"]
     build:
-      context: ../../backend/DocAccess
+      context: ../../backend/DocsAccess
       target: audit
 
   access-tests:
     profiles: ["test"]
     build:
-      context: ../../backend/DocAccess
+      context: ../../backend/DocsAccess
       target: test
     environment:
       DATABASE_URL: postgresql+psycopg://document_access_runtime@postgres:5432/documents_db

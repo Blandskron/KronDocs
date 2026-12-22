@@ -102,7 +102,7 @@ Los puertos son los del host en la configuración local predeterminada.
 | [Chat RAG](../backend/RagDocChat/README.md) | 8002 | Recuperación autorizada y respuestas con fuentes. |
 | [Ingesta](../backend/RagDocEmbedding/README.md) | 8003 | Almacenamiento, extracción, indexación y reindexación. |
 | [Búsqueda](../backend/DocSearch/README.md) | 8004 | Búsqueda, detalle y selección documental. |
-| [Acceso](../backend/DocAccess/README.md) | 8005 | Contenido, vista previa, descarga y borrado. |
+| [Acceso](../backend/DocsAccess/README.md) | 8005 | Contenido, vista previa, descarga y borrado. |
 | [Biblioteca](../backend/DocLibrary/README.md) | 8006 | Carpetas, favoritos y documentos recientes. |
 | [Transferencias](../backend/DocTransfer/README.md) | 8007 | Historial de cargas y descargas. |
 | [Conversaciones](../backend/Conversation/README.md) | 8008 | Historial y mensajes de chat. |

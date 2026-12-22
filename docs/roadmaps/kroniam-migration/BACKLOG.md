@@ -14,7 +14,7 @@ Todas las tareas son atómicas, revisables en un único PR hacia `develop` (seg�
 | [KIAM-F1-T04](phases/F1.md#kiam-f1-t04) | F1 | Extraer áreas jerárquicas (`tenant_areas`), grupos documentales y directorio de miembros del espacio a `WorkspaceControl` | Hecha | P1 | 5 | Ninguno | — |
 | [KIAM-F2-T01](phases/F2.md#kiam-f2-t01) | F2 | Crear tabla `public.workspace_principals` en `documents_db` y backfill idempotente conservando `principal_id` legado | Hecha | P0 | 3 | Ninguno | — |
 | [KIAM-F2-T02](phases/F2.md#kiam-f2-t02) | F2 | Reemplazar FK generada `tenant_memberships -> public.auth_user` por FK hacia `workspace_principals` | Hecha | P0 | 3 | Ninguno | — |
-| [KIAM-F2-T03](phases/F2.md#kiam-f2-t03) | F2 | Desacoplar `Profile`, `DocExport`, `GoogleDriveImport` y `DocAccess` de `public.auth_user` y `hash_password` MD5 | Hecha | P0 | 5 | Ninguno | KIAM-F2-T02 |
+| [KIAM-F2-T03](phases/F2.md#kiam-f2-t03) | F2 | Desacoplar `Profile`, `DocExport`, `GoogleDriveImport` y `DocsAccess` de `public.auth_user` y `hash_password` MD5 | Hecha | P0 | 5 | Ninguno | KIAM-F2-T02 |
 | [KIAM-F2-T04](phases/F2.md#kiam-f2-t04) | F2 | Unificar `IdentityVerifier` en los 12 microservicios (soporte `TEXT`/UUID y selector `AUTH_PROVIDER=legacy\|kroniam`) | Hecha | P0 | 5 | Ninguno | KIAM-F1-T04, KIAM-F2-T03 |
 | [KIAM-F3-T01](phases/F3.md#kiam-f3-t01) | F3 | Implementar verificador backend OIDC/OAuth 2.0 contra KronIAM (RFC 7662 / JWKS / RFC 8707 + sync JIT) | Hecha | P0 | 5 | `0.3.0.dev1` (**Cumplido**) | KIAM-F2-T04 |
 | [KIAM-F3-T02](phases/F3.md#kiam-f3-t02) | F3 | Bootstrap declarativo de KronIAM en Compose (1 comando) y soporte de instancia KronIAM remota | Hecha | P0 | 3 | `0.3.0.dev1` (**Cumplido**) | KIAM-F0-T02, KIAM-F3-T01 |
