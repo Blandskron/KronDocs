@@ -8,6 +8,8 @@ Para cerrar cada fila adjuntar al PR revisión, digest cuando aplique, entorno, 
 
 ## Fase 1 · Auditoría y decisión de compatibilidad
 
+La [validación de 1.0.0](../../validacion-kroniam-1.0.0.md) añade evidencia operativa posterior al inventario de partida. Se comprobaron las rutas OIDC, la suspensión en DocsAccess, el importador real y el aislamiento de cinco repositorios con PostgreSQL. El resto de las operaciones HTTP, el catálogo completo instalado y los objetivos de recuperación siguen pendientes. Esta evidencia parcial tampoco cierra las fases 2 a 7.
+
 **Revisión del 22 de diciembre de 2026.** [KI-11](KI-11.md) recoge operaciones, dependencias y 22 pruebas locales aprobadas. [KI-12](KI-12.md) fija la matriz de acceso, las incompatibilidades y el protocolo de medición. Quedan pendientes el contraste con tráfico y PostgreSQL, la línea base medida y la aprobación de objetivos. KI-21 sigue condicionado a ese cierre.
 
 | ID · prioridad · estado | Objetivo, componentes y dependencias | Riesgo y mitigación | Aceptación y pruebas | Reversión |
