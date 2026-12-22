@@ -21,7 +21,7 @@ services:
         condition: service_healthy
   document-export-service:
     build:
-      context: ../../backend/DocExport
+      context: ../../backend/DocsExport
       dockerfile: Dockerfile
     container_name: document-export-service
     environment:
@@ -62,7 +62,7 @@ services:
   export-tests:
     profiles: ["test"]
     build:
-      context: ../../backend/DocExport
+      context: ../../backend/DocsExport
       target: test
     environment:
       EXPORT_TEST_RUNTIME_PASSWORD: ${EXPORT_DB_PASSWORD:-blandskron-local-export}
@@ -78,7 +78,7 @@ services:
   export-audit:
     profiles: ["test"]
     build:
-      context: ../../backend/DocExport
+      context: ../../backend/DocsExport
       target: audit
     volumes:
       - ../../scripts/export:/export-checks:ro

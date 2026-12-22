@@ -1,4 +1,4 @@
-# DocExport
+# DocsExport
 
 Genera y almacena PDFs con historial y descarga privados mediante un registro extensible de renderers (`chat_snapshot` para instantáneas de chat y `studio_artifact` para artefactos de Knowledge Studio).
 

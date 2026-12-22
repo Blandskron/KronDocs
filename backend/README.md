@@ -29,7 +29,7 @@ flowchart LR
 | [DocTransfer](DocTransfer/README.md) | 8007 | Registra el historial privado de cargas y descargas que comunica la web. |
 | [Conversation](Conversation/README.md) | 8008 | Persiste conversaciones y mensajes privados del chat documental y sus vínculos autorizados. |
 | [Profile](Profile/README.md) | 8015 | Gestiona el perfil de contacto y el avatar privado de la cuenta autenticada. |
-| [DocExport](DocExport/README.md) | 8016 | Genera y almacena el PDF de una instantánea de chat con historial y descarga privados. |
+| [DocsExport](DocsExport/README.md) | 8016 | Genera y almacena el PDF de una instantánea de chat con historial y descarga privados. |
 | [GoogleDriveImport](GoogleDriveImport/README.md) | 8017 | Conecta Google Drive mediante OAuth PKCE y coordina importaciones recuperables hacia Ingesta. |
 | [KnowledgeStudio](KnowledgeStudio/README.md) | 8018 | Servicio opcional (`STUDIO_ENABLED=true`, overlay `docker/compose/studio.yml`) para artefactos con citas verificadas, visualizaciones deterministas y estudio offline. |
 | [AgentOrchestrator](AgentOrchestrator/README.md) | 8019 | Servicio opcional (`AGENTS_ENABLED=true`, overlay `docker/compose/agents.yml`) para orquestación agéntica multi-paso, checkpoints en `agents.*`, aprobación humana, cuotas, análisis determinista y handoff a Studio/PDF. |

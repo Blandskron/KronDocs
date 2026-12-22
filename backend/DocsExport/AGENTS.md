@@ -1,4 +1,4 @@
-# Trabajar en DocExport
+# Trabajar en DocsExport
 
 Skill del componente: [documental-export](../../.agents/skills/documental-export/SKILL.md).
 

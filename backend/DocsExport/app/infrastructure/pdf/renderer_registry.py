@@ -1,4 +1,4 @@
-"""Registry of DocExport renderers by `source_type` (R4-04).
+"""Registry of DocsExport renderers by `source_type` (R4-04).
 
 Preserves the existing `chat_message` PDF contract untouched while adding
 support for `studio_artifact` exports (Markdown/PDF payload preparation).

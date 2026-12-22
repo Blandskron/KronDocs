@@ -1,4 +1,4 @@
-"""Knowledge Studio & DocExport handoff adapter for human-approved agent outputs (AG-012)."""
+"""Knowledge Studio & DocsExport handoff adapter for human-approved agent outputs (AG-012)."""
 
 from __future__ import annotations
 

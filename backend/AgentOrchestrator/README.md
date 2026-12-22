@@ -24,7 +24,7 @@ Puerto local **8019**.
 - `GET /api/v1/agents/runs`, `GET /api/v1/agents/runs/{run_id}` y `GET /api/v1/agents/runs/{run_id}/checkpoints`: historial, detalle y metadatos de checkpoints estrictamente aislados por `(tenant_id, user_id)`.
 - `GET /api/v1/agents/runs/{run_id}/stream`: flujo SSE de pasos, aprobación y estado final.
 - `POST /api/v1/agents/runs/{run_id}/analyze`: análisis determinista de fechas, vencimientos, montos y comparativa de cláusulas sin coste extra de LLM.
-- `GET /api/v1/agents/runs/{run_id}/export?format=markdown|csv` y `POST /api/v1/agents/runs/{run_id}/export-pdf`: exportación directa Markdown/CSV seguro y handoff PDF hacia `DocExport`.
+- `GET /api/v1/agents/runs/{run_id}/export?format=markdown|csv` y `POST /api/v1/agents/runs/{run_id}/export-pdf`: exportación directa Markdown/CSV seguro y handoff PDF hacia `DocsExport`.
 - `POST /api/v1/agents/runs/{run_id}/resume`: aprobación o rechazo humano explícito (Human-in-the-Loop) con handoff a Knowledge Studio.
 - `POST /api/v1/agents/runs/{run_id}/cancel`: cancelación cooperativa verificada antes de cada nodo y herramienta.
 - `GET /api/v1/health/deep` requiere autenticación y comprueba lectura de la tabla de ejecuciones cuando hay PostgreSQL configurado. Sin base de datos indica `memory_fallback`.
@@ -40,7 +40,7 @@ El chat conserva la clave de operación en memoria si falla la respuesta y se re
 
 El análisis conserva la decisión humana al repetir el procesamiento de una misma evidencia. Solo persiste vencimientos y penalizaciones con cita verificable. Los riesgos agregados quedan en la respuesta. Los identificadores nuevos no consolidan hallazgos históricos.
 
-La descarga PDF usa el identificador devuelto por DocExport y su cliente autenticado. Si falla la generación, el chat ofrece la versión Markdown. Las métricas son locales al proceso y excluyen las repeticiones idempotentes.
+La descarga PDF usa el identificador devuelto por DocsExport y su cliente autenticado. Si falla la generación, el chat ofrece la versión Markdown. Las métricas son locales al proceso y excluyen las repeticiones idempotentes.
 
 ## Arquitectura interna
 

@@ -93,7 +93,7 @@ BACKEND_SERVICES = [
     },
     {
         "name": "export",
-        "dir": "backend/DocExport",
+        "dir": "backend/DocsExport",
         "test_service": "export-tests",
         "audit_service": "export-audit",
         "role_service": "export-db-role",

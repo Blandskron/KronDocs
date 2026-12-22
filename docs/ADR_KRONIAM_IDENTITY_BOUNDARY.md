@@ -12,7 +12,7 @@
 El servicio interno `backend/Auth` (Django + SimpleJWT) concentra actualmente responsabilidades heterogéneas que acoplan a los microservicios documentales y a la base `documents_db` con detalles internos de implementación:
 
 1. **Acoplamiento de esquema y tipo de identificador:** `public.auth_user` usa clave primaria entera (`int32`), la tabla `public.tenant_memberships` impone una columna generada `auth_user_id bigint` con `FOREIGN KEY` hacia `public.auth_user(id)`, y los verificadores de 11 microservicios exigen `user_id` entero positivo (`int > 0`), incompatible con sujetos `sub` UUIDv4 estándar de OIDC/KronIAM.
-2. **Acoplamiento de revocación por hash MD5 de contraseña:** `Profile`, `DocExport` y `GoogleDriveImport` validan el claim propietario `hash_password` (MD5 hexadecimal de `auth_user.password`) mediante funciones SQL `SECURITY DEFINER` que consultan directamente `public.auth_user`.
+2. **Acoplamiento de revocación por hash MD5 de contraseña:** `Profile`, `DocsExport` y `GoogleDriveImport` validan el claim propietario `hash_password` (MD5 hexadecimal de `auth_user.password`) mediante funciones SQL `SECURITY DEFINER` que consultan directamente `public.auth_user`.
 3. **Claims pesados sin estándares OIDC:** Los JWT RS256 emitidos por `Auth` incrustan 24 claims (incluyendo `tenant_memberships` completo y alias duplicados `grupos`/`permisos`), omiten `sub`, `iss`, `aud` y `kid`, y se verifican montando un archivo `public.pem` mediante volumen Docker compartido (`auth_verification_keys`) sin descubrimiento OIDC ni JWKS.
 4. **Lógica de producto dentro del servicio de identidad:** `Auth` administra rutas de configuración de IA (`/api/integrations/*`, cifrado `secrets1.` de Groq y descargas/reanudación de Ollama), consulta de auditoría de negocio (`GET /api/audit-logs/`) y árboles jerárquicos de áreas documentales (`tenant_areas`).
 
@@ -30,7 +30,7 @@ Para migrar gradualmente hacia la imagen oficial de Docker Hub [`blandskron/kron
 
 ### 2.2 Contrato canónico interno `PrincipalContext`
 
-Todos los microservicios backend de KronDocs (`RagDocChat`, `RagDocEmbedding`, `DocSearch`, `DocsAccess`, `DocLibrary`, `DocTransfer`, `Conversation`, `Profile`, `DocExport`, `GoogleDriveImport`, `KnowledgeStudio`, `AgentOrchestrator` y el nuevo `WorkspaceControl`) consumirán únicamente un objeto inmutable `PrincipalContext` entregado por el adaptador `IdentityVerifier`, nunca el payload crudo del token ni consultas directas a `public.auth_user`.
+Todos los microservicios backend de KronDocs (`RagDocChat`, `RagDocEmbedding`, `DocSearch`, `DocsAccess`, `DocLibrary`, `DocTransfer`, `Conversation`, `Profile`, `DocsExport`, `GoogleDriveImport`, `KnowledgeStudio`, `AgentOrchestrator` y el nuevo `WorkspaceControl`) consumirán únicamente un objeto inmutable `PrincipalContext` entregado por el adaptador `IdentityVerifier`, nunca el payload crudo del token ni consultas directas a `public.auth_user`.
 
 ```python
 @dataclass(frozen=True, slots=True)
