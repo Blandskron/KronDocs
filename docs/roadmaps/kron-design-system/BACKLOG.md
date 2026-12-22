@@ -15,7 +15,6 @@ Solo aparecen tareas abiertas. La última columna indica qué otras tareas abier
 | [KDS-E02-C08-T001](stages/E02.md#kds-e02-c08-t001) | Investigar e implementar `Tooltip` accesible (FB-12) | P3 | 3 | — |
 | [KDS-E02-C12-T001](stages/E02.md#kds-e02-c12-t001) | `Pagination` sobre `k-nav` y migración de `LibraryPagination` | P2 | 2 | — |
 | [KDS-E02-C13-T001](stages/E02.md#kds-e02-c13-t001) | `Skeleton` y `Spinner` + `PageState` | P2 | 2 | — |
-| [KDS-E02-C14-T001](stages/E02.md#kds-e02-c14-t001) | `EmptyState` (FB-01) con primera acción | P1 | 2 | — |
 | [KDS-E02-C15-T001](stages/E02.md#kds-e02-c15-t001) | `ErrorState` y fallback de `ErrorBoundary` | P1 | 2 | — |
 | [KDS-E02-C16-T001](stages/E02.md#kds-e02-c16-t001) | `Progress` determinado e indeterminado (FB-16) | P2 | 2 | — |
 | [KDS-E03-C01-T001](stages/E03.md#kds-e03-c01-t001) | Auditar landing: axe, Lighthouse, enlaces y promesas | P2 | 2 | — |

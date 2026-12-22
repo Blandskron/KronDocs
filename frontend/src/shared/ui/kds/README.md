@@ -290,3 +290,31 @@ import { Icon } from "@/shared/ui/kds/Icon.tsx";
 ```
 
 Omite label cuando el texto adyacente ya expresa el significado. Si el icono identifica por sí solo un estado, indica un nombre y se expondrá como imagen. En un botón de solo icono, asigna el nombre al botón y deja el SVG decorativo.
+
+## EmptyState
+
+[EmptyState](../EmptyState.tsx) es el estado vacío reutilizable (extensión FB-01 en [empty-state.css](../../styles/extensions/empty-state.css)). También lo consume `PageState` cuando se activa `empty`.
+
+```tsx
+import { FileText } from "lucide-react";
+import { EmptyState } from "@/shared/ui/EmptyState.tsx";
+import { Button } from "@/shared/ui/kds/Button.tsx";
+
+<EmptyState
+  icon={FileText}
+  title="Aún no hay documentos"
+  description="Sube un PDF, DOCX o Markdown para empezar a consultar tu espacio."
+  action={
+    <Button variant="primary" onClick={openUpload}>
+      Subir documento
+    </Button>
+  }
+/>;
+```
+
+**Guía de copy.**
+
+- **Título:** indica el estado actual en 3–6 palabras sin jerga técnica («Aún no hay documentos», «Sin resultados para esta búsqueda»).
+- **Descripción:** una frase breve que explique qué aparecerá aquí o cómo desbloquear la vista; omítela si el título basta.
+- **Acción principal:** un único verbo en infinitivo y concreto («Subir documento», «Limpiar filtros»). Usa `secondaryAction` solo cuando exista una alternativa real y nunca más de dos botones.
+- **Jerarquía:** ajusta `headingLevel` (`h1`, `h2` o `h3`) al nivel semántico de la pantalla; el icono es siempre decorativo (`aria-hidden="true"`).
