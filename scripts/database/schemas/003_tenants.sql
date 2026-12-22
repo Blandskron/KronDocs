@@ -5,10 +5,18 @@ CREATE TABLE IF NOT EXISTS tenants (
     status TEXT NOT NULL DEFAULT 'ACTIVE',
     created_by_user_id TEXT,
     metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
+    external_org_id TEXT,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     CONSTRAINT tenants_status_check CHECK (status IN ('ACTIVE', 'SUSPENDED', 'DISABLED'))
 );
+
+ALTER TABLE tenants
+    ADD COLUMN IF NOT EXISTS external_org_id TEXT;
+
+CREATE UNIQUE INDEX IF NOT EXISTS tenants_external_org_id_unique
+    ON tenants (external_org_id)
+    WHERE external_org_id IS NOT NULL AND length(btrim(external_org_id)) > 0;
 
 CREATE TABLE IF NOT EXISTS tenant_areas (
     area_id TEXT PRIMARY KEY DEFAULT gen_random_uuid()::text,

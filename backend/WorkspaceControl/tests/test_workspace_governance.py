@@ -79,3 +79,61 @@ def test_workspace_members_lists_principals_for_member() -> None:
         assert body[0]["principal_id"] == "550e8400-e29b-41d4-a716-446655440000"
     finally:
         app.dependency_overrides.clear()
+
+
+def test_sync_organization_rejects_non_admin() -> None:
+    principal = PrincipalContext(
+        principal_id="u-1",
+        is_platform_admin=False,
+        active_tenant_id="tenant-a",
+        memberships=(TenantMembershipContext(tenant_id="tenant-a", role="USER"),),
+    )
+    mock_session = MagicMock()
+    app.dependency_overrides[get_current_principal] = lambda: principal
+    app.dependency_overrides[get_db_session] = lambda: mock_session
+    try:
+        client = TestClient(app)
+        resp = client.post(
+            "/api/workspace/organizations/sync/",
+            json={"external_org_id": "org-uuid-1", "name": "Acme Corp"},
+        )
+        assert resp.status_code == 403
+    finally:
+        app.dependency_overrides.clear()
+
+
+def test_workspace_directory_returns_local_members_in_legacy_mode() -> None:
+    principal = PrincipalContext(
+        principal_id="u-1",
+        is_platform_admin=False,
+        active_tenant_id="tenant-a",
+        memberships=(TenantMembershipContext(tenant_id="tenant-a", role="USER"),),
+    )
+    mock_session = MagicMock()
+    rows_res = MagicMock()
+    rows_res.mappings.return_value.all.return_value = [
+        {
+            "membership_id": "m-1",
+            "tenant_id": "tenant-a",
+            "user_id": "u-1",
+            "area_id": None,
+            "role": "USER",
+            "status": "ACTIVE",
+            "email": "user@krondocs.local",
+            "display_name": "Demo User",
+            "principal_status": "ACTIVE",
+        }
+    ]
+    mock_session.execute.return_value = rows_res
+    app.dependency_overrides[get_current_principal] = lambda: principal
+    app.dependency_overrides[get_db_session] = lambda: mock_session
+    try:
+        client = TestClient(app)
+        resp = client.get("/api/workspace/directory/")
+        assert resp.status_code == 200
+        body = resp.json()
+        assert body["source"] == "local"
+        assert len(body["members"]) == 1
+        assert body["members"][0]["source"] == "local"
+    finally:
+        app.dependency_overrides.clear()

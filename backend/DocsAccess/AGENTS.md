@@ -15,4 +15,4 @@ Lee el [README](README.md), las [reglas raíz](../../AGENTS.md) y la [verificaci
 - Valida Compose desde la raíz y registra las comprobaciones pendientes en el PR.
 - Ejecuta las operaciones de aplicación con `document_access_runtime`. Reserva `ACCESS_TEST_DATABASE_URL` para preparar, inspeccionar y retirar registros sintéticos. Conserva los bloqueos de autoridad en las funciones SQL con propietario sin login.
 - Mantén pruebas, auditoría y ejecución en etapas Docker separadas. Comprueba `access-audit` y los permisos SQL antes de cerrar cambios de dependencias o persistencia.
-- Al cambiar metadatos, contrasta el DTO con el adaptador de AgentOrchestrator y prueba los mismos permisos que para contenido. Actualiza [el registro de ciclos](docs/AUDIT.md).
+- Al cambiar metadatos, contrasta el DTO con el adaptador de AgentOrchestrator y prueba los mismos permisos que para contenido. Actualiza el registro de ciclos.

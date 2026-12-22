@@ -2,7 +2,7 @@
 
 Entrega contenido y originales autorizados y coordina el borrado documental.
 
-Consulta la [auditoría por operación](docs/AUDIT.md) y la [referencia HTTP](docs/REFERENCE.md). La imagen utiliza Python 3.12 sobre Alpine y conserva el UID de acceso al volumen compartido.
+Consulta la auditoría por operación y la [referencia HTTP](docs/REFERENCE.md). La imagen utiliza Python 3.12 sobre Alpine y conserva el UID de acceso al volumen compartido.
 
 ## Recorrido
 

@@ -13,4 +13,4 @@ Lee las [instrucciones del ámbito](../../../backend/DocsLibrary/AGENTS.md) y ab
 
 ## Contratos de biblioteca
 
-Revisa la [matriz de operaciones](../../../backend/DocsLibrary/docs/AUDIT.md) y actualiza tests/test_library_contract.py al cambiar rutas. Comprueba con el rol de ejecución la conservación de empresa en PATCH, el catálogo con varias membresías y la numeración compartida entre editores. Prueba el reintento de una página fallida y distingue errores de listas vacías.
+Revisa la matriz de operaciones y actualiza tests/test_library_contract.py al cambiar rutas. Comprueba con el rol de ejecución la conservación de empresa en PATCH, el catálogo con varias membresías y la numeración compartida entre editores. Prueba el reintento de una página fallida y distingue errores de listas vacías.

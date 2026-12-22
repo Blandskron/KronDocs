@@ -435,8 +435,23 @@ def _verify_kroniam_token(token: str, settings: Settings, session: Session) -> P
     principal = _resolve_or_provision_principal(session, issuer, claims)
     principal_id = str(principal["principal_id"])
     memberships = _load_memberships(session, principal_id)
+
     active_tenant_id = memberships[0].tenant_id if memberships else None
     active_role = memberships[0].role if memberships else None
+
+    external_org_id = str(claims.get("organization") or claims.get("org_id") or "").strip()
+    if external_org_id:
+        mapped = session.execute(
+            text("SELECT tenant_id FROM public.tenants WHERE external_org_id = :org_id AND status = 'ACTIVE'"),
+            {"org_id": external_org_id},
+        ).first()
+        if mapped is not None:
+            active_tenant_id = str(mapped[0])
+            for m in memberships:
+                if m.tenant_id == active_tenant_id:
+                    active_role = m.role
+                    break
+
     return PrincipalContext(
         principal_id=principal_id,
         email=str(principal["email"] or ""),

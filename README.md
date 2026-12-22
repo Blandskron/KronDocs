@@ -2,7 +2,7 @@
 
 > **Turn Documents into Intelligence.** · *Open Source · By BLANDSKRON*  
 > **Landing oficial (GitHub Pages):** [https://blandskron.github.io/KronDocs/](https://blandskron.github.io/KronDocs/) · **Código fuente de la landing:** [index.html](index.html)  
-> **Guía de marca y Design System:** [BRAND_GUIDELINES.md](docs/BRAND_GUIDELINES.md) · [DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md) · [ROADMAP.md](docs/ROADMAP.md)
+> **Guía de marca y Design System:** [BRAND_GUIDELINES.md](docs/BRAND_GUIDELINES.md) · [KDS Adaptadores](frontend/src/shared/ui/kds/README.md) · [ROADMAP.md](docs/ROADMAP.md)
 
 Plataforma de código abierto para inteligencia y gestión documental, desarrollada por **BLANDSKRON** (anteriormente denominada *AgenteIADocumental* / *Blandskron Documental*). Permite cargar y organizar documentos, buscar por contenido (vectorial + texto completo) y hacer preguntas con respuestas que citan sus fuentes verificables. Desde la interfaz puedes revisar fragmentos recuperados, activar el modo de lectura editorial (`Source Serif 4`), guardar conversaciones, exportar respuestas a PDF y elegir entre **Groq** (nube) u **Ollama local** sin editar código ni reiniciar contenedores.
 
@@ -68,7 +68,7 @@ Recorrido narrado completo (`04:00 min`, `1280×800 HD`, audio AAC en español +
 | Guía | Contenido |
 | --- | --- |
 | [Guía de marca](docs/BRAND_GUIDELINES.md) | Identidad KronDocs, isotipo, paleta WCAG 2.2 AA, tipografía y recursos SVG. |
-| [Design System](docs/DESIGN_SYSTEM.md) | Tokens, Floating Glassmorphism, primitivas React y checklist de accesibilidad. |
+| [Marca y Design System](docs/BRAND_GUIDELINES.md) | Identidad KronDocs KDS, tokens, recursos de marca y adaptadores React. |
 | [Roadmap KronDocs](docs/ROADMAP.md) | Trabajo pendiente: adopción de KronDesignSystem, con backlog, validación y riesgos. |
 | [Arquitectura](docs/architecture.md) | Topología, límites de confianza, secuencia RAG/PDF y mapa de servicios. |
 | [Operación local](docs/operations.md) | Requisitos mínimos, modos de despliegue, respaldos, restauración, solución de problemas y desinstalación. |

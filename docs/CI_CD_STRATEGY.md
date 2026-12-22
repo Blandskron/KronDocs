@@ -1,4 +1,4 @@
-# Estrategia de CI/CD y Ramas — Blandskron Documental
+# Estrategia de CI/CD y Ramas — KronDocs
 
 Esta guía documenta la auditoría de GitHub Actions, la estrategia de ramas (`main`, `develop`, `feature/*`, tags `v*`), la separación entre CI rápido, integración completa y CD, la configuración recomendada de protección de ramas y el plan de migración para PRs abiertos.
 

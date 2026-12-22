@@ -7,7 +7,7 @@ Codex descubre las skills versionadas en .agents/skills. Los AGENTS.md locales e
 | Ámbito | Entrada | Skill |
 | --- | --- | --- |
 | Documentación y arquitectura | [docs/maintainers.md](maintainers.md) | [ui-ux-pro-max](../.agents/skills/ui-ux-pro-max/SKILL.md) |
-| Marca y Design System | [BRAND_GUIDELINES](BRAND_GUIDELINES.md) · [DESIGN_SYSTEM](DESIGN_SYSTEM.md) | [ui-ux-pro-max](../.agents/skills/ui-ux-pro-max/SKILL.md) |
+| Marca y Design System | [BRAND_GUIDELINES](BRAND_GUIDELINES.md) · [KDS](../frontend/src/shared/ui/kds/README.md) | [ui-ux-pro-max](../.agents/skills/ui-ux-pro-max/SKILL.md) |
 | Roadmap KronDocs | [ROADMAP](ROADMAP.md) | [documental-project](../.agents/skills/documental-project/SKILL.md) |
 | Adopción de KronDesignSystem | [Iniciativa KDS](roadmaps/kron-design-system/README.md) · [Backlog](roadmaps/kron-design-system/BACKLOG.md) | [documental-frontend](../.agents/skills/documental-frontend/SKILL.md) |
 | Migración a KronIAM | [Plan](roadmaps/kroniam-migration/README.md) · [Backlog](roadmaps/kroniam-migration/BACKLOG.md) | [documental-project](../.agents/skills/documental-project/SKILL.md) |
@@ -25,6 +25,7 @@ Codex descubre las skills versionadas en .agents/skills. Los AGENTS.md locales e
 | Profile | [README](../backend/Profile/README.md) | [documental-profile](../.agents/skills/documental-profile/SKILL.md) |
 | DocsExport | [README](../backend/DocsExport/README.md) | [documental-export](../.agents/skills/documental-export/SKILL.md) |
 | GoogleDriveImport | [README](../backend/GoogleDriveImport/README.md) | [documental-drive](../.agents/skills/documental-drive/SKILL.md) |
+| WorkspaceControl | [README](../backend/WorkspaceControl/README.md) | [documental-backend](../.agents/skills/documental-backend/SKILL.md) |
 | KnowledgeStudio (opcional) | [README](../backend/KnowledgeStudio/README.md) | [documental-backend](../.agents/skills/documental-backend/SKILL.md) |
 | AgentOrchestrator (opcional) | [README](../backend/AgentOrchestrator/README.md) | [documental-backend](../.agents/skills/documental-backend/SKILL.md) |
 | CodeSandboxRunner (opcional) | [README](../backend/CodeSandboxRunner/README.md) | [documental-backend](../.agents/skills/documental-backend/SKILL.md) |

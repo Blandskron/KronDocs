@@ -10,4 +10,4 @@ Lee las [instrucciones del ámbito](../../../backend/Auth/AGENTS.md) y abre desd
 1. Para login, refresh y cambios de claims, revisa rutas, serializers, usuarios y consumidores JWT en conjunto.
 2. Distingue administración global de permisos por empresa y verifica ambas con PostgreSQL.
 3. Comprueba el orden de migración, bootstrap e integridad antes de cambiar tablas o claves.
-4. Contrasta método, ruta, códigos y consumidor con el [registro de operaciones](../../../backend/Auth/docs/AUDIT.md). Al cambiar las descargas de Ollama, prueba dos conexiones con el rol de ejecución, deduplicación y aislamiento por empresa sin descargar pesos.
+4. Contrasta método, ruta, códigos y consumidor con el registro de operaciones. Al cambiar las descargas de Ollama, prueba dos conexiones con el rol de ejecución, deduplicación y aislamiento por empresa sin descargar pesos.

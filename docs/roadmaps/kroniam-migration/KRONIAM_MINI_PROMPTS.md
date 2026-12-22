@@ -7,7 +7,7 @@ Cada mini-prompt de este catálogo corresponde **exclusivamente a capacidades pr
 > [!IMPORTANT]
 > **Modo de uso:** Ejecuta cada mini-prompt pendiente de forma independiente dentro del repositorio [`https://github.com/Blandskron/KronIAM`](https://github.com/Blandskron/KronIAM) respetando el orden de bloques de su `docs/13-roadmap.md`. Ningún prompt introduce vocabulario, permisos ni dependencias de ningún producto consumidor concreto.
 >
-> **Estado verificado con `blandskron/kroniam:0.3.0.dev1` (`2026-12-21`):** **`MP-01`, `MP-02`, `MP-03` y `MP-04` ya fueron implementados y verificados en vivo** (OIDC/OAuth 2.0 completo, `KRONIAM_INTERNAL_URL`, roles por aplicación y `kroniam register-application <manifest.toml>`). Los mini-prompts aún pendientes en upstream son **`MP-05` a `MP-10`** (`E4`–`E6` y multi-arch/licencia).
+> **Estado verificado con `blandskron/kroniam:0.4.0.dev1` (`2026-12-22`):** **`MP-01`, `MP-02`, `MP-03`, `MP-04`, `MP-07` y `MP-10` ya fueron implementados y verificados** (OIDC/OAuth 2.0 conforme, `KRONIAM_INTERNAL_URL`, roles por aplicación, `kroniam register-application`, organizaciones con claim `organization` en token + API `/api/v1/organizations/{id}/members/`, imagen multi-arch `amd64`/`arm64` y licencia). Los mini-prompts aún pendientes en upstream son **`MP-05`, `MP-06`, `MP-08` y `MP-09`**.
 
 ---
 

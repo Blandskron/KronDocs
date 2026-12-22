@@ -171,7 +171,7 @@ def verify_kroniam_bearer(token: str) -> dict[str, Any]:
     raw_roles = payload.get("roles") if isinstance(payload.get("roles"), list) else []
     roles = [str(r).strip() for r in raw_roles if str(r).strip()]
     is_super = any(r.lower() == "superadmin" for r in roles)
-    active_tenant = str(payload.get("org_id") or payload.get("active_tenant_id") or "default").strip()
+    active_tenant = str(payload.get("organization") or payload.get("org_id") or payload.get("active_tenant_id") or "default").strip()
 
     normalized: dict[str, Any] = {
         "user_id": sub,

@@ -25,7 +25,7 @@ Puerto local **8003**.
 ## Guías
 
 - [Contrato HTTP y autorización](docs/REFERENCE.md#api-endpoints).
-- [Auditoría, hallazgos y mediciones](docs/AUDIT.md).
+- Auditoría, hallazgos y mediciones.
 - [Operación y configuración](docs/REFERENCE.md#running-the-service).
 - [Instrucciones del componente](AGENTS.md) y [skill documental-ingest](../../.agents/skills/documental-ingest/SKILL.md).
 - [Mapa del backend](../README.md) y [verificación de entrega](../../docs/release/README.md).

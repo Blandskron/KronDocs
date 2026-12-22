@@ -10,10 +10,10 @@ Plan arquitectónico y operativo para sustituir gradualmente el servicio interno
 | [Compatibilidad y separación de responsabilidades](COMPATIBILITY_AND_RESPONSIBILITIES.md) | Frontera exacta entre IAM universal y dominio KronDocs, auditoría real contra `blandskron/kroniam:0.1.0.dev1` (`df85c31`) y brechas detectadas |
 | [Mini-prompts para KronIAM](KRONIAM_MINI_PROMPTS.md) | Prompts independientes, agnósticos y accionables para verificar o implementar capacidades de IAM universal en `Blandskron/KronIAM` |
 | [Backlog priorizado](BACKLOG.md) | Índice maestro de las 24 tareas (`F0`–`F6`) ordenadas por prioridad, puntos, gates de KronIAM y dependencias |
-| [F0 · Contratos frontera y preview aislado](phases/F0.md) | ADR de identidad desacoplada y overlay opcional de prueba con `blandskron/kroniam:0.1.0.dev1` |
-| [F1 · Extracción de dominio desde Auth](phases/F1.md) | Extracción de integraciones IA (Groq/Ollama), auditoría de negocio y estructura documental (`WorkspaceControl`) |
-| [F2 · Desacoplamiento SQL y verificador unificado](phases/F2.md) | Proyección `workspace_principals`, eliminación de FKs/funciones SQL atadas a `public.auth_user` y adaptador `IdentityVerifier` |
-| [F3 · Integración OIDC / OAuth 2.0](phases/F3.md) | Validación estándar RFC 7662 / JWKS / RFC 8707, bootstrap declarativo Compose/remoto y PKCE S256 en frontend |
+| F0 · Contratos frontera y preview aislado *(Hecha)* | ADR de identidad desacoplada y overlay opcional con `blandskron/kroniam:0.4.0.dev1` |
+| F1 · Extracción de dominio desde Auth *(Hecha)* | Extracción de integraciones IA (Groq/Ollama), auditoría de negocio y estructura documental (`WorkspaceControl`) |
+| F2 · Desacoplamiento SQL y verificador unificado *(Hecha)* | Proyección `workspace_principals`, eliminación de FKs/funciones SQL atadas a `public.auth_user` y adaptador `IdentityVerifier` |
+| F3 · Integración OIDC / OAuth 2.0 *(Hecha)* | Validación estándar RFC 7662 / JWKS / RFC 8707, bootstrap declarativo Compose/remoto y PKCE S256 en frontend |
 | [F4 · Migración de datos y multiempresa](phases/F4.md) | Migración idempotente de usuarios/membresías, multiorganización, delegación de `/admin` y paridad Google/SMTP/MCP |
 | [F5 · Coexistencia controlada, cutover y CI/CD](phases/F5.md) | Conmutación de autoridad única, simulacro de rollback, actualización de `verify.mjs`, respaldos y pipelines |
 | [F6 · Retiro definitivo de Auth interno](phases/F6.md) | Eliminación de `backend/Auth`, contenedores/volúmenes legados, tablas Django en `documents_db` y código muerto |
@@ -109,10 +109,10 @@ Para evitar migraciones masivas de claves primarias/foráneas sobre datos histó
 
 | Fase | Nombre | Gate de KronIAM | Resultado verificable |
 |---|---|---|---|
-| **[F0](phases/F0.md)** | Contratos frontera y preview aislado | `0.1.0.dev1` (actual) | ADR aprobado y `blandskron/kroniam:0.1.0.dev1` arrancando aislado en perfil opcional sin tocar `Auth` |
-| **[F1](phases/F1.md)** | Extracción de dominio desde `Auth` | Ninguno (100 % local) | `WorkspaceControl` asume `/api/integrations/*` (Groq/Ollama), `/api/audit-logs/` y áreas/grupos documentales |
-| **[F2](phases/F2.md)** | Desacoplamiento SQL y `IdentityVerifier` | Ninguno (100 % local) | `workspace_principals` activo; fin de FKs/funciones SQL contra `public.auth_user` y fin de `user_id: int` / `hash_password` |
-| **[F3](phases/F3.md)** | Integración estándar OIDC / OAuth 2.0 | KronIAM `>= 0.3.0` (`E3`) | Backend valida tokens de KronIAM (RFC 7662 / JWKS / RFC 8707), bootstrap Compose automatizado y login PKCE en React |
+| **F0** *(Hecha)* | Contratos frontera y preview aislado | `0.4.0.dev1` (**Cumplido**) | ADR aprobado y `blandskron/kroniam:0.4.0.dev1` arrancando aislado en perfil opcional sin tocar `Auth` |
+| **F1** *(Hecha)* | Extracción de dominio desde `Auth` | Ninguno (100 % local) | `WorkspaceControl` asume `/api/integrations/*` (Groq/Ollama), `/api/audit-logs/` y áreas/grupos documentales |
+| **F2** *(Hecha)* | Desacoplamiento SQL y `IdentityVerifier` | Ninguno (100 % local) | `workspace_principals` activo; fin de FKs/funciones SQL contra `public.auth_user` y fin de `user_id: int` / `hash_password` |
+| **F3** *(Hecha)* | Integración estándar OIDC / OAuth 2.0 | `0.3.0.dev1` (**Cumplido**) | Backend valida tokens de KronIAM (RFC 7662 / JWKS / RFC 8707), bootstrap Compose automatizado y login PKCE en React |
 | **[F4](phases/F4.md)** | Migración de datos y paridad multiempresa | KronIAM `>= 1.0.0` / `1.1.0` (`E4`+`E5`/`E6`) | Usuarios y empresas migrados sin pérdida; multiorganización, Google OIDC, SMTP y audiencia MCP operativos |
 | **[F5](phases/F5.md)** | Coexistencia controlada, cutover y CI/CD | KronIAM estable (`E3`–`E5`) | `AUTH_PROVIDER=kroniam` por defecto, simulacro real de rollback probado y suite `verify.mjs` + CI en verde |
 | **[F6](phases/F6.md)** | Retiro definitivo de `Auth` interno | `F5` cerrada y validada | `backend/Auth/`, `auth.yml`, volúmenes RSA legados y tablas Django en `documents_db` eliminados por completo |
