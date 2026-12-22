@@ -34,7 +34,7 @@ async function prepare(page, { authenticated = true, theme = "light" } = {}) {
   await page.addInitScript(
     ({ user, raw, authenticated, theme }) => {
       const names = [
-        "AUTH",
+        "AUTH", "WORKSPACE_CONTROL",
         "PROFILE",
         "RAG_CHAT",
         "RAG_DOCUMENT",

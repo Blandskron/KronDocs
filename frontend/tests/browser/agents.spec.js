@@ -27,7 +27,7 @@ async function prepareAgentPage(
   await page.addInitScript(
     ({ user, raw, initialTheme }) => {
       const names = [
-        "AUTH",
+        "AUTH", "WORKSPACE_CONTROL",
         "PROFILE",
         "RAG_CHAT",
         "RAG_DOCUMENT",
