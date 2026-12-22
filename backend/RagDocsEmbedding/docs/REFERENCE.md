@@ -1,6 +1,6 @@
 # RagDocsEmbedding
 
-> Evidencia transversal fechada: [verificación de entrega](../../../docs/release/README.md). Auditoría del servicio, hallazgos y mediciones: [AUDIT.md](AUDIT.md).
+> Evidencia transversal fechada: [verificación de entrega](../../../docs/release/README.md) (histórico de auditorías en el historial de Git).
 
 ## Overview
 RagDocsEmbedding es un microservicio FastAPI que ingiere documentos para el sistema RAG. Conserva el original, extrae texto (con OCR si hace falta), lo divide en fragmentos estructurales y genera embeddings locales E5 en PostgreSQL con pgvector. Expone carga individual y por lotes, reindexación, consulta de estado, sondas de salud y dos funciones opcionales desactivadas por defecto: sincronización de carpetas del servidor y embeddings de consulta para RagDocsChat.
@@ -136,7 +136,7 @@ docker compose -f docker/docker-compose.yml build --pull --no-cache rag-document
 
 `--pull` no invalida la capa de `apt-get upgrade`, así que una construcción con caché puede omitir correcciones de Debian ya publicadas. Para inventario, SO y paquetes empaquetados, usa el verificador transversal sobre las imágenes realmente levantadas. No instales el auditor en runtime.
 
-El 18 de diciembre de 2026, Trivy 0.74.0 analizó la imagen reconstruida sin caché (`sha256:55d270f1…`, Debian 13.8). Reportó 50 coincidencias HIGH en 14 CVE de Debian, todas sin versión corregida y ninguna crítica, y ninguna en paquetes Python. El CVE crítico anterior de libxml2 (CVE-2026-6653) ya no aplica porque la imagen no incluye libxml2. El detalle está en [AUDIT.md](AUDIT.md#imagen). Los escaneos anteriores conservan su valor histórico y no describen esta imagen.
+El 18 de diciembre de 2026, Trivy 0.74.0 analizó la imagen reconstruida sin caché (`sha256:55d270f1…`, Debian 13.8). Reportó 50 coincidencias HIGH en 14 CVE de Debian, todas sin versión corregida y ninguna crítica, y ninguna en paquetes Python. El CVE crítico anterior de libxml2 (CVE-2026-6653) ya no aplica porque la imagen no incluye libxml2. La evidencia consolidada vigente se mantiene en [verificación de entrega](../../../docs/release/README.md). Los escaneos anteriores conservan su valor histórico y no describen esta imagen.
 
 ## Example Requests
 

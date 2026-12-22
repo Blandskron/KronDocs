@@ -1,6 +1,6 @@
 # Backend documental
 
-Once APIs cubren identidad, gestión documental, colaboración e importación. PostgreSQL comparte los datos entre dominios mediante roles de ejecución por servicio. Auth emite JWT y mantiene identidad y membresías. Ingesta y Acceso comparten el volumen de originales.
+Doce APIs principales (más tres módulos opcionales) cubren identidad, control del espacio de trabajo, gestión documental, colaboración, estudio, agentes e importación. PostgreSQL comparte los datos entre dominios mediante roles de ejecución por servicio. `Auth` (en transición gradual hacia KronIAM) emite JWT y `WorkspaceControl` concentra integraciones IA, áreas y auditoría. Ingesta y Acceso comparten el volumen de originales.
 
 ```mermaid
 flowchart LR
@@ -37,7 +37,7 @@ flowchart LR
 
 ## Guías
 
-- [Integración entre servicios](docs/INTEGRATION.md) para autoridad, datos compartidos y cambios de contrato.
 - [Arquitectura del proyecto](../docs/architecture.md) y [operación local](../docs/operations.md).
+- [Frontera de identidad KronIAM (ADR-008)](../docs/ADR_KRONIAM_IDENTITY_BOUNDARY.md).
 - [Base de datos](../scripts/database/README.md).
-- [Instrucciones del backend](AGENTS.md) y [skill de integración](../.agents/skills/documental-backend/SKILL.md).
+- [Instrucciones raíz](../AGENTS.md) y [skill de integración](../.agents/skills/documental-backend/SKILL.md).

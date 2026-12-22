@@ -13,8 +13,8 @@ Adopción de `@blandskron/design-system` en el frontend: [plan, estado y riesgos
 
 Diagnóstico y roadmap por fases (`F0`–`F6`) para sustituir `backend/Auth` por la imagen oficial multi-arquitectura `blandskron/kroniam:0.4.0.dev1`, con contratos, rollback y mini-prompts para KronIAM: [plan y diagnóstico](roadmaps/kroniam-migration/README.md) · [backlog](roadmaps/kroniam-migration/BACKLOG.md).
 
-- **Completado (`F0`–`F3`):** ADR-008, overlay `--profile kroniam-preview` (`0.4.0.dev1`), microservicio `WorkspaceControl` (`/api/audit-logs/`, `/api/integrations/*`, `/api/workspace/*`), `workspace_principals` + desacople de FKs y funciones SQL, verificadores RFC 7662 en los 13 microservicios y flujo OIDC/PKCE S256 + `/account/` en frontend.
-- **Siguiente (`F4`–`F6`):** sincronización multiorganización (`Organization ↔ tenants`) y directorio de miembros (desbloqueados con `0.4.0.dev1`), seguidos de importación de usuarios, cutover por defecto y retiro definitivo de `backend/Auth`.
+- **Completado (`F0`–`F3`, `F4-T02/T03` y utilidades `F4-T01`/`F5-T01`):** ADR-008, overlay `--profile kroniam-preview` (`0.4.0.dev1`), microservicio `WorkspaceControl` (`/api/audit-logs/`, `/api/integrations/*`, `/api/workspace/*`), `workspace_principals` + desacople de FKs y funciones SQL, verificadores RFC 7662 en los 13 microservicios, flujo OIDC/PKCE S256 + `/account/` en frontend, sincronización multiorganización (`Organization ↔ tenants`), directorio de miembros, herramienta de preflight/reconciliación y [runbook de cutover y rollback](roadmaps/kroniam-migration/CUTOVER_RUNBOOK.md).
+- **Siguiente (`F4`–`F6`, condicionado a gates de KronIAM `MP-05/06/08/09`):** importación en lote de usuarios, paridad SMTP/Google/MCP, cutover por defecto a `AUTH_PROVIDER=kroniam` y retiro definitivo de `backend/Auth`.
 
 ## Completado
 

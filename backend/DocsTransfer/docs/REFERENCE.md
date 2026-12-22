@@ -18,7 +18,7 @@ Search / Chat → flujos documentales + cola independiente del diario
 | Configuración y arranque | [settings](../app/config/settings.py), [lifespan y errores](../app/main.py), [Compose](../../../docker/compose/documents.yml) |
 | Esquema y rol mínimo | [esquema compartido](../../../scripts/database/schemas/001_documents.sql), [permisos](../../../scripts/database/transfer/permissions.sql), [verificador](../../../scripts/database/transfer/verify_role.sql) |
 | Consumidores web | [controlador](../../../frontend/src/features/transfers/transfer-controller.ts), [flujos](../../../frontend/src/features/transfers/document-transfer-flows.ts), [hook de Chat](../../../frontend/src/features/chat/hooks/useDocumentQuestionFlow.ts), [modal](../../../frontend/src/shared/components/TransferModal/TransferModal.tsx) |
-| Auditoría y evidencia | [registro de auditoría](AUDIT.md) con inventario, hallazgos TR-01..09, mediciones y estado por endpoint |
+| Evidencia transversal | [verificación de entrega](../../../docs/release/README.md) (histórico previo de auditorías en Git) |
 
 Consulta [AGENTS.md](../AGENTS.md) para colaborar y la [verificación de entrega](../../../docs/release/README.md) para evidencia transversal, alcance y avisos.
 

@@ -47,7 +47,7 @@ Hay 22 operaciones de negocio y dos sondas públicas. La tabla cubre organizaci�
 
 ## Versiones y catálogo
 
-Consulta la [matriz por operación](AUDIT.md) para los resultados y consumidores. Las respuestas de negocio correctas llevan `Cache-Control: private, no-store`. Las dos sondas públicas usan `no-store`.
+Las respuestas de negocio correctas llevan `Cache-Control: private, no-store`. Las dos sondas públicas usan `no-store`. La evidencia transversal vigente vive en la [verificación de entrega](../../../docs/release/README.md).
 
 - GET y POST en `/documents/{document_id}/versions` devuelven el historial y registran una versión (201). Tras comprobar la referencia, la escritura toma un bloqueo transaccional por documento compartido entre editores. Numeración y retención se resuelven en la misma transacción. El tamaño debe caber en un bigint no negativo.
 - POST en `/documents/{document_id}/versions/compare` verifica ambas versiones y compara textos aportados por el cliente. No comprueba el contenido de los archivos. Los contadores excluyen solo las cabeceras del diff.
@@ -226,7 +226,7 @@ La suite conserva un aviso de deprecación del TestClient de Starlette sobre HTT
 
 El 6 de noviembre de 2026, `pip-audit` 2.10.1 no reportó vulnerabilidades conocidas en el inventario Python instalado de ejecución. Se actualizaron FastAPI, Starlette, PyJWT, cryptography, python-dotenv y pip; las versiones están fijadas en `requirements.txt` y el Dockerfile. La auditoría congela también dependencias transitivas. Esto no equivale a una auditoría exhaustiva ni elimina la necesidad de volver a escanear al reconstruir.
 
-Consulta la [verificación del runtime Alpine](AUDIT.md) antes de aplicar los hallazgos históricos de Debian.
+Consulta la [verificación de entrega](../../../docs/release/README.md) para el estado vigente de imágenes y runtime.
 
 ### Imagen histórica de Debian
 
