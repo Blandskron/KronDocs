@@ -3,7 +3,7 @@
 **Estado:** Aprobado  
 **Fecha:** 2026-12-21  
 **Ámbito:** Transversal (`backend/*`, `frontend/`, `scripts/database/`, `docker/`)  
-**Roadmap relacionado:** [Migración hacia KronIAM](roadmaps/kroniam-migration/README.md) · [Compatibilidad y responsabilidades](roadmaps/kroniam-migration/COMPATIBILITY_AND_RESPONSIBILITIES.md)
+**Roadmap relacionado:** [Roadmap único](ROADMAP.md) · [Gates externos de KronIAM](roadmaps/KRONIAM_GATES.md) · [Runbook de cutover](roadmaps/KRONIAM_CUTOVER_RUNBOOK.md)
 
 ---
 

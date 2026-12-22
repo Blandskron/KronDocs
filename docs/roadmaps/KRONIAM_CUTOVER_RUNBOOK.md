@@ -1,6 +1,6 @@
 # Runbook de Cutover y Rollback: `Auth` → `KronIAM`
 
-[Plan maestro](README.md) · [Backlog](BACKLOG.md) · [ADR-008](../../ADR_KRONIAM_IDENTITY_BOUNDARY.md)
+Volver al [Roadmap único](../ROADMAP.md) · [Gates externos](KRONIAM_GATES.md) · [ADR-008](../ADR_KRONIAM_IDENTITY_BOUNDARY.md)
 
 Este runbook documenta el procedimiento reversible de conmutación exclusiva (`AUTH_PROVIDER=legacy` ↔ `AUTH_PROVIDER=kroniam`) sin pérdida de datos en `documents_db` ni `kroniam_db`.
 
