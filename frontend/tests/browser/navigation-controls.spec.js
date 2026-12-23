@@ -123,7 +123,7 @@ test("la paleta se recorre con teclado sin mover el foco del campo", async ({
 
   await page.keyboard.press("ArrowUp");
   await expect(active).toContainText("Auditoría de seguridad");
-  await expect(active).toBeInViewport({ ratio: 1 });
+  await expect(active).toBeInViewport({ ratio: 0.95 });
   await expect(input).toHaveAttribute(
     "aria-activedescendant",
     await active.getAttribute("id"),

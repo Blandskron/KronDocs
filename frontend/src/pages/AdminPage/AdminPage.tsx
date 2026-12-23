@@ -55,7 +55,7 @@ const PERMISSION_LABELS: Record<string, string> = {
   sign_documents: "Firmar documentos",
   manage_documents: "Gestionar documentos",
   manage_users: "Gestionar usuarios",
-  manage_areas: "Gestionar areas",
+  manage_areas: "Gestionar áreas",
   manage_groups: "Gestionar grupos",
   use_chat: "Usar chat IA",
   use_google_drive: "Conectar Google Drive",
@@ -224,7 +224,7 @@ export function AdminPage() {
       const requestError = toError(caughtError);
       if (current() && requestError.name !== "AbortError")
         setError(
-          requestError.message || "No se pudo cargar la administracion.",
+          requestError.message || "No se pudo cargar la administración.",
         );
     } finally {
       if (current()) setIsLoading(false);
@@ -293,7 +293,7 @@ export function AdminPage() {
       });
       assertCurrent();
       setAreaForm({ name: "", parentAreaId: "" });
-    }, "Area creada correctamente.");
+    }, "Área creada correctamente.");
   }
 
   async function handleCreateUser(event: FormEvent<HTMLFormElement>) {
@@ -394,7 +394,7 @@ export function AdminPage() {
           {isLoading ? (
             <div className="admin-loading">
               <Loader2 className="animate-spin" size={28} />
-              Cargando administracion...
+              Cargando administración...
             </div>
           ) : (
             <>
@@ -485,7 +485,7 @@ export function AdminPage() {
                 >
                   <form className="admin-form" onSubmit={handleCreateArea}>
                     <label>
-                      Nombre del area
+                      Nombre del área
                       <input
                         value={areaForm.name}
                         onChange={(event) =>
@@ -499,7 +499,7 @@ export function AdminPage() {
                       />
                     </label>
                     <label>
-                      Area padre
+                      Área padre
                       <select
                         value={areaForm.parentAreaId}
                         onChange={(event) =>
@@ -509,7 +509,7 @@ export function AdminPage() {
                           })
                         }
                       >
-                        <option value="">Sin area padre</option>
+                        <option value="">Sin área padre</option>
                         {tenantAreas.map((area) => (
                           <option key={area.areaId} value={area.areaId}>
                             {area.name}
@@ -523,7 +523,7 @@ export function AdminPage() {
                         type="submit"
                         disabled={isSaving || !selectedTenant}
                       >
-                        <Save size={15} /> Crear area
+                        <Save size={15} /> Crear área
                       </button>
                     </div>
                   </form>
@@ -531,16 +531,16 @@ export function AdminPage() {
                     items={tenantAreas.map((area) => ({
                       id: area.areaId,
                       title: area.name,
-                      detail: area.parentAreaId ? "Subarea" : "Area raiz",
+                      detail: area.parentAreaId ? "Subárea" : "Área raíz",
                     }))}
-                    empty="Sin areas creadas."
+                    empty="Sin áreas creadas."
                   />
                 </AdminPanel>
 
                 <AdminPanel
                   icon={UserPlus}
                   title="Usuarios"
-                  subtitle="Crea usuarios y asignales area/rol tenant."
+                  subtitle="Crea usuarios y asígnales área/rol tenant."
                 >
                   <form className="admin-form" onSubmit={handleCreateUser}>
                     <div className="admin-two-cols">
@@ -636,7 +636,7 @@ export function AdminPage() {
                         </select>
                       </label>
                       <label>
-                        Area
+                        Área
                         <select
                           value={userForm.areaId}
                           onChange={(event) =>
@@ -646,7 +646,7 @@ export function AdminPage() {
                             })
                           }
                         >
-                          <option value="">Sin area</option>
+                          <option value="">Sin área</option>
                           {tenantAreas.map((area) => (
                             <option key={area.areaId} value={area.areaId}>
                               {area.name}
@@ -721,7 +721,7 @@ export function AdminPage() {
                       />
                     </label>
                     <label>
-                      Descripcion
+                      Descripción
                       <input
                         value={groupForm.description}
                         onChange={(event) =>
@@ -730,7 +730,7 @@ export function AdminPage() {
                             description: event.target.value,
                           })
                         }
-                        placeholder="Descripcion"
+                        placeholder="Descripción"
                       />
                     </label>
                     <div

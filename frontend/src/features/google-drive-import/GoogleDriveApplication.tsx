@@ -87,15 +87,15 @@ export function GoogleDriveApplication({
       </div>
 
       <section className="application-info-panel">
-        <h2>Informacion</h2>
+        <h2>Información</h2>
         <dl>
           <div>
-            <dt>Categoria</dt>
+            <dt>Categoría</dt>
             <dd>Documentos</dd>
           </div>
           <div>
             <dt>Funcionalidades</dt>
-            <dd>Busqueda de archivos, seleccion e importacion documental</dd>
+            <dd>Búsqueda de archivos, selección e importación documental</dd>
           </div>
           <div>
             <dt>Uso</dt>

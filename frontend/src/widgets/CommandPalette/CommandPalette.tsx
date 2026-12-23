@@ -3,6 +3,7 @@ import { ModalDialog } from "@/shared/components/ModalDialog.tsx";
 import { Search } from "lucide-react";
 import { useDeferredValue, useEffect, useId, useMemo, useState } from "react";
 import { Icon } from "@/shared/ui/kds/Icon.tsx";
+import { TextInput } from "@/shared/ui/kds/TextInput.tsx";
 
 export interface CommandItem {
   id: string;
@@ -184,7 +185,7 @@ export function CommandPalette({
     >
       <div className="command-palette-search">
         <Icon icon={Search} size="compact" />
-        <input
+        <TextInput
           type="search"
           autoFocus
           role="combobox"

@@ -8,6 +8,10 @@
   border: 1px solid var(--kron-divider);
   border-radius: calc(var(--kron-radius) * 1.25);
   background: var(--kron-surface);
+
+  /* Las opciones heredan la letra del grupo. */
+  font-size: 0.6875rem;
+  font-weight: 600;
 }
 
 .kron .segmented-option {
@@ -21,11 +25,6 @@
   border-radius: var(--kron-radius);
   background: transparent;
   color: var(--foreground-muted);
-  font-size: 0.6875rem;
-  font-weight: 600;
-
-  /* El grupo cambia de fondo al instante: el texto y el relleno también. */
-  transition-property: border-color, box-shadow;
 }
 
 .kron .segmented-option:hover:enabled {

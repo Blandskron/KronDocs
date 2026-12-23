@@ -14,16 +14,11 @@
   color: var(--kron-secondary);
 }
 
-.kron .command-palette-search:focus-within {
-  box-shadow: inset 0 -2px 0 var(--focus);
-}
-
 .kron .command-palette-search input {
   flex: 1;
   min-inline-size: 0;
   padding: var(--kron-space-1);
   border: 0;
-  outline: none;
   background: transparent;
   color: var(--kron-text);
 }

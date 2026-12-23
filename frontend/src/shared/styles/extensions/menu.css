@@ -78,6 +78,7 @@
 
 .kron .account-menu > .action-menu-list {
   inset-inline: 0;
+  font-size: var(--kron-small);
   max-inline-size: none;
 }
 

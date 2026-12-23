@@ -117,7 +117,7 @@ export function GoogleDriveImportModal({
                 maxLength={3300}
                 value={fileIds}
                 onChange={(event) => onFileIdsChange(event.target.value)}
-                placeholder="El selector completara este campo. Tambien puedes pegar fileId separados por coma o salto de linea."
+                placeholder="El selector completará este campo. También puedes pegar fileId separados por coma o salto de linea."
                 rows={5}
               />
             </label>
