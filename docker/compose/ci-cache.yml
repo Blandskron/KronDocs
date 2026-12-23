@@ -9,18 +9,6 @@ services:
     build:
       cache_from: ["type=gha,scope=e5-model"]
       cache_to: ["type=gha,mode=max,scope=e5-model"]
-  auth-migrate:
-    build:
-      cache_from: ["type=gha,scope=auth"]
-      cache_to: ["type=gha,mode=max,scope=auth"]
-  auth-bootstrap:
-    build:
-      cache_from: ["type=gha,scope=auth"]
-      cache_to: ["type=gha,mode=max,scope=auth"]
-  auth-service:
-    build:
-      cache_from: ["type=gha,scope=auth"]
-      cache_to: ["type=gha,mode=max,scope=auth"]
   workspace-control-service:
     build:
       cache_from: ["type=gha,scope=workspace-control"]

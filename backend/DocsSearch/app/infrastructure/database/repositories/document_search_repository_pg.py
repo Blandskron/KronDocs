@@ -128,6 +128,8 @@ class DocumentSearchRepositoryPg:
         return self._apply_access_filter(self._session.query(DocumentModel).options(defer(DocumentModel.metadata_)))
 
     def _apply_access_filter(self, statement):
+        tenant_id = func.coalesce(DocumentModel.tenant_id, DocumentModel.metadata_["tenant_id"].astext)
+        statement = statement.filter(tenant_id == self._current_user.get("active_tenant_id"))
         if is_superadmin_user(self._current_user):
             return statement
 
@@ -142,7 +144,6 @@ class DocumentSearchRepositoryPg:
             ),
         ).exists()
         owner_id = func.coalesce(DocumentModel.owner_user_id, DocumentModel.metadata_["owner_user_id"].astext)
-        tenant_id = func.coalesce(DocumentModel.tenant_id, DocumentModel.metadata_["tenant_id"].astext)
         clauses = [owner_id == current_user_id, active_assignment]
         admin_tenant_ids = tenant_ids_for_role(self._current_user, "TENANT_ADMIN")
         if admin_tenant_ids:
@@ -158,8 +159,6 @@ class DocumentSearchRepositoryPg:
                 or_(tenant_id.is_(None), tenant_id.in_(member_tenant_ids))
                 & or_(*(DocumentModel.metadata_.contains({"owner_groups": [group]}) for group in groups))
             )
-        if self._current_user.get("auth_provider") == "kroniam":
-            statement = statement.filter(tenant_id == self._current_user["active_tenant_id"])
         return statement.filter(or_(*clauses))
 
     def _sort_clause(self, sort: str):

@@ -25,19 +25,20 @@ END
 $$;
 
 -- Only the non-login function owner may acquire row locks on authority tables.
-GRANT SELECT (id, is_active, is_superuser), UPDATE (id) ON public.auth_user TO document_access_authorizer;
 GRANT SELECT (principal_id, status, is_platform_admin), UPDATE (principal_id) ON public.workspace_principals TO document_access_authorizer;
 GRANT SELECT (tenant_id, status), UPDATE (tenant_id) ON public.tenants TO document_access_authorizer;
 GRANT SELECT (membership_id, tenant_id, user_id, status, role), UPDATE (membership_id)
     ON public.tenant_memberships TO document_access_authorizer;
 
-CREATE OR REPLACE FUNCTION public.access_active_user(identifier bigint)
-RETURNS TABLE(id bigint, is_active boolean, is_superuser boolean)
-LANGUAGE sql VOLATILE STRICT SECURITY DEFINER SET search_path = pg_catalog, pg_temp
-AS $$
-    SELECT u.id::bigint, u.is_active, u.is_superuser FROM public.auth_user AS u
-    WHERE u.id = identifier AND u.is_active FOR SHARE OF u
-$$;
+DROP FUNCTION IF EXISTS public.access_active_user(bigint);
+-- Installations created before KronIAM keep public.auth_user as history: no service role may read it.
+DO $$
+BEGIN
+    IF to_regclass('public.auth_user') IS NOT NULL THEN
+        REVOKE ALL ON public.auth_user FROM document_access_runtime, document_access_authorizer;
+    END IF;
+END $$;
+
 CREATE OR REPLACE FUNCTION public.access_active_principal(principal_identifier text)
 RETURNS TABLE(principal_id text, is_active boolean, is_superuser boolean)
 LANGUAGE sql VOLATILE STRICT SECURITY DEFINER SET search_path = pg_catalog, pg_temp
@@ -61,13 +62,12 @@ AS $$
     WHERE m.tenant_id = tenant_identifier AND m.user_id = user_identifier AND m.status = 'ACTIVE' FOR SHARE OF m
 $$;
 
-ALTER FUNCTION public.access_active_user(bigint) OWNER TO document_access_authorizer;
 ALTER FUNCTION public.access_active_principal(text) OWNER TO document_access_authorizer;
 ALTER FUNCTION public.access_active_tenant(text) OWNER TO document_access_authorizer;
 ALTER FUNCTION public.access_active_membership(text, text) OWNER TO document_access_authorizer;
-REVOKE ALL ON FUNCTION public.access_active_user(bigint), public.access_active_principal(text),
+REVOKE ALL ON FUNCTION public.access_active_principal(text),
     public.access_active_tenant(text), public.access_active_membership(text, text) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION public.access_active_user(bigint), public.access_active_principal(text),
+GRANT EXECUTE ON FUNCTION public.access_active_principal(text),
     public.access_active_tenant(text), public.access_active_membership(text, text) TO document_access_runtime;
 
 GRANT SELECT, DELETE ON public.documents TO document_access_runtime;

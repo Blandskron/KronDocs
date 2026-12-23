@@ -38,15 +38,13 @@ services:
       DB_POOL_MIN_SIZE: ${WORKSPACE_CONTROL_DB_POOL_MIN_SIZE:-1}
       DB_POOL_MAX_SIZE: ${WORKSPACE_CONTROL_DB_POOL_MAX_SIZE:-10}
       DB_TIMEOUT_SECONDS: ${WORKSPACE_CONTROL_DB_TIMEOUT_SECONDS:-30}
-      AUTH_PROVIDER: ${AUTH_PROVIDER:-legacy}
-      KRONIAM_ISSUER: ${KRONIAM_ISSUER:-}
-      KRONIAM_AUDIENCE: ${KRONIAM_AUDIENCE:-}
-      KRONIAM_INTERNAL_URL: ${KRONIAM_INTERNAL_URL:-http://kroniam:8000}
-      KRONIAM_CLIENT_ID: ${KRONIAM_CLIENT_ID:-}
-      KRONIAM_CLIENT_SECRET_FILE: ${KRONIAM_CLIENT_SECRET_FILE:-}
-      AUTH_JWT_PUBLIC_KEY_PATH: /app/auth_keys/public.pem
-      AUTH_JWT_ALGORITHM: RS256
-      AUTH_IDENTITY_URL: http://auth-service:8001/api/users/me/
+      KRONIAM_ISSUER: ${KRONIAM_PUBLIC_URL:-http://localhost:${KRONIAM_HOST_PORT:-8085}}
+      KRONIAM_INTERNAL_URL: http://kroniam:8000
+      KRONIAM_AUDIENCE: http://localhost:3000
+      KRONIAM_CLIENT_ID_FILE: /run/krondocs-identity/client_id
+      KRONIAM_CLIENT_SECRET_FILE: /run/krondocs-identity/client_secret
+      INITIAL_ADMIN_EMAIL: ${INITIAL_ADMIN_EMAIL:-admin@krondocs.local}
+      INITIAL_TENANT_NAME: ${INITIAL_TENANT_NAME:-Espacio principal}
       SECRETS_ENCRYPTION_KEY: ${SECRETS_ENCRYPTION_KEY:-}
       SECRETS_ENCRYPTION_KEY_FILE: /run/blandskron-secrets/secrets_encryption_key
       SECRETS_KEY_ID: ${SECRETS_KEY_ID:-v1}
@@ -55,8 +53,8 @@ services:
     ports:
       - "127.0.0.1:8020:8000"
     volumes:
-      - auth_verification_keys:/app/auth_keys:ro
       - runtime_secrets:/run/blandskron-secrets:ro
+      - identity_credentials:/run/krondocs-identity:ro
     mem_limit: 384m
     cpus: 1.0
     pids_limit: 128
@@ -72,8 +70,8 @@ services:
     depends_on:
       workspace-control-db-role:
         condition: service_completed_successfully
-      auth-service:
-        condition: service_healthy
+      kroniam-bootstrap:
+        condition: service_completed_successfully
 
   workspace-control-audit:
     profiles: ["test"]

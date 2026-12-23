@@ -10,7 +10,6 @@ from app.shared.constants import MAX_CONTENT_CHARACTERS
 from app.shared.errors import ConflictError, PayloadTooLarge, ValidationError
 from app.infrastructure.database.models import (
     AuditLogModel,
-    AuthUserModel,
     DocumentAssignmentEventModel,
     DocumentAssignmentModel,
     DocumentDeletionModel,
@@ -114,8 +113,7 @@ class DocumentAccessRepositoryPg:
         return result
 
     def _apply_delete_access_filter(self, statement, owner_id, tenant_id):
-        if self._current_user.get("auth_provider") == "kroniam":
-            statement = statement.filter(tenant_id == self._current_user["active_tenant_id"])
+        statement = statement.filter(tenant_id == self._current_user.get("active_tenant_id"))
         if is_superadmin_user(self._current_user):
             return statement
         return statement.filter(or_(
@@ -393,6 +391,8 @@ class DocumentAccessRepositoryPg:
         return self._apply_access_filter(self._session.query(DocumentModel))
 
     def _apply_access_filter(self, statement, allow_admin: bool = True):
+        tenant_id = func.coalesce(DocumentModel.tenant_id, DocumentModel.metadata_["tenant_id"].astext)
+        statement = statement.filter(tenant_id == self._current_user.get("active_tenant_id"))
         if allow_admin and is_superadmin_user(self._current_user):
             return statement
 
@@ -407,7 +407,6 @@ class DocumentAccessRepositoryPg:
             ),
         ).exists()
         owner_id = func.coalesce(DocumentModel.owner_user_id, DocumentModel.metadata_["owner_user_id"].astext)
-        tenant_id = func.coalesce(DocumentModel.tenant_id, DocumentModel.metadata_["tenant_id"].astext)
         clauses = [owner_id == current_user_id, active_assignment]
         admin_tenant_ids = tenant_ids_for_role(self._current_user, "TENANT_ADMIN")
         if allow_admin and admin_tenant_ids:
@@ -423,8 +422,6 @@ class DocumentAccessRepositoryPg:
                 or_(tenant_id.is_(None), tenant_id.in_(member_tenant_ids))
                 & or_(*(DocumentModel.metadata_.contains({"owner_groups": [group]}) for group in groups))
             )
-        if self._current_user.get("auth_provider") == "kroniam":
-            statement = statement.filter(tenant_id == self._current_user["active_tenant_id"])
         return statement.filter(or_(*clauses))
 
     @contextmanager
@@ -445,30 +442,11 @@ class DocumentAccessRepositoryPg:
         tenant_id = document.tenant_id if document.tenant_id is not None else (document.metadata_ or {}).get("tenant_id")
         return str(tenant_id) if tenant_id is not None else None
 
-    def _active_user(self, identifier: str) -> AuthUserModel | None:
-        if not isinstance(identifier, str) or not identifier.strip():
-            return None
-        try:
-            numeric_id = int(identifier)
-            is_canonical_int = str(numeric_id) == identifier and 0 < numeric_id <= 2**63 - 1
-        except (TypeError, ValueError):
-            numeric_id = None
-            is_canonical_int = False
-
-        if is_canonical_int:
-            legacy_user = self._session.query(AuthUserModel).from_statement(
-                text("SELECT * FROM public.access_active_user(:identifier)"),
-            ).params(identifier=numeric_id).populate_existing().first()
-            if legacy_user is not None:
-                return legacy_user
-
-        row = self._session.execute(
-            text("SELECT principal_id, is_active, is_superuser FROM public.access_active_principal(:identifier)"),
+    def _active_user(self, identifier: str):
+        return self._session.execute(
+            text("SELECT principal_id, is_superuser FROM public.access_active_principal(:identifier)"),
             {"identifier": identifier},
-        ).mappings().first()
-        if row is None:
-            return None
-        return AuthUserModel(id=0, is_active=bool(row["is_active"]), is_superuser=bool(row["is_superuser"]))
+        ).first()
 
     def _active_membership(self, tenant_id: str, identifier: str) -> TenantMembershipModel | None:
         return self._session.query(TenantMembershipModel).from_statement(
@@ -477,6 +455,8 @@ class DocumentAccessRepositoryPg:
 
     def _assignment_role(self, document: DocumentModel, require_membership: bool = False) -> str | None:
         tenant_id = self._document_tenant(document)
+        if tenant_id != self._current_user.get("active_tenant_id"):
+            return None
         tenant = self._session.query(TenantModel).from_statement(
             text("SELECT * FROM public.access_active_tenant(:identifier)"),
         ).params(identifier=tenant_id).populate_existing().first()
@@ -506,7 +486,7 @@ class DocumentAccessRepositoryPg:
 
     def _visible_assignment(self, assignment_id: str) -> DocumentAssignmentModel | None:
         assignment = self._session.get(DocumentAssignmentModel, assignment_id)
-        if assignment is None:
+        if assignment is None or assignment.tenant_id != self._current_user.get("active_tenant_id"):
             return None
         if is_superadmin_user(self._current_user):
             return assignment

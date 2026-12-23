@@ -4,10 +4,13 @@ services:
       context: ../postgres
     environment:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
-      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-}
+      INITIAL_ADMIN_PASSWORD: ${INITIAL_ADMIN_PASSWORD:-}
       SECRETS_ENCRYPTION_KEY: ${SECRETS_ENCRYPTION_KEY:-}
     volumes:
       - runtime_secrets:/run/blandskron-secrets
+      - kroniam_secrets:/run/kroniam-secrets
+      - identity_credentials:/run/krondocs-identity
+      - identity_web:/run/krondocs-web
       - ../scripts/init_secrets.sh:/init_secrets.sh:ro
     entrypoint: ["sh", "/init_secrets.sh"]
 
@@ -51,7 +54,7 @@ services:
       [
         "sh",
         "-c",
-        "export PGPASSWORD=\"$${PGPASSWORD:-$$(cat /run/blandskron-secrets/postgres_password)}\" && exec psql -h postgres -U postgres -d documents_db -v ON_ERROR_STOP=1 -f /schema/run_all.sql",
+        "export PGPASSWORD=\"$${PGPASSWORD:-$$(cat /run/blandskron-secrets/postgres_password)}\" && exec psql -h postgres -U postgres -d documents_db -v ON_ERROR_STOP=1 -f /schema/run_all.sql -f /schema/migrations/010_tenant_principal_links.sql",
       ]
     depends_on:
       postgres:
@@ -60,6 +63,10 @@ services:
 volumes:
   postgres_data:
     name: ${POSTGRES_DATA_VOLUME:-${COMPOSE_PROJECT_NAME}_postgres_data}
-  auth_signing_keys:
-  auth_verification_keys:
   runtime_secrets:
+  # KronIAM's own keys and owner password: only KronIAM and its setup jobs mount it.
+  kroniam_secrets:
+  # Confidential client of WorkspaceControl, the only service that talks to KronIAM.
+  identity_credentials:
+  # Public client id read by the web container.
+  identity_web:
