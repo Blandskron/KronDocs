@@ -62,6 +62,8 @@ test("el menú de cuenta se maneja con teclado, también con la barra plegada", 
     ).toBe(true);
   };
 
+  // El layout lleva el foco al contenido al terminar de cargar la página.
+  await expect(page.locator("#main-content")).toBeFocused();
   await account.focus();
   await page.keyboard.press("ArrowUp");
   await inside();
