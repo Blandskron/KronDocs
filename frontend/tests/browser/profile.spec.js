@@ -25,6 +25,9 @@ async function prepare(page, respond, beforeReady) {
     if (path.endsWith("/api/users/me/")) return json(identity);
     if (path.endsWith("/api/users/token/refresh/")) return json({ access: access("renewed") });
     if (path.endsWith("/api/users/logout/")) return json({});
+    if (path.endsWith("/conversations")) return json([{ conversation_id: "conversation-demo", title: "Consulta" }]);
+    if (path.endsWith("/conversations/conversation-demo/messages")) return json([]);
+    if (path.endsWith("/conversations/conversation-demo/documents")) return json({ document_ids: [] });
     if (await respond(route, path, json)) return;
     throw new Error(`Unexpected fixture request: ${path}`);
   });

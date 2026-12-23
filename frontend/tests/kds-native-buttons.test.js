@@ -38,7 +38,7 @@ function* files(dir) {
 
 test("widgets/ y shared/ usan Button o IconButton salvo excepciones justificadas", () => {
   const found = {};
-  for (const scope of ["widgets", "shared/components", "shared/layouts"])
+  for (const scope of ["widgets", "shared/components", "app/layouts"])
     for (const path of files(join(root, scope))) {
       const count = (readFileSync(path, "utf8").match(/<button\b/g) || [])
         .length;
