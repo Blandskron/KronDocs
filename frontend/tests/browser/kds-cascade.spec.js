@@ -31,6 +31,12 @@ test("orden de capas e imports del shell", () => {
     '@import "./extensions/table.css" layer(krondocs-extensions);',
     '@import "./extensions/empty-state.css" layer(krondocs-extensions);',
     '@import "./extensions/error-state.css" layer(krondocs-extensions);',
+    '@import "./extensions/loading.css" layer(krondocs-extensions);',
+    '@import "./extensions/progress.css" layer(krondocs-extensions);',
+    '@import "./extensions/pagination.css" layer(krondocs-extensions);',
+    '@import "./extensions/form-section.css" layer(krondocs-extensions);',
+    '@import "./extensions/tooltip.css" layer(krondocs-extensions);',
+    '@import "./extensions/toast.css" layer(krondocs-extensions);',
   ]);
 });
 
