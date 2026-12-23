@@ -132,7 +132,7 @@ for (const theme of ["light", "dark"]) {
     await page.setViewportSize({ width: 1280, height: 800 });
     await attachApiMocks(page, { theme });
     await page.goto("/");
-    const toggle = page.getByRole("button", { name: "Cerrar menu" });
+    const toggle = page.getByRole("button", { name: "Cerrar menú" });
     await expect(toggle).toHaveAttribute("data-shape", "square");
     const box = await toggle.boundingBox();
     expect(box.width).toBeGreaterThanOrEqual(40);
@@ -253,7 +253,7 @@ for (const theme of ["light", "dark"]) {
     ).toBe(2000);
     await expect(signature).toContainText("by");
 
-    await page.getByRole("button", { name: "Cerrar menu" }).click();
+    await page.getByRole("button", { name: "Cerrar menú" }).click();
     await expect(page.locator(".sidebar .brand-signature")).toHaveCount(0);
   });
 }

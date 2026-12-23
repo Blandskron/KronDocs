@@ -383,12 +383,11 @@
   transform: translateY(0);
 }
 
-.workspace-menu {
-  position: fixed;
-  top: 16px;
-  left: 16px;
-  z-index: 40;
-  box-shadow: var(--shadow-sm);
+.app-topbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
 }
 
 .navigation-drawer {
@@ -406,15 +405,16 @@
   border: 0;
 }
 
-@media (max-width: 760px) {
-  .app-shell,
-  .app-shell.sidebar-collapsed {
+/* Navegación en cajón. Mismo ancho que DRAWER_QUERY en AuthenticatedLayout. */
+@media (max-width: 1023px) {
+  .app-shell {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 8px;
     padding: 8px;
   }
 
   .app-shell > main {
-    padding-top: 54px;
     border-radius: var(--radius-lg);
   }
 

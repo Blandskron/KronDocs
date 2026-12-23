@@ -1,17 +1,14 @@
-import type { PageProps } from "@/app/router/useAppRouter.ts";
 import type { Message } from "@/entities/conversation/model/types.ts";
-import { useSidebarState } from "@/shared/hooks/useSidebarState.ts";
 import { FileDown, MessageSquare, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { useAuthContext } from "@/app/providers/AuthProvider.tsx";
-import { appRoutes } from "@/app/router/routes.ts";
+import { useConversationsContext } from "@/app/providers/ConversationsProvider.tsx";
 import { AgentHistoryList } from "@/features/agents/components/AgentHistoryList.tsx";
 import { AgentModeSelector } from "@/features/agents/components/AgentModeSelector.tsx";
 import { AgentRunPanel } from "@/features/agents/components/AgentRunPanel.tsx";
 import { useAgentExecution } from "@/features/agents/hooks/useAgentExecution.ts";
 import { useChat } from "@/features/chat/hooks/useChat.ts";
-import { useConversations } from "@/features/conversations/hooks/useConversations.ts";
 import { ExportHistory } from "@/features/document-export/ExportHistory.tsx";
 import { useExports } from "@/features/document-export/useExports.ts";
 import { useDocumentUpload } from "@/features/documents/hooks/useDocumentUpload.ts";
@@ -19,24 +16,20 @@ import { useTransfers } from "@/features/transfers/hooks/useTransfers.ts";
 import { TransferModal } from "@/shared/components/TransferModal/TransferModal.tsx";
 import { TransferWarning } from "@/shared/components/TransferModal/TransferWarning.tsx";
 import { useScrollToBottom } from "@/shared/hooks/useScrollToBottom.ts";
-import { AppShell } from "@/shared/layouts/AppShell.tsx";
 import { ChatComposer } from "@/widgets/ChatComposer/ChatComposer.tsx";
 import { ChatMessages } from "@/widgets/ChatMessages/ChatMessages.tsx";
-import { Sidebar } from "@/widgets/Sidebar/Sidebar.tsx";
 
-export function ChatPage({ onNavigate }: PageProps) {
+export function ChatPage() {
   const {
     agentClient,
     chatClient,
-    conversationClient,
-    currentUser,
+
     documentClient,
     documentExportClient,
     documentTransferClient,
-    logout,
+
     storageScope,
   } = useAuthContext();
-  const [sidebarOpen, setSidebarOpen] = useSidebarState();
   const [transfersOpen, setTransfersOpen] = useState(false);
   const [exportsOpen, setExportsOpen] = useState(false);
   const {
@@ -70,20 +63,18 @@ export function ChatPage({ onNavigate }: PageProps) {
   const transfers = useTransfers(documentTransferClient, {
     visible: transfersOpen,
   });
-  const conversationsState = useConversations(storageScope, conversationClient);
   const {
     activeConversation,
     conversations,
-    setActiveId,
     addMessage,
-    createNewConversation,
-    deleteConversation,
     historyError,
     historyLoading,
     loadOlderMessages,
+    newChatCount,
+    retryFailedLoad,
     setSelectedDocuments,
     syncError,
-  } = conversationsState;
+  } = useConversationsContext();
 
   const documentUpload = useDocumentUpload();
   const chat = useChat({
@@ -114,15 +105,15 @@ export function ChatPage({ onNavigate }: PageProps) {
     enabled: !isStarterState,
   });
 
-  async function handleNewConversation() {
-    await createNewConversation();
-    chat.resetComposer();
-  }
-
-  function handleLogout() {
-    chat.resetComposer();
-    logout();
-  }
+  // «Nuevo chat» vive en la barra lateral: aquí solo se descarta el borrador.
+  const { resetComposer } = chat;
+  const seenNewChat = useRef(newChatCount);
+  useEffect(() => {
+    if (seenNewChat.current === newChatCount) return;
+    seenNewChat.current = newChatCount;
+    resetComposer();
+  }, [newChatCount, resetComposer]);
+  useEffect(() => retryFailedLoad(), [retryFailedLoad]);
 
   const pdfExports = useExports(
     documentExportClient,
@@ -172,26 +163,7 @@ export function ChatPage({ onNavigate }: PageProps) {
   }
 
   return (
-    <AppShell
-      sidebarOpen={sidebarOpen}
-      onSidebarChange={setSidebarOpen}
-      sidebar={
-        <Sidebar
-          collapsed={!sidebarOpen}
-          conversations={conversations}
-          activeConversation={activeConversation}
-          onClose={() => setSidebarOpen(false)}
-          onOpen={() => setSidebarOpen(true)}
-          onCreateConversation={handleNewConversation}
-          onDeleteConversation={deleteConversation}
-          onLogout={handleLogout}
-          onNavigate={onNavigate}
-          onSelectConversation={setActiveId}
-          activeRoute={appRoutes.chat}
-          user={currentUser}
-        />
-      }
-    >
+    <>
       <ExportHistory
         isOpen={exportsOpen}
         onClose={closeExports}
@@ -336,6 +308,6 @@ export function ChatPage({ onNavigate }: PageProps) {
           transfers={transfers.transfers}
         />
       </main>
-    </AppShell>
+    </>
   );
 }

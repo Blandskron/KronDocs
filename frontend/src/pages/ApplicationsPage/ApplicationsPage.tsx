@@ -10,7 +10,6 @@ import type {
 } from "@/features/google-drive-import/types.ts";
 import type { ImportEvent } from "@/features/google-drive-import/ui-types.ts";
 import { useDriveImport } from "@/features/google-drive-import/useDriveImport.ts";
-import { useSidebarState } from "@/shared/hooks/useSidebarState.ts";
 import { ChevronRight } from "lucide-react";
 import { useEffect, useState } from "react";
 
@@ -21,34 +20,20 @@ import {
   isTenantAdmin,
 } from "@/entities/auth/model/auth.user.ts";
 import { appRoutes } from "@/app/router/routes.ts";
-import { useConversations } from "@/features/conversations/hooks/useConversations.ts";
 import { openGoogleDrivePicker } from "@/features/google-drive-import/google-picker.ts";
 import { useDriveConnection } from "@/features/google-drive-import/useDriveConnection.ts";
 import { MarkdownBatchImportCard } from "@/features/markdown-import/MarkdownBatchImportCard.tsx";
-import { AppShell } from "@/shared/layouts/AppShell.tsx";
-import { Sidebar } from "@/widgets/Sidebar/Sidebar.tsx";
 
 export function ApplicationsPage({
   activeView = appRoutes.applications,
   onNavigate,
 }: PageProps & { activeView?: string }) {
   const {
-    conversationClient,
     currentUser,
     documentClient,
     googleDriveImportClient,
     profileSessionKey,
-    logout,
-    storageScope,
   } = useAuthContext();
-  const {
-    activeConversation,
-    conversations,
-    createNewConversation,
-    deleteConversation,
-    setActiveId,
-  } = useConversations(storageScope, conversationClient);
-  const [sidebarOpen, setSidebarOpen] = useSidebarState();
   const drive = useDriveConnection(googleDriveImportClient, profileSessionKey);
   const connection = drive.connection;
   const [fileIds, setFileIds] = useState("");
@@ -114,79 +99,58 @@ export function ApplicationsPage({
   }
 
   return (
-    <AppShell
-      sidebarOpen={sidebarOpen}
-      onSidebarChange={setSidebarOpen}
-      sidebar={
-        <Sidebar
-          activeConversation={activeConversation}
-          activeRoute={appRoutes.applications}
-          collapsed={!sidebarOpen}
-          conversations={conversations}
-          onClose={() => setSidebarOpen(false)}
-          onCreateConversation={createNewConversation}
-          onDeleteConversation={deleteConversation}
-          onLogout={logout}
-          onNavigate={onNavigate}
-          onOpen={() => setSidebarOpen(true)}
-          onSelectConversation={setActiveId}
-          user={currentUser}
-        />
-      }
+    <main
+      id="main-content"
+      tabIndex={-1}
+      className="applications-page blandskron-screen"
     >
-      <main
-        id="main-content"
-        tabIndex={-1}
-        className="applications-page blandskron-screen"
-      >
-        {isDriveDetail ? (
-          <GoogleDriveApplication
-            history={
-              <DriveHistory
-                client={googleDriveImportClient}
-                scope={profileSessionKey}
-              />
-            }
-            onCancel={() => importing.controller.cancel()}
-            operationScope={profileSessionKey}
-            connection={connection}
-            fileIds={fileIds}
-            isBusy={isBusy || drive.busy}
-            pickerConfigured={Boolean(
-              env.googlePickerApiKey && env.googleClientId,
-            )}
-            selectedFiles={selectedFiles}
-            status={{ ...status, error: drive.error || status.error }}
-            onBack={() => onNavigate?.(appRoutes.applications)}
-            onConnect={handleConnectDrive}
-            onRefresh={drive.refresh}
-            onDisconnect={drive.disconnect}
-            onFileIdsChange={(value) => {
-              setFileIds(value);
-              setSelectedFiles([]);
-            }}
-            onImport={handleImportDriveFiles}
-            onOpenPicker={handleOpenGooglePicker}
-            onRemoveSelectedFile={(fileId) => {
-              const nextFiles = selectedFiles.filter(
-                (file) => file.fileId !== fileId,
-              );
-              setSelectedFiles(nextFiles);
-              setFileIds(nextFiles.map((file) => file.fileId).join("\n"));
-            }}
-          />
-        ) : (
-          <ApplicationsList
-            onNavigate={onNavigate}
-            documentClient={documentClient}
-            canUpload={
-              isTenantAdmin(currentUser) ||
-              hasTenantPermission(currentUser, "upload_documents")
-            }
-          />
-        )}
-      </main>
-    </AppShell>
+      {isDriveDetail ? (
+        <GoogleDriveApplication
+          history={
+            <DriveHistory
+              client={googleDriveImportClient}
+              scope={profileSessionKey}
+            />
+          }
+          onCancel={() => importing.controller.cancel()}
+          operationScope={profileSessionKey}
+          connection={connection}
+          fileIds={fileIds}
+          isBusy={isBusy || drive.busy}
+          pickerConfigured={Boolean(
+            env.googlePickerApiKey && env.googleClientId,
+          )}
+          selectedFiles={selectedFiles}
+          status={{ ...status, error: drive.error || status.error }}
+          onBack={() => onNavigate?.(appRoutes.applications)}
+          onConnect={handleConnectDrive}
+          onRefresh={drive.refresh}
+          onDisconnect={drive.disconnect}
+          onFileIdsChange={(value) => {
+            setFileIds(value);
+            setSelectedFiles([]);
+          }}
+          onImport={handleImportDriveFiles}
+          onOpenPicker={handleOpenGooglePicker}
+          onRemoveSelectedFile={(fileId) => {
+            const nextFiles = selectedFiles.filter(
+              (file) => file.fileId !== fileId,
+            );
+            setSelectedFiles(nextFiles);
+            setFileIds(nextFiles.map((file) => file.fileId).join("\n"));
+          }}
+        />
+      ) : (
+        <ApplicationsList
+          onNavigate={onNavigate}
+          documentClient={documentClient}
+          canUpload={
+            isTenantAdmin(currentUser) ||
+            hasTenantPermission(currentUser, "upload_documents")
+          }
+        />
+      )}
+    </main>
   );
 }
 

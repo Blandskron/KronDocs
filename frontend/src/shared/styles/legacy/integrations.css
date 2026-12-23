@@ -423,6 +423,11 @@
   align-items: center;
   gap: 8px;
   cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.ui-check-row > input {
+  flex: none;
 }
 
 .ui-status-note {

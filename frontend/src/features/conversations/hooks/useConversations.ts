@@ -5,7 +5,7 @@ import type {
 import type { DocumentItem } from "@/entities/document/model/types.ts";
 import type { MaybeClient } from "@/shared/api/types.ts";
 import { toError } from "@/shared/lib/errors.ts";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import {
   createConversation,
@@ -37,6 +37,8 @@ export function useConversations(
   const [activeId, setActiveId] = useState(() => conversations[0]?.id);
   const [isSyncing, setIsSyncing] = useState(false);
   const [syncError, setSyncError] = useState("");
+  const loadFailed = useRef(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const [historyRequest, setHistoryRequest] = useState<{
     id: string;
     pending: boolean;
@@ -65,6 +67,7 @@ export function useConversations(
     let isMounted = true;
 
     async function loadRemoteConversations() {
+      loadFailed.current = false;
       setIsSyncing(true);
       setSyncError("");
 
@@ -98,7 +101,10 @@ export function useConversations(
         saveConversations(remoteConversations, scope);
       } catch (caughtError) {
         const requestError = toError(caughtError);
-        if (isMounted) setSyncError(requestError.message);
+        if (isMounted) {
+          loadFailed.current = true;
+          setSyncError(requestError.message);
+        }
       } finally {
         if (isMounted) setIsSyncing(false);
       }
@@ -109,7 +115,12 @@ export function useConversations(
     return () => {
       isMounted = false;
     };
-  }, [conversationClient, scope]);
+  }, [conversationClient, scope, loadAttempt]);
+
+  /** Repite la carga inicial solo si falló; no pisa una lista ya cargada. */
+  const retryFailedLoad = useCallback(() => {
+    if (loadFailed.current) setLoadAttempt((attempt) => attempt + 1);
+  }, []);
 
   function updateConversation(
     id: string,
@@ -314,6 +325,7 @@ export function useConversations(
         ? historyRequest?.error
         : "",
     loadOlderMessages,
+    retryFailedLoad,
     setActiveId,
     addMessage,
     setSelectedDocuments,

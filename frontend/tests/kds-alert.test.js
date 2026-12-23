@@ -69,7 +69,7 @@ test("widgets/ y shared/ no usan role=alert fuera de InlineAlert", () => {
         offenders.push(path);
     }
   };
-  for (const scope of ["widgets", "shared/components", "shared/layouts"])
+  for (const scope of ["widgets", "shared/components", "app/layouts"])
     walk(join(root, scope));
   // PageState delega los errores de página en ErrorState (shared/ui/ErrorState.tsx).
   assert.deepEqual(

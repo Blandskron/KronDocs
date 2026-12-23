@@ -14,10 +14,6 @@
 .admin-page-title {
   width: min(1160px, 100%);
   margin: 0 auto 24px;
-  display: grid;
-  grid-template-columns: 44px minmax(0, 1fr);
-  gap: 14px;
-  align-items: center;
   padding: 20px 24px;
   border: 1px solid var(--border);
   border-radius: var(--radius-xl);
@@ -330,10 +326,6 @@
 @media (max-width: 620px) {
   .admin-container {
     padding: 18px 16px;
-  }
-
-  .admin-page-title {
-    grid-template-columns: 1fr;
   }
 
   .admin-panel {

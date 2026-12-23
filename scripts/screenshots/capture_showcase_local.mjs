@@ -38,7 +38,7 @@ const IDENTITY = {
 };
 
 const NORMALIZED_USER = {
-  id: "123",
+  id: 123,
   username: "ana.martinez",
   displayName: "Ana Martínez",
   email: "ana.martinez@empresa-demo.invalid",
