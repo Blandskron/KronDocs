@@ -277,12 +277,6 @@
   border: 1px solid var(--danger);
 }
 
-.settings-ai-alert-ok {
-  background: var(--success-subtle);
-  color: var(--success);
-  border: 1px solid color-mix(in srgb, var(--success) 45%, var(--border));
-}
-
 .settings-ai-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));

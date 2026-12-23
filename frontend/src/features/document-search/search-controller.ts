@@ -32,7 +32,7 @@ export function createSearchController(apiClient: MaybeClient) {
     state = { ...state, ...patch };
     listeners.forEach((notify: () => void) => notify());
   }
-  async function runSearch(filters: SearchFilters = {}) {
+  async function runSearch(filters: SearchFilters = {}, keepTotal = false) {
     if (!active || !apiClient) return;
     const request = ++version;
     submitted = { ...filters };
@@ -41,7 +41,8 @@ export function createSearchController(apiClient: MaybeClient) {
     emit({
       documents: [],
       offset: filters.offset ?? 0,
-      total: 0,
+      // Al cambiar de página el total sigue vigente y la paginación no desaparece.
+      total: keepTotal ? state.total : 0,
       error: "",
       isLoading: true,
     });
@@ -72,7 +73,7 @@ export function createSearchController(apiClient: MaybeClient) {
     },
     getSnapshot: () => state,
     runSearch,
-    goToOffset: (offset: number) => runSearch({ ...submitted, offset }),
+    goToOffset: (offset: number) => runSearch({ ...submitted, offset }, true),
     start: () => {
       active = true;
       return runSearch({ status: "PROCESSED" });

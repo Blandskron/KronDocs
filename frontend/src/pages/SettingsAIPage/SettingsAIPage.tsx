@@ -16,6 +16,7 @@ import { OllamaConfigPanel } from "@/features/settings-ai/ui/OllamaConfigPanel.t
 import { Button } from "@/shared/components/Button/Button.tsx";
 import { PageHeader } from "@/shared/components/PageHeader/PageHeader.tsx";
 import { PageState } from "@/shared/components/PageState.tsx";
+import { useToast } from "@/shared/ui/Toast.tsx";
 import { useSidebarState } from "@/shared/hooks/useSidebarState.ts";
 import { AppShell } from "@/shared/layouts/AppShell.tsx";
 import { toError } from "@/shared/lib/errors.ts";
@@ -44,7 +45,9 @@ export function SettingsAIPage({ onNavigate }: PageProps) {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const toast = useToast();
+  const notifySuccess = (message: string) =>
+    toast({ message, status: "success" });
 
   const [apiKeyInput, setApiKeyInput] = useState("");
   const [modelInput, setModelInput] = useState("llama-3.3-70b-versatile");
@@ -127,12 +130,11 @@ export function SettingsAIPage({ onNavigate }: PageProps) {
     }
     setBusy(true);
     setError(null);
-    setNotice(null);
     try {
       const updated = await putGroqCredentials(aiClient, trimmed);
       setApiKeyInput("");
       applySettings(updated);
-      setNotice(
+      notifySuccess(
         "Clave cifrada y guardada. Ejecuta «Probar conexión» para validar el modelo.",
       );
     } catch (caught) {
@@ -148,7 +150,6 @@ export function SettingsAIPage({ onNavigate }: PageProps) {
     event.preventDefault();
     setBusy(true);
     setError(null);
-    setNotice(null);
     try {
       const updated = await patchGroqSettings(aiClient, {
         model: modelInput.trim(),
@@ -159,7 +160,7 @@ export function SettingsAIPage({ onNavigate }: PageProps) {
         },
       });
       applySettings(updated);
-      setNotice("Parámetros de generación actualizados.");
+      notifySuccess("Parámetros de generación actualizados.");
     } catch (caught) {
       setError(
         toError(caught).message || "No se pudieron actualizar los parámetros.",
@@ -172,7 +173,6 @@ export function SettingsAIPage({ onNavigate }: PageProps) {
   async function handleTestConnection() {
     setBusy(true);
     setError(null);
-    setNotice(null);
     try {
       const result = await testGroqConnection(
         aiClient,
@@ -182,7 +182,7 @@ export function SettingsAIPage({ onNavigate }: PageProps) {
         setAvailableModels(result.models);
       }
       if (result.result === "ok") {
-        setNotice(
+        notifySuccess(
           `Conexión verificada correctamente con el modelo ${result.model}.`,
         );
       } else {
@@ -204,13 +204,12 @@ export function SettingsAIPage({ onNavigate }: PageProps) {
   async function handleRevoke() {
     setBusy(true);
     setError(null);
-    setNotice(null);
     try {
       const updated = await deleteGroqCredentials(aiClient);
       setApiKeyInput("");
       setAvailableModels([]);
       applySettings(updated);
-      setNotice(
+      notifySuccess(
         "Clave revocada. El chat volverá a .env o modo degradado; los embeddings locales siguen operativos.",
       );
     } catch (caught) {
@@ -268,7 +267,7 @@ export function SettingsAIPage({ onNavigate }: PageProps) {
                   void setActiveAIProvider(aiClient, "groq")
                     .then((res) => {
                       setActiveProvider(res.active_provider);
-                      setNotice("Proveedor activo cambiado a Groq.");
+                      notifySuccess("Proveedor activo cambiado a Groq.");
                     })
                     .catch((caught) => setError(toError(caught).message))
                     .finally(() => setBusy(false));
@@ -286,7 +285,7 @@ export function SettingsAIPage({ onNavigate }: PageProps) {
                   void setActiveAIProvider(aiClient, "ollama")
                     .then((res) => {
                       setActiveProvider(res.active_provider);
-                      setNotice(
+                      notifySuccess(
                         "Proveedor activo cambiado a Ollama local (sin envío a terceros).",
                       );
                     })
@@ -310,16 +309,11 @@ export function SettingsAIPage({ onNavigate }: PageProps) {
             {error}
           </div>
         )}
-        {!loading && notice && (
-          <div className="settings-ai-alert settings-ai-alert-ok" role="status">
-            {notice}
-          </div>
-        )}
 
         {!loading && activeProvider === "ollama" && (
           <OllamaConfigPanel
             authClient={aiClient}
-            onNotice={setNotice}
+            onNotice={notifySuccess}
             onError={setError}
           />
         )}

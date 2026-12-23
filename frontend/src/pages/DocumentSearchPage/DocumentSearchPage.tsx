@@ -90,6 +90,7 @@ import {
   isTenantAdmin,
 } from "@/entities/auth/model/auth.user";
 import { listUsers } from "@/features/auth/api/user-management.api";
+import { Pagination } from "@/shared/ui/kds/Pagination.tsx";
 import { LibraryPagination } from "@/features/document-library/ui/LibraryPagination.tsx";
 import { waitForDocumentProcessed } from "@/features/documents/api/document-status.poller";
 import { uploadDocument } from "@/features/documents/api/document.api";
@@ -535,6 +536,11 @@ export function DocumentSearchPage({
         ? 0
         : activeDocuments.length;
 
+  const nextSearchOffset = search.offset + search.limit;
+  // El índice de búsqueda no pagina más allá de 10 000 resultados.
+  const searchCapped =
+    nextSearchOffset > 10000 && nextSearchOffset < search.total;
+
   const totalDocsCount = library.recentDocuments.length;
   const totalFavoritesCount = library.favoriteDocuments.length;
   const totalFoldersCount = library.folders.length;
@@ -859,7 +865,7 @@ export function DocumentSearchPage({
               </div>
               <LibraryPagination
                 page={library.pages.folders}
-                label="carpetas"
+                label="carpetas cargadas"
                 onLoadMore={() => library.loadMore("folders")}
               />
 
@@ -1008,52 +1014,35 @@ export function DocumentSearchPage({
                       </div>
                     )}
                 </div>
-                {!documentPageKey && !isFoldersView && (
-                  <div className="workflow-pagination">
-                    <span role="status">
-                      {search.isLoading
-                        ? "Buscando documentos…"
-                        : search.error
-                          ? ""
-                          : search.documents.length
-                            ? `${search.offset + 1}–${search.offset + search.documents.length} de ${search.total} documentos`
-                            : "Sin resultados"}
-                    </span>
-                    {!search.isLoading && search.error && (
-                      <Button
-                        type="button"
-                        onClick={() => search.goToOffset(search.offset)}
-                      >
+                {!documentPageKey &&
+                  !isFoldersView &&
+                  (search.error && !search.isLoading ? (
+                    <div className="kd-pagination">
+                      <Button onClick={() => search.goToOffset(search.offset)}>
                         Reintentar búsqueda
                       </Button>
-                    )}
-                    {!search.isLoading && search.offset > 0 && (
-                      <Button
-                        type="button"
-                        onClick={() =>
-                          search.goToOffset(
-                            Math.max(0, search.offset - search.limit),
-                          )
-                        }
-                      >
-                        Página anterior
-                      </Button>
-                    )}
-                    {search.offset + search.limit < search.total &&
-                      (search.offset + search.limit <= 10000 ? (
-                        <Button
-                          type="button"
-                          onClick={() =>
-                            search.goToOffset(search.offset + search.limit)
-                          }
-                        >
-                          Página siguiente
-                        </Button>
-                      ) : (
-                        <span>Acota la búsqueda para ver más resultados.</span>
-                      ))}
-                  </div>
-                )}
+                    </div>
+                  ) : (
+                    <Pagination
+                      label="Paginación de resultados"
+                      busy={search.isLoading}
+                      hasPrevious={search.offset > 0}
+                      hasNext={nextSearchOffset < search.total && !searchCapped}
+                      onPrevious={() =>
+                        search.goToOffset(
+                          Math.max(0, search.offset - search.limit),
+                        )
+                      }
+                      onNext={() => search.goToOffset(nextSearchOffset)}
+                      status={
+                        search.isLoading
+                          ? "Buscando documentos…"
+                          : search.documents.length
+                            ? `${search.offset + 1}–${search.offset + search.documents.length} de ${search.total} documentos${searchCapped ? ". Acota la búsqueda para ver más resultados." : ""}`
+                            : "Sin resultados"
+                      }
+                    />
+                  ))}
                 {documentPageKey && (
                   <LibraryPagination
                     page={library.pages[documentPageKey]}

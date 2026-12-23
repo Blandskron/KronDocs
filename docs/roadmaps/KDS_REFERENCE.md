@@ -35,11 +35,6 @@ Consolida los presupuestos de rendimiento, controles visuales, componentes pendi
 
 | Componente / Área | KDS / Estrategia | Incremento | Nota |
 | --- | --- | --- | --- |
-| `Skeleton`, `Spinner` + `PageState` | `.k-skeleton`, `.k-spinner` | `I1` | Respeta `prefers-reduced-motion` |
-| `Progress` (subida/descarga) | `<progress>` nativo (FB-16) | `I1` | Determinado e indeterminado |
-| `Pagination` + `LibraryPagination` | `.k-nav` | `I1` | Reemplaza paginación legada |
-| `Toast` (notificaciones globales) | Extensión FB-01 | `I1` | `role="status"`, sin robar foco |
-| `FormSection` + `Tooltip` | Extensión / FB-12 | `I1` | Sin `interactions.js` |
 | `AuthenticatedLayout`, `Sidebar`, `PageHeader`, `SegmentedControl`, `CommandPalette` | `.k-shell`, `.k-nav`, `.k-toolbar` (FB-07/09/10) | `I2` | Cierra `VA-01`, `VA-02`, `VA-03` |
 | Biblioteca, tarjetas, carpetas, carga (FB-17), KPIs (FB-15), asignaciones, Drive, PDF | `.k-card`, `.k-input`, `DataTable` | `I3` | Cierra `VA-04`, `VA-08` |
 | Chat (FB-18), `SafeMarkdown` (FB-19), citas, `AgentRunPanel`, Studio, `SettingsAI` | Extensiones dominio + `k-card`/`k-badge` | `I4` | Cierra `VA-06` |
@@ -65,7 +60,7 @@ Solo propuestas genéricas del ecosistema KRON (las piezas documentales —citas
 
 | ID | Tipo | Propuesta resumida | Estado en KronDocs |
 | --- | --- | --- | --- |
-| `FB-01` | CMP | `k-empty` y `Toast` | `EmptyState` listo; `Toast` en `I1` |
+| `FB-01` | CMP | `k-empty` y `Toast` | Extensiones `EmptyState.tsx` y `Toast.tsx` |
 | `FB-02` | VAR | `k-button` `danger` y cuadrado solo-icono | Extensión en `extensions/button.css` |
 | `FB-03` | VAR | Hover sin subrayado para iconos/toolbar | Pendiente en KDS |
 | `FB-04` | TOK | Roles `ai`, `verified`, `pending` | Extensión en `extensions/tokens.css` y `badge.css` |
@@ -76,11 +71,11 @@ Solo propuestas genéricas del ecosistema KRON (las piezas documentales —citas
 | `FB-09` | CMP | `k-segmented` (tema y modos) | `I2` / `I4` |
 | `FB-10` | CMP | Shell con sidebar colapsable y drawer `<dialog>` | `I2` |
 | `FB-11` | A11Y | `prefers-reduced-transparency` y `prefers-contrast: more` | `I7` |
-| `FB-12` | INT | Equivalente React de `data-k-tip` | `I1` |
+| `FB-12` | INT | Equivalente React de `data-k-tip` | Extensión `Tooltip.tsx` |
 | `FB-13` | CMP | `k-menu` (APG Menu Button) | Extensión `ActionMenu.tsx` |
 | `FB-14` | CMP | Tabla responsive + `aria-sort` | `DataTable` listo; orden en `I6` |
 | `FB-15` | CMP | `k-stat` (KPI con `tabular-nums`) | `I3` |
-| `FB-16` | CMP | Barra de progreso determinada/indeterminada | `I1` |
+| `FB-16` | CMP | Barra de progreso determinada/indeterminada | Extensión `Progress.tsx` |
 | `FB-17` | CMP | Zona de carga de archivos | `I3` |
 | `FB-18` | CMP | Burbujas de conversación | `I4` |
 | `FB-19` | CMP | `k-prose` para Markdown | `I4` |

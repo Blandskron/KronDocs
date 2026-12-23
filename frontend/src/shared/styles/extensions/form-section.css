@@ -1,0 +1,36 @@
+/* Grupo de campos con encabezado, ayuda y acciones propias. */
+.kron .kd-form-section {
+  display: grid;
+  gap: var(--kron-space-4);
+}
+
+.kron .kd-form-section + .kd-form-section {
+  margin-block-start: var(--kron-space-6);
+  border-block-start: 1px solid var(--kron-divider);
+  padding-block-start: var(--kron-space-6);
+}
+
+.kron .kd-form-section__header {
+  display: grid;
+  gap: var(--kron-space-1);
+}
+
+.kron .kd-form-section__header > * {
+  margin: 0;
+}
+
+.kron .kd-form-section__header > p {
+  max-inline-size: 65ch;
+  color: var(--kron-secondary);
+}
+
+.kron .kd-form-section__fields {
+  display: grid;
+  gap: var(--kron-space-4);
+}
+
+.kron .kd-form-section__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--kron-space-2);
+}

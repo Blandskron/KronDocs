@@ -1,0 +1,34 @@
+/* FB-12 · Tooltip. El relleno transparente une control y texto para poder
+   pasar el puntero de uno a otro sin que se cierre. */
+.kron .kd-tooltip {
+  position: relative;
+  display: inline-flex;
+}
+
+.kron .kd-tooltip__content {
+  position: absolute;
+  z-index: var(--kron-overlay);
+  inset-inline-start: 50%;
+  translate: -50%;
+  inline-size: max-content;
+  max-inline-size: min(16rem, calc(100vw - 24px));
+  border-block: var(--kron-space-1) solid transparent;
+  border-radius: calc(var(--kron-radius) + var(--kron-space-1));
+  padding: var(--kron-space-1) var(--kron-space-2);
+  background: var(--kron-text) padding-box;
+  color: var(--kron-bg);
+  font-size: var(--kron-small);
+  text-align: center;
+}
+
+.kron .kd-tooltip__content[hidden] {
+  display: none;
+}
+
+.kron .kd-tooltip__content[data-placement="top"] {
+  inset-block-end: 100%;
+}
+
+.kron .kd-tooltip__content[data-placement="bottom"] {
+  inset-block-start: 100%;
+}

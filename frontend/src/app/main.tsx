@@ -1,6 +1,7 @@
 import React from "react";
 import { createRoot } from "react-dom/client";
 import { ErrorBoundary } from "@/shared/components/ErrorBoundary.tsx";
+import { ToastProvider } from "@/shared/ui/Toast.tsx";
 
 import "../shared/styles/index.css";
 import { App } from "./App";
@@ -14,7 +15,9 @@ createRoot(root).render(
     <ErrorBoundary>
       <AuthProvider>
         <ThemeProvider>
-          <App />
+          <ToastProvider>
+            <App />
+          </ToastProvider>
         </ThemeProvider>
       </AuthProvider>
     </ErrorBoundary>

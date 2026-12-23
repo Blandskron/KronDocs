@@ -1,0 +1,22 @@
+/* FB-01 · Avisos globales. La región vacía no captura el puntero. */
+.kron .kd-toast-region {
+  position: fixed;
+  z-index: calc(var(--kron-overlay) + 1);
+  inset-block-end: var(--kron-space-4);
+  inset-inline-end: var(--kron-space-4);
+  display: grid;
+  gap: var(--kron-space-2);
+  inline-size: min(24rem, calc(100vw - 2 * var(--kron-space-4)));
+  pointer-events: none;
+}
+
+.kron .kd-toast {
+  flex-wrap: nowrap;
+  box-shadow: var(--kd-shadow-overlay);
+  pointer-events: auto;
+}
+
+.kron .kd-toast .alert-body {
+  flex-basis: 0;
+  overflow-wrap: anywhere;
+}

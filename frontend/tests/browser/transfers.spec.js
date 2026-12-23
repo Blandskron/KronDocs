@@ -41,7 +41,7 @@ for (const theme of ["light", "dark"]) {
     await expect(dialog).toBeVisible();
     await expect(dialog.getByRole("status").filter({ hasText: "3 procesos cargados" })).toBeVisible();
     expect(requests).toEqual(["GET /test-api/api/v1/transfers"]);
-    await expect(dialog.getByRole("progressbar", { name: "Progreso de informe-sintetico.pdf" })).toHaveAttribute("aria-valuenow", "65");
+    await expect(dialog.getByRole("progressbar", { name: "Progreso de informe-sintetico.pdf" })).toHaveAttribute("value", "65");
     await expect(dialog.getByText("Conexión sintética interrumpida")).toBeVisible();
     await expect(dialog.getByText("512 B", { exact: false })).toBeVisible();
     await expect(dialog.locator("time")).toHaveCount(3);

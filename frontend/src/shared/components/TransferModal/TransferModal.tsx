@@ -6,6 +6,7 @@ import { useState } from "react";
 import { ConfirmModal } from "../ConfirmModal/ConfirmModal.tsx";
 import { ModalDialog } from "../ModalDialog.tsx";
 import { InlineAlert } from "@/shared/ui/kds/Alert.tsx";
+import { Progress } from "@/shared/ui/kds/Progress.tsx";
 import { Badge } from "@/shared/ui/kds/Badge.tsx";
 import { formatDate } from "@/shared/utils/format.ts";
 import type { BadgeVariant } from "@/shared/ui/kds/Badge.tsx";
@@ -112,16 +113,10 @@ export function TransferModal({
               </Badge>
             </div>
             {isActive && (
-              <div
-                className="transfer-progress"
-                role="progressbar"
-                aria-label={`Progreso de ${transfer.filename}`}
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={transfer.progress}
-              >
-                <span style={{ width: `${transfer.progress}%` }} />
-              </div>
+              <Progress
+                label={`Progreso de ${transfer.filename}`}
+                value={transfer.progress}
+              />
             )}
           </div>
         );

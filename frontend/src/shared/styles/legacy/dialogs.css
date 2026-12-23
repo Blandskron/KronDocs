@@ -217,18 +217,8 @@ dialog:not([open]) {
   overflow-wrap: anywhere;
 }
 
-.transfer-progress {
-  height: 4px;
-  background: var(--surface-subtle);
-  border-radius: 4px;
+.transfer-row .kd-progress {
   margin-top: 12px;
-  overflow: hidden;
-}
-
-.transfer-progress span {
-  display: block;
-  background: var(--accent);
-  height: 100%;
 }
 
 .transfer-state {
