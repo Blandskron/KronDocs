@@ -34,7 +34,7 @@ function assistantErrorMessage(
   action = "completar la solicitud",
 ) {
   const reason = error?.message ? ` ${error.message}` : "";
-  return `Lo siento, ahora no puedo ${action}.${reason} Revisa la configuracion del proveedor de IA y vuelve a intentarlo.`;
+  return `Lo siento, ahora no puedo ${action}.${reason} Revisa la configuración del proveedor de IA y vuelve a intentarlo.`;
 }
 
 function providerStatusMessage(status?: string): string | null {

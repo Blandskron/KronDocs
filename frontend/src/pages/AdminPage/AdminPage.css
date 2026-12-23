@@ -11,30 +11,16 @@
   padding: 28px 32px 44px;
 }
 
-.admin-page-title {
+.admin-page-header {
   width: min(1160px, 100%);
   margin: 0 auto 24px;
-  padding: 20px 24px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-xl);
-  background: var(--surface);
-  box-shadow: var(--kron-shadow);
 }
 
-.admin-page-title h1,
-.admin-page-title p,
 .admin-panel h2,
 .admin-panel p {
   margin: 0;
 }
 
-.admin-page-title h1 {
-  font-size: clamp(1.35rem, 2.2vw, 1.85rem);
-  font-weight: 700;
-  color: var(--foreground);
-}
-
-.admin-page-title p,
 .admin-panel p,
 .admin-empty,
 .admin-tenant-meta span {

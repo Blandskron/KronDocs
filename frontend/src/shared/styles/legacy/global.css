@@ -37,6 +37,11 @@ button {
     transform var(--duration-fast) var(--ease-standard);
 }
 
+/* Sin capa, `button` anula la extensión: el texto no debe fundirse al cambiar de tema. */
+button.segmented-option {
+  transition-property: border-color, box-shadow;
+}
+
 button:disabled {
   cursor: not-allowed;
   opacity: 0.55;

@@ -35,18 +35,15 @@ Consolida los presupuestos de rendimiento, controles visuales, componentes pendi
 
 | Componente / Área | KDS / Estrategia | Incremento | Nota |
 | --- | --- | --- | --- |
-| `PageHeader`, `SegmentedControl`, `CommandPalette` y menú de cuenta de `Sidebar` | `.k-nav`, `.k-toolbar` (FB-07/09) | `I2` | Cierra `VA-03`. `AuthenticatedLayout` ya aporta la estructura única |
 | Biblioteca, tarjetas, carpetas, carga (FB-17), KPIs (FB-15), asignaciones, Drive, PDF | `.k-card`, `.k-input`, `DataTable` | `I3` | Cierra `VA-04`, `VA-08` |
 | Chat (FB-18), `SafeMarkdown` (FB-19), citas, `AgentRunPanel`, Studio, `SettingsAI` | Extensiones dominio + `k-card`/`k-badge` | `I4` | Cierra `VA-06` |
-| `LoginPage`, `AdminPage`, `AuditLogsPage`, `ProfilePage` | OIDC PKCE + `Select`/`DataTable`/`Avatar` | `I6` | Cierra `VA-07`, `VA-09` tras cutover KronIAM |
+| `LoginPage`, `AdminPage`, `AuditLogsPage`, `ProfilePage` | OIDC PKCE + `Select`/`DataTable`/`Avatar` | `I6` | Cierra `VA-09` tras cutover KronIAM |
 | Selectores legados en `global.css` / `tokens.css` / `chat.css` | Activar `@layer krondocs-legacy` y purgar | `I7` | Solo tras migrar todas las vistas |
 
 ### Hallazgos visuales abiertos (`VA-*`)
 
-- **VA-03 (Media · `I2`):** cabeceras heterogéneas entre páginas.
 - **VA-04 (Media · `I3`):** exceso de contenedores anidados/sombras en Documentos.
 - **VA-06 (Media · `I4`):** textos técnicos expuestos (`studio.artifacts`, `Plantilla P0`, `snake_case`).
-- **VA-07 (Baja · `I2`/`I6`):** tildes faltantes (`todavia`, `Areas`).
 - **VA-08 (Media · `I3`):** 4 estilos de botón en la misma fila de cabecera en Documentos.
 - **VA-09 (Baja · `I6`):** `<select>` nativo sin estilo coherente en Admin móvil.
 
@@ -64,9 +61,9 @@ Solo propuestas genéricas del ecosistema KRON (las piezas documentales —citas
 | `FB-04` | TOK | Roles `ai`, `verified`, `pending` | Extensión en `extensions/tokens.css` y `badge.css` |
 | `FB-05` | TOK | Pasos de espaciado 20 y 48 px | Pendiente en KDS |
 | `FB-06` | TOK | Elevación `--kron-shadow-overlay` | Extensión `--kd-shadow-overlay` |
-| `FB-07` | CMP | `k-page-header` con eyebrow/descripción/acciones | `I2` |
+| `FB-07` | CMP | `k-page-header` con eyebrow/descripción/acciones | Extensión `PageHeader.tsx` y `extensions/page-header.css` |
 | `FB-08` | BUG | `.k-icon` compatible con SVG inline `currentColor` | Adaptador `Icon.tsx` |
-| `FB-09` | CMP | `k-segmented` (tema y modos) | `I2` / `I4` |
+| `FB-09` | CMP | `k-segmented` (tema y modos) | Extensión `SegmentedControl.tsx` (tema y densidad); los modos del chat, en `I4` |
 | `FB-10` | CMP | Shell con sidebar colapsable y drawer `<dialog>` | `AuthenticatedLayout.tsx` y `legacy/navigation.css` |
 | `FB-11` | A11Y | `prefers-reduced-transparency` y `prefers-contrast: more` | `I7` |
 | `FB-12` | INT | Equivalente React de `data-k-tip` | Extensión `Tooltip.tsx` |

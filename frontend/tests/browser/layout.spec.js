@@ -72,7 +72,7 @@ test("el cajón de tablet navega, se cierra y lleva el foco al contenido", async
   // La acción del menú de cuenta también cierra el cajón.
   await trigger(page).click();
   await page.locator(".sidebar-account").click();
-  await page.getByRole("button", { name: /Crear grupos/ }).click();
+  await page.getByRole("menuitem", { name: /Crear grupos/ }).click();
   await expect(page).toHaveURL(/\/profile$/);
   await expect(drawer(page)).toHaveCount(0);
 

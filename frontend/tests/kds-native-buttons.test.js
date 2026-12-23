@@ -9,22 +9,14 @@ const root = fileURLToPath(new URL("../src/", import.meta.url));
 // KDS-E02-C02-T002: <button> nativos que siguen fuera de Button/IconButton.
 // Cada entrada nombra el patrón y la tarea que lo migra a su componente KDS.
 const allowed = {
-  "shared/components/ThemeSwitcher/ThemeSwitcher.tsx": {
-    count: 2,
-    reason: "Control segmentado de tema (FB-09, KDS-E04-C09)",
-  },
   "widgets/ChatMessages/ChatMessages.tsx": {
     count: 3,
     reason: "Tarjetas de sugerencia del chat (patrón Card, KDS-E06)",
   },
-  "widgets/CommandPalette/CommandPalette.tsx": {
-    count: 1,
-    reason: "Opciones de la paleta de comandos (KDS-E04-C11)",
-  },
   "widgets/Sidebar/Sidebar.tsx": {
-    count: 7,
+    count: 4,
     reason:
-      "Búsqueda, navegación e historial (k-nav, KDS-E04-C03) y menú de cuenta (ActionMenu, KDS-E04-C07)",
+      "Búsqueda, navegación e historial (k-nav, KDS-E04-C03) y disparador del menú de cuenta",
   },
 };
 

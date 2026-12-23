@@ -11,6 +11,7 @@ import {
   Lock,
   Mail,
   MapPin,
+  Palette,
   Phone,
   Save,
   Shield,
@@ -25,9 +26,11 @@ import { useAuthContext } from "@/app/providers/AuthProvider.tsx";
 import { appRoutes } from "@/app/router/routes.ts";
 import { changePassword } from "@/features/auth/api/user-management.api";
 import { buildKronIamAccountUrl } from "@/features/auth/lib/kroniam-oidc.ts";
+import { AppearanceSettings } from "./AppearanceSettings.tsx";
 import { ProfilePermissions } from "@/features/profile/components/ProfilePermissions.tsx";
 import { usePrivateAvatar } from "@/features/profile/hooks/usePrivateAvatar.ts";
 import { useProfile } from "@/features/profile/hooks/useProfile.ts";
+import { PageHeader } from "@/shared/components/PageHeader/PageHeader.tsx";
 import "./ProfilePage.css";
 
 export function ProfilePage(props: PageProps) {
@@ -58,10 +61,12 @@ function ProfileEditor({ onNavigate }: PageProps) {
   const [activeTab, setActiveTab] = useState(() => {
     const requestedTab = sessionStorage.getItem("blandskron:profile-tab");
     sessionStorage.removeItem("blandskron:profile-tab");
-    return ["personal", "security", "permissions"].includes(requestedTab || "")
+    return ["personal", "security", "appearance", "permissions"].includes(
+      requestedTab || "",
+    )
       ? requestedTab
       : "personal";
-  }); // "personal" | "security" | "permissions"
+  }); // "personal" | "security" | "appearance" | "permissions"
 
   // Personal Info Form local state
   const [fullName, setFullName] = useState("");
@@ -249,20 +254,12 @@ function ProfileEditor({ onNavigate }: PageProps) {
   return (
     <main id="main-content" tabIndex={-1} className="profile-screen">
       <div className="profile-container">
-        <div className="profile-page-title" style={{ marginBottom: "24px" }}>
-          <h2 style={{ fontSize: "24px", fontWeight: "700", margin: 0 }}>
-            Mi Perfil
-          </h2>
-          <p
-            style={{
-              color: "var(--muted)",
-              fontSize: "14px",
-              margin: "4px 0 0",
-            }}
-          >
-            Configura tu cuenta y revisa tus accesos asignados
-          </p>
-        </div>
+        <PageHeader
+          eyebrow="KronDocs · Cuenta"
+          title="Mi perfil"
+          description="Configura tu cuenta y revisa tus accesos asignados."
+          icon={<User size={20} />}
+        />
         <div className="profile-layout-wrapper">
           {/* Tabs Navigation Bar */}
           <div
@@ -297,6 +294,15 @@ function ProfileEditor({ onNavigate }: PageProps) {
             </button>
             <button
               type="button"
+              className={`profile-tab-link ${activeTab === "appearance" ? "active" : ""}`}
+              aria-pressed={activeTab === "appearance"}
+              onClick={() => setActiveTab("appearance")}
+            >
+              <Palette size={16} />
+              Apariencia
+            </button>
+            <button
+              type="button"
               className={`profile-tab-link ${activeTab === "permissions" ? "active" : ""}`}
               aria-pressed={activeTab === "permissions"}
               onClick={() => setActiveTab("permissions")}
@@ -306,7 +312,9 @@ function ProfileEditor({ onNavigate }: PageProps) {
             </button>
           </div>
 
-          {isLoading || !profile ? (
+          {activeTab === "appearance" ? (
+            <AppearanceSettings />
+          ) : isLoading || !profile ? (
             <div className="profile-loader-box">
               {isLoading && <Loader2 className="animate-spin" size={32} />}
               <p role={error ? "alert" : "status"}>

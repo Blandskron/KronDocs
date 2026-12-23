@@ -257,7 +257,7 @@ function normalizeNotification(notification: NotificationDto = {}) {
     documentId: notification.document_id || "",
     assignmentId: notification.assignment_id || "",
     type: notification.type || "",
-    title: notification.title || "Notificacion",
+    title: notification.title || "Notificación",
     body: notification.body || "",
     status: notification.status || "UNREAD",
     metadata: notification.metadata || {},

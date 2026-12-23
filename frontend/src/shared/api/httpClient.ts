@@ -159,7 +159,7 @@ export function createAuthorizedClient({
           status: 401,
         });
       }
-      throw new ApiError("Sesion expirada. Inicia sesion nuevamente.", {
+      throw new ApiError("Sesión expirada. Inicia sesión nuevamente.", {
         status: 401,
       });
     }

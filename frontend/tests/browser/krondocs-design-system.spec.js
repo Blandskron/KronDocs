@@ -193,7 +193,7 @@ test("KronDocs follows a dark system by default, loads SVG brand isotipo, switch
     "system",
   );
   // The group background changes immediately, so its controls must not fade across palettes.
-  const transitions = await page.locator(".theme-switcher-btn").evaluateAll(
+  const transitions = await page.locator(".segmented-option").evaluateAll(
     (buttons) => buttons.map((button) => getComputedStyle(button).transitionProperty.split(/,\s*/)),
   );
   expect(transitions.length).toBeGreaterThanOrEqual(3);
