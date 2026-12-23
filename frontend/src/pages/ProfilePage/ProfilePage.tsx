@@ -28,6 +28,7 @@ import { buildKronIamAccountUrl } from "@/features/auth/lib/kroniam-oidc.ts";
 import { ProfilePermissions } from "@/features/profile/components/ProfilePermissions.tsx";
 import { usePrivateAvatar } from "@/features/profile/hooks/usePrivateAvatar.ts";
 import { useProfile } from "@/features/profile/hooks/useProfile.ts";
+import { PageHeader } from "@/shared/components/PageHeader/PageHeader.tsx";
 import "./ProfilePage.css";
 
 export function ProfilePage(props: PageProps) {
@@ -249,20 +250,12 @@ function ProfileEditor({ onNavigate }: PageProps) {
   return (
     <main id="main-content" tabIndex={-1} className="profile-screen">
       <div className="profile-container">
-        <div className="profile-page-title" style={{ marginBottom: "24px" }}>
-          <h2 style={{ fontSize: "24px", fontWeight: "700", margin: 0 }}>
-            Mi Perfil
-          </h2>
-          <p
-            style={{
-              color: "var(--muted)",
-              fontSize: "14px",
-              margin: "4px 0 0",
-            }}
-          >
-            Configura tu cuenta y revisa tus accesos asignados
-          </p>
-        </div>
+        <PageHeader
+          eyebrow="KronDocs · Cuenta"
+          title="Mi perfil"
+          description="Configura tu cuenta y revisa tus accesos asignados."
+          icon={<User size={20} />}
+        />
         <div className="profile-layout-wrapper">
           {/* Tabs Navigation Bar */}
           <div

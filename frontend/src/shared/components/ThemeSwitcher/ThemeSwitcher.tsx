@@ -1,16 +1,17 @@
-import { Icon } from "@/shared/ui/kds/Icon.tsx";
 import { Monitor, Moon, Sun } from "lucide-react";
 
 import type { ThemePreference } from "@/app/providers/ThemeProvider.tsx";
+import { Icon } from "@/shared/ui/kds/Icon.tsx";
+import { IconButton } from "@/shared/ui/kds/Button.tsx";
+import {
+  SegmentedControl,
+  type SegmentedOption,
+} from "@/shared/ui/SegmentedControl.tsx";
 
-const THEME_OPTIONS: Array<{
-  id: ThemePreference;
-  label: string;
-  icon: typeof Moon;
-}> = [
-  { id: "dark", label: "Oscuro", icon: Moon },
-  { id: "light", label: "Claro", icon: Sun },
-  { id: "system", label: "Sistema", icon: Monitor },
+const THEME_OPTIONS: ReadonlyArray<SegmentedOption<ThemePreference>> = [
+  { value: "dark", label: "Oscuro", icon: Moon },
+  { value: "light", label: "Claro", icon: Sun },
+  { value: "system", label: "Sistema", icon: Monitor },
 ];
 
 export function ThemeSwitcher({
@@ -24,53 +25,32 @@ export function ThemeSwitcher({
   resolvedTheme: "light" | "dark";
   collapsed?: boolean;
   onChange: (next: ThemePreference) => void;
-  onToggle: () => void;
+  onToggle?: () => void;
 }) {
   if (collapsed) {
+    const label =
+      resolvedTheme === "dark"
+        ? "Cambiar a modo claro"
+        : "Cambiar a modo oscuro";
     return (
-      <button
+      <IconButton
+        variant="ghost"
         className="sidebar-theme-toggle"
+        aria-label={label}
+        title={label}
         onClick={onToggle}
-        title={
-          resolvedTheme === "dark"
-            ? "Cambiar a modo claro"
-            : "Cambiar a modo oscuro"
-        }
-        aria-label={
-          resolvedTheme === "dark"
-            ? "Cambiar a modo claro"
-            : "Cambiar a modo oscuro"
-        }
-        type="button"
       >
-        {resolvedTheme === "dark" ? <Icon icon={Sun} /> : <Icon icon={Moon} />}
-        <span>{resolvedTheme === "dark" ? "Modo claro" : "Modo oscuro"}</span>
-      </button>
+        <Icon icon={resolvedTheme === "dark" ? Sun : Moon} />
+      </IconButton>
     );
   }
 
   return (
-    <div
-      className="theme-switcher"
-      role="group"
-      aria-label="Preferencia de tema"
-    >
-      {THEME_OPTIONS.map((option) => {
-        const active = preference === option.id;
-        return (
-          <button
-            key={option.id}
-            type="button"
-            className={`theme-switcher-btn ${active ? "is-active" : ""}`.trim()}
-            aria-pressed={active}
-            onClick={() => onChange(option.id)}
-            title={`Tema: ${option.label}`}
-          >
-            <Icon icon={option.icon} size="compact" />
-            <span>{option.label}</span>
-          </button>
-        );
-      })}
-    </div>
+    <SegmentedControl
+      label="Preferencia de tema"
+      options={THEME_OPTIONS}
+      value={preference}
+      onChange={onChange}
+    />
   );
 }

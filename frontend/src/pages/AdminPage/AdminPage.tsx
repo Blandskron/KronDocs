@@ -36,6 +36,7 @@ import {
   TENANT_PERMISSION_OPTIONS,
   updateTenantGroup,
 } from "@/features/tenant-admin/api/tenant-admin.api";
+import { PageHeader } from "@/shared/components/PageHeader/PageHeader.tsx";
 import "./AdminPage.css";
 
 const ROLE_OPTIONS = [
@@ -368,12 +369,13 @@ export function AdminPage() {
   return (
     <main id="main-content" tabIndex={-1} className="admin-screen">
       <div className="admin-container">
-        <header className="admin-page-title">
-          <div>
-            <h1>Administración</h1>
-            <p>Gestiona empresas, áreas, usuarios, grupos y permisos.</p>
-          </div>
-        </header>
+        <PageHeader
+          className="admin-page-header"
+          eyebrow="KronDocs · Gobernanza"
+          title="Administración"
+          description="Gestiona empresas, áreas, usuarios, grupos y permisos."
+          icon={<Building2 size={20} />}
+        />
 
         <section className="admin-content">
           {error && (

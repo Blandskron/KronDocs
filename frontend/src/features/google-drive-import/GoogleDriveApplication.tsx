@@ -1,3 +1,5 @@
+import { PageHeader } from "@/shared/components/PageHeader/PageHeader.tsx";
+import { Button } from "@/shared/components/Button/Button.tsx";
 import { DriveConnectionNotice } from "./DriveConnectionNotice.tsx";
 import { ChevronRight, Cloud, ShieldCheck, X } from "lucide-react";
 import { ImportAttemptNotice } from "./ImportAttemptNotice.tsx";
@@ -35,30 +37,26 @@ export function GoogleDriveApplication({
         <span>Google Drive</span>
       </nav>
 
-      <div className="application-detail-hero">
-        <ApplicationIcon />
-        <div>
-          <h1>Google Drive</h1>
-          <p>
-            Trabaja con documentos de Google Drive, incluidos Google Docs,
-            Sheets, Slides, PDF, texto y DOCX. Sheets y Slides se convierten a
-            PDF; XLSX y PPTX no se admiten.
-          </p>
-        </div>
-        <button
-          className="action-button-primary"
-          type="button"
-          disabled={
-            isBusy ||
-            !connection?.enabled ||
-            connection.busy ||
-            connection?.grantStatus === "REVOKE_PENDING"
-          }
-          onClick={onConnect}
-        >
-          {connection?.connected ? "Reconectar" : "Conectar"}
-        </button>
-      </div>
+      <PageHeader
+        eyebrow="KronDocs · Conectores"
+        title="Google Drive"
+        description="Trabaja con documentos de Google Drive, incluidos Google Docs, Sheets, Slides, PDF, texto y DOCX. Sheets y Slides se convierten a PDF; XLSX y PPTX no se admiten."
+        icon={<Cloud size={20} />}
+        actions={
+          <Button
+            variant="primary"
+            disabled={
+              isBusy ||
+              !connection?.enabled ||
+              connection.busy ||
+              connection?.grantStatus === "REVOKE_PENDING"
+            }
+            onClick={onConnect}
+          >
+            {connection?.connected ? "Reconectar" : "Conectar"}
+          </Button>
+        }
+      />
 
       {history}
       {isBusy && (

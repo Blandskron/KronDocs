@@ -1,0 +1,96 @@
+/* FB-07 · Cabecera de página: contexto, título, ayuda y acciones. */
+.kron .kd-eyebrow {
+  display: inline-flex;
+  gap: var(--kron-space-2);
+  align-items: center;
+  margin: 0 0 6px;
+  color: var(--accent);
+  font-family: var(--kron-mono);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.kron .kd-eyebrow-dot {
+  inline-size: 7px;
+  block-size: 7px;
+  border-radius: 2px;
+  background: var(--kron-cyan);
+  box-shadow: 0 0 0 3px var(--info-subtle);
+}
+
+.kron .kd-page-header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--kron-space-4) var(--kron-space-6);
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: clamp(18px, 2.5vw, 26px);
+  border: 1px solid var(--kron-divider);
+  border-radius: var(--radius-xl);
+  background: var(--kron-raised);
+  box-shadow: var(--kron-shadow);
+}
+
+.kron
+  :is(.document-search-content, .applications-content, .profile-container)
+  > .kd-page-header {
+  margin-block-end: var(--kron-space-6);
+}
+
+.kron .kd-page-header-main {
+  display: flex;
+  flex: 1 1 360px;
+  gap: var(--kron-space-4);
+  align-items: flex-start;
+  min-inline-size: 0;
+}
+
+.kron .kd-page-header-icon {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  inline-size: 44px;
+  block-size: 44px;
+  border: 1px solid var(--kron-divider);
+  border-radius: var(--radius-md);
+  background: var(--accent-subtle);
+  color: var(--accent);
+}
+
+.kron .kd-page-header-copy {
+  min-inline-size: 0;
+}
+
+.kron .kd-page-header-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--kron-space-3);
+  align-items: center;
+}
+
+.kron .kd-page-header-title-row h1 {
+  margin: 0;
+}
+
+.kron .kd-page-header-badges,
+.kron .kd-page-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--kron-space-2);
+  align-items: center;
+}
+
+.kron .kd-page-header-desc {
+  max-inline-size: 68ch;
+  margin: 6px 0 0;
+  color: var(--foreground-muted);
+  font-size: 0.92rem;
+}
+
+@media (max-width: 760px) {
+  .kron .kd-page-header-actions {
+    inline-size: 100%;
+  }
+}

@@ -10,7 +10,8 @@ import type {
 } from "@/features/google-drive-import/types.ts";
 import type { ImportEvent } from "@/features/google-drive-import/ui-types.ts";
 import { useDriveImport } from "@/features/google-drive-import/useDriveImport.ts";
-import { ChevronRight } from "lucide-react";
+import { AppWindow, ChevronRight } from "lucide-react";
+import { PageHeader } from "@/shared/components/PageHeader/PageHeader.tsx";
 import { useEffect, useState } from "react";
 
 import { env } from "@/app/config/env.ts";
@@ -164,17 +165,12 @@ function ApplicationsList({
 }) {
   return (
     <section className="applications-content">
-      <div className="applications-heading">
-        <p className="kd-eyebrow">
-          <span className="kd-eyebrow-dot" aria-hidden="true" />
-          <span>KronDocs · Conectores</span>
-        </p>
-        <h1>Aplicaciones</h1>
-        <p>
-          Conecta fuentes externas o importa colecciones Markdown/ZIP para traer
-          documentos a KronDocs.
-        </p>
-      </div>
+      <PageHeader
+        eyebrow="KronDocs · Conectores"
+        title="Aplicaciones"
+        description="Conecta fuentes externas o importa colecciones Markdown/ZIP para traer documentos a KronDocs."
+        icon={<AppWindow size={20} />}
+      />
 
       <div className="applications-grid">
         <button

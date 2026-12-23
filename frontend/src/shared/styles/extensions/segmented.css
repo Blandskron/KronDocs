@@ -1,0 +1,57 @@
+/* FB-09 · SegmentedControl. Reparte el ancho entre las opciones. */
+.kron .segmented {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid var(--kron-divider);
+  border-radius: calc(var(--kron-radius) * 1.25);
+  background: var(--kron-surface);
+}
+
+.kron .segmented-option {
+  display: inline-flex;
+  gap: var(--kron-space-1);
+  align-items: center;
+  justify-content: center;
+  min-block-size: 2rem;
+  padding: var(--kron-space-1);
+  border: 1px solid transparent;
+  border-radius: var(--kron-radius);
+  background: transparent;
+  color: var(--foreground-muted);
+  font-size: 0.6875rem;
+  font-weight: 600;
+
+  /* El grupo cambia de fondo al instante: el texto y el relleno también. */
+  transition-property: border-color, box-shadow;
+}
+
+.kron .segmented-option:hover:enabled {
+  background: var(--surface-hover);
+  color: var(--kron-text);
+}
+
+.kron .segmented-option[aria-pressed="true"] {
+  border-color: var(--kron-divider);
+  background: var(--kron-raised);
+  color: var(--accent);
+}
+
+.kron .segmented-option:disabled {
+  opacity: var(--kron-disabled);
+  cursor: not-allowed;
+}
+
+@media (pointer: coarse) {
+  .kron .segmented-option {
+    min-block-size: 2.75rem;
+  }
+}
+
+@media (forced-colors: active) {
+  .kron .segmented-option[aria-pressed="true"] {
+    border-color: Highlight;
+  }
+}

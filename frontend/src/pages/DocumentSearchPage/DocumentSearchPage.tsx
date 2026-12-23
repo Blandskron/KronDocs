@@ -43,7 +43,9 @@ import {
   Star,
   Upload,
   X,
+  FileSearch,
 } from "lucide-react";
+import { PageHeader } from "@/shared/components/PageHeader/PageHeader.tsx";
 import type { ChangeEvent, FormEvent } from "react";
 import { useEffect, useRef, useState } from "react";
 
@@ -564,56 +566,54 @@ export function DocumentSearchPage({
 
       <section className="document-search-content">
         {/* Cabecera de Página */}
-        <div className="library-title-row">
-          <div>
-            <p className="kd-eyebrow">
-              <span className="kd-eyebrow-dot" aria-hidden="true" />
-              <span>KronDocs · Biblioteca</span>
-            </p>
-            <h1>Documentos</h1>
-            <p>Gestiona y organiza todos tus archivos empresariales</p>
-          </div>
-          <div className="library-header-actions">
-            {hasTenantPermission(currentUser, "use_google_drive") && (
+        <PageHeader
+          eyebrow="KronDocs · Biblioteca"
+          title="Documentos"
+          description="Gestiona y organiza todos tus archivos empresariales"
+          icon={<FileSearch size={20} />}
+          actions={
+            <div className="library-header-actions">
+              {hasTenantPermission(currentUser, "use_google_drive") && (
+                <button
+                  className="action-button-secondary"
+                  type="button"
+                  disabled={drive.busy}
+                  onClick={handleOpenDriveModal}
+                >
+                  <Cloud size={16} /> Google Drive
+                </button>
+              )}
               <button
                 className="action-button-secondary"
                 type="button"
-                disabled={drive.busy}
-                onClick={handleOpenDriveModal}
+                disabled={library.isLoading}
+                onClick={() =>
+                  Promise.all([library.refreshLibrary(), search.runSearch()])
+                }
               >
-                <Cloud size={16} /> Google Drive
+                Actualizar biblioteca
               </button>
-            )}
-            <button
-              className="action-button-secondary"
-              type="button"
-              disabled={library.isLoading}
-              onClick={() =>
-                Promise.all([library.refreshLibrary(), search.runSearch()])
-              }
-            >
-              Actualizar biblioteca
-            </button>
-            <Button onClick={() => setTransfersOpen(true)}>
-              <ArrowUpDown size={16} aria-hidden="true" /> Cargas y descargas
-            </Button>
-            <button
-              className="action-button-secondary"
-              type="button"
-              onClick={() => setCreateFolderModalOpen(true)}
-            >
-              <Plus size={16} /> Nueva Carpeta
-            </button>
-            <button
-              className="action-button-primary"
-              type="button"
-              onClick={handleTriggerUpload}
-              disabled={!canUploadDocuments}
-            >
-              <Upload size={16} /> Subir Archivo
-            </button>
-          </div>
-        </div>
+              <Button onClick={() => setTransfersOpen(true)}>
+                <ArrowUpDown size={16} aria-hidden="true" /> Cargas y descargas
+              </Button>
+              <button
+                className="action-button-secondary"
+                type="button"
+                onClick={() => setCreateFolderModalOpen(true)}
+              >
+                <Plus size={16} /> Nueva Carpeta
+              </button>
+              <button
+                className="action-button-primary"
+                type="button"
+                onClick={handleTriggerUpload}
+                disabled={!canUploadDocuments}
+              >
+                <Upload size={16} /> Subir Archivo
+              </button>
+            </div>
+          }
+        />
 
         {/* Tarjetas de Estadísticas KPI */}
         <div className="kpi-container">

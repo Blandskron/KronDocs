@@ -6,6 +6,17 @@ I5 comprende las fases 1 a 7. I6 culmina con la fase 8. I1–I4 avanzan en paral
 
 Para cerrar cada fila adjuntar al PR revisión, digest cuando aplique, entorno, pruebas reproducibles, resultados y reversión ensayada con datos sintéticos en `bd-final-check`. Guardar informes depurados en CI o `.release-reports/`. Ante desviaciones detener la fase. Hasta KI-72 mantener legacy como autoridad operativa y probar KronIAM en despliegues aislados. Nunca aceptar ambos emisores en una misma instancia ni volver automáticamente a legacy.
 
+## Qué falta para retirar Auth
+
+Revisión del código del 23 de diciembre de 2026. Auth no se puede retirar todavía. Orden recomendado:
+
+1. **Identidad local (KI-32, KI-42).** Solo WorkspaceControl traduce `(iss, sub)` al `principal_id` local. Los otros 12 servicios usan el `sub` y la `organization` externos como identificadores locales, así que una persona migrada no vería sus documentos. Los nueve que comparten el verificador de DocsAccess dejan además membresías y permisos vacíos: nadie sería administrador de su empresa.
+2. **Administración (KI-51).** AdminPage y el selector de personas de Documentos llaman a `/api/users/*`. WorkspaceControl ya ofrece áreas, grupos y directorio, pero faltan empresas, edición de miembros y grupos, y retirada de asignaciones. Ninguna pantalla usa aún `listWorkspaceDirectory`.
+3. **Base de datos (KI-51, KI-81).** Profile, DocsExport, GoogleDriveImport y DocsAccess conservan funciones y permisos sobre `auth_user`. La limpieza de avatares también la consulta.
+4. **Arranque y puerta de enlace (KI-81).** Los servicios esperan a `auth-service` en Compose, nueve consultan `/api/users/me/` y nginx mantiene `/gateway/auth/` y la conversión de cookie a bearer.
+5. **Datos y ensayo (KI-41, KI-71, KI-72).** Falta importar las cuentas reales, probar los 13 servicios con KronIAM, medir la revocación en todos los nodos y ensayar el retorno.
+6. **Decisiones (KI-12).** Falta aprobar la custodia de sesión, la política de MFA, el registro y los objetivos de recuperación.
+
 ## Fase 1 · Auditoría y decisión de compatibilidad
 
 La [validación de 1.0.0](../../validacion-kroniam-1.0.0.md) añade evidencia operativa posterior al inventario de partida. Se comprobaron las rutas OIDC, la suspensión en DocsAccess, el importador real y el aislamiento de cinco repositorios con PostgreSQL. El resto de las operaciones HTTP, el catálogo completo instalado y los objetivos de recuperación siguen pendientes. Esta evidencia parcial tampoco cierra las fases 2 a 7.
