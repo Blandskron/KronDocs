@@ -22,6 +22,11 @@ select {
   font: inherit;
 }
 
+/* El shorthand anterior anula el peso de .k-button. El tamaño se hereda hasta E09-C01. */
+button.k-button {
+  font-weight: var(--kron-bold);
+}
+
 button {
   cursor: pointer;
   transition:
@@ -57,7 +62,12 @@ select {
   accent-color: var(--accent);
 }
 
-:where(input:not([type="checkbox"]):not([type="radio"]), textarea, select) {
+/* .k-input (campos y select) usa borde, fondo, relleno y densidad de KDS. */
+:where(
+  input:not([type="checkbox"]):not([type="radio"]):not(.k-input),
+  textarea:not(.k-input),
+  select:not(.k-input)
+) {
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   background: var(--surface);

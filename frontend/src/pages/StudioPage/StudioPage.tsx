@@ -1,7 +1,10 @@
 import type { PageProps } from "@/app/router/useAppRouter.ts";
 import { useAuthContext } from "@/app/providers/AuthProvider.tsx";
 import { appRoutes } from "@/app/router/routes.ts";
-import { askExistingDocuments } from "@/features/chat/api/chat.api.ts";
+import {
+  askExistingDocuments,
+  MAX_CHAT_DOCUMENTS,
+} from "@/features/chat/api/chat.api.ts";
 import { SafeMarkdown } from "@/features/chat/ui/SafeMarkdown.tsx";
 import { searchDocuments } from "@/features/document-search/api/document-search.api.ts";
 import { InteractiveQuizPanel } from "@/features/studio/InteractiveQuizPanel.tsx";
@@ -34,7 +37,8 @@ import {
   Sparkles,
   Table2,
 } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Card, Inset } from "@/shared/ui/kds/Card.tsx";
 
 const P0_TEMPLATE_GROUPS = [
   {
@@ -110,22 +114,48 @@ export function StudioPage({ onNavigate }: PageProps) {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
+  const docsVersion = useRef(0);
+  const [docsLoading, setDocsLoading] = useState(true);
+  const [docsError, setDocsError] = useState(false);
+  const [nextOffset, setNextOffset] = useState<number | null>(null);
+
+  const loadDocs = useCallback(
+    async (offset = 0) => {
+      const version = ++docsVersion.current;
+      setDocsLoading(true);
+      setDocsError(false);
+      try {
+        const searchRes = await searchDocuments(documentSearchClient, {
+          status: "PROCESSED",
+          limit: 50,
+          offset,
+        });
+        if (version !== docsVersion.current) return;
+        const next = offset + searchRes.items.length;
+        setNextOffset(
+          next > offset && next < searchRes.total && next <= 10000
+            ? next
+            : null,
+        );
+        setDocs((previous) => {
+          const rows = offset
+            ? previous.concat(searchRes.items)
+            : searchRes.items;
+          return [
+            ...new Map(rows.map((item) => [item.documentId, item])).values(),
+          ];
+        });
+      } catch {
+        if (version === docsVersion.current) setDocsError(true);
+      } finally {
+        if (version === docsVersion.current) setDocsLoading(false);
+      }
+    },
+    [documentSearchClient],
+  );
+
   const loadWorkspaceData = useCallback(async () => {
-    try {
-      const searchRes = await searchDocuments(documentSearchClient, {
-        status: "PROCESSED",
-        limit: 50,
-      });
-      setDocs(
-        searchRes.items.map((item) => ({
-          documentId: item.documentId,
-          filename: item.filename,
-          status: item.status,
-        })),
-      );
-    } catch {
-      setDocs([]);
-    }
+    void loadDocs();
 
     try {
       const [artRes, jobRes] = await Promise.all([
@@ -141,10 +171,13 @@ export function StudioPage({ onNavigate }: PageProps) {
           "Para persistir artefactos en PostgreSQL, levanta el perfil opcional --profile studio con STUDIO_ENABLED=true.",
       );
     }
-  }, [documentSearchClient, studioClient]);
+  }, [loadDocs, studioClient]);
 
   useEffect(() => {
     void loadWorkspaceData();
+    return () => {
+      docsVersion.current += 1;
+    };
   }, [loadWorkspaceData]);
 
   function toggleDoc(documentId: string) {
@@ -169,9 +202,16 @@ export function StudioPage({ onNavigate }: PageProps) {
     try {
       const response = await askExistingDocuments(chatClient, {
         question: tpl.prompt,
-        sessionId: `studio-${selectedTemplate}`,
         documentIds: selectedDocIds,
       });
+      if (response.providerStatus !== "ok" || !response.sources.length) {
+        setError(
+          response.providerStatus === "insufficient_evidence"
+            ? response.answer
+            : "No se pudo generar un borrador con fuentes. Revisa los documentos y el proveedor de IA.",
+        );
+        return;
+      }
       setDraftMarkdown(response.answer);
       setCitationsDetached(false);
       if (!titleInput.trim()) {
@@ -319,17 +359,26 @@ export function StudioPage({ onNavigate }: PageProps) {
 
         {activeTab === "generate" ? (
           <div className="settings-ai-grid">
-            <section
-              className="settings-ai-card"
-              aria-labelledby="studio-docs-heading"
-            >
+            <Card aria-labelledby="studio-docs-heading">
               <div className="settings-ai-card-title">
                 <BookOpenCheck size={18} aria-hidden="true" />
                 <h2 id="studio-docs-heading">
                   1. Documentos reales ({selectedDocIds.length} seleccionados)
                 </h2>
               </div>
-              {docs.length === 0 ? (
+              {selectedDocIds.length >= MAX_CHAT_DOCUMENTS && (
+                <p role="status">
+                  Has seleccionado el máximo de {MAX_CHAT_DOCUMENTS} documentos.
+                </p>
+              )}
+              {docsLoading && <p role="status">Buscando documentos…</p>}
+              {docsError && (
+                <p role="alert">
+                  No se pudieron cargar los documentos. Pulsa Actualizar para
+                  reintentar.
+                </p>
+              )}
+              {docs.length === 0 && !docsLoading && !docsError ? (
                 <p className="settings-ai-meta">
                   No hay documentos procesados disponibles todavía. Sube y
                   procesa archivos en Documentos para generar artefactos reales.
@@ -340,6 +389,11 @@ export function StudioPage({ onNavigate }: PageProps) {
                     <label key={doc.documentId} className="ui-check-row">
                       <input
                         type="checkbox"
+                        disabled={
+                          busy ||
+                          (selectedDocIds.length >= MAX_CHAT_DOCUMENTS &&
+                            !selectedDocIds.includes(doc.documentId))
+                        }
                         checked={selectedDocIds.includes(doc.documentId)}
                         onChange={() => toggleDoc(doc.documentId)}
                       />
@@ -349,6 +403,15 @@ export function StudioPage({ onNavigate }: PageProps) {
                 </div>
               )}
 
+              {nextOffset !== null && (
+                <Button
+                  type="button"
+                  busy={docsLoading}
+                  onClick={() => void loadDocs(nextOffset)}
+                >
+                  Cargar más documentos
+                </Button>
+              )}
               <div className="settings-ai-card-title">
                 <Sparkles size={18} aria-hidden="true" />
                 <h2>2. Plantilla P0</h2>
@@ -369,12 +432,9 @@ export function StudioPage({ onNavigate }: PageProps) {
                   </Button>
                 ))}
               </div>
-            </section>
+            </Card>
 
-            <section
-              className="settings-ai-card"
-              aria-labelledby="studio-editor-heading"
-            >
+            <Card aria-labelledby="studio-editor-heading">
               <div className="settings-ai-card-title">
                 <FileText size={18} aria-hidden="true" />
                 <h2 id="studio-editor-heading">3. Generación y persistencia</h2>
@@ -429,9 +489,9 @@ export function StudioPage({ onNavigate }: PageProps) {
                 }}
               />
               {draftMarkdown.trim() && (
-                <div className="ui-subcard">
+                <Inset>
                   <SafeMarkdown content={draftMarkdown} />
-                </div>
+                </Inset>
               )}
               <div className="settings-ai-actions">
                 <Button
@@ -464,11 +524,11 @@ export function StudioPage({ onNavigate }: PageProps) {
                   verificado
                 </Button>
               </div>
-            </section>
+            </Card>
           </div>
         ) : (
           <div className="settings-ai-grid">
-            <section className="settings-ai-card">
+            <Card>
               <h2>Artefactos guardados ({artifacts.length})</h2>
               {artifacts.length === 0 ? (
                 <p className="settings-ai-meta">
@@ -523,7 +583,7 @@ export function StudioPage({ onNavigate }: PageProps) {
                   </ul>
                 </>
               )}
-            </section>
+            </Card>
             <OfflineFlashcardDeck />
             <InteractiveQuizPanel />
           </div>

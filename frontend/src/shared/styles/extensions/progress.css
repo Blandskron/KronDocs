@@ -1,0 +1,56 @@
+/* FB-16 · Barra sobre <progress> nativo, determinada e indeterminada. */
+.kron .kd-progress {
+  --kd-progress-track: color-mix(in srgb, var(--kron-text) 12%, var(--kron-bg));
+
+  appearance: none;
+  display: block;
+  inline-size: 100%;
+  block-size: 6px;
+  border: 0;
+  border-radius: var(--kron-radius);
+  overflow: hidden;
+  background: var(--kd-progress-track);
+  color: var(--accent);
+}
+
+.kron .kd-progress::-webkit-progress-bar {
+  background: transparent;
+}
+
+.kron .kd-progress::-webkit-progress-value {
+  background: currentColor;
+}
+
+.kron .kd-progress::-moz-progress-bar {
+  background: currentColor;
+}
+
+.kron .kd-progress:indeterminate {
+  background: linear-gradient(currentColor, currentColor) 0 0 / 40% 100%
+    no-repeat var(--kd-progress-track);
+  animation: kd-progress-slide 1.4s ease-in-out infinite alternate;
+}
+
+.kron .kd-progress:indeterminate::-moz-progress-bar {
+  background: transparent;
+}
+
+@keyframes kd-progress-slide {
+  to {
+    background-position: 100% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kron .kd-progress:indeterminate {
+    background-position: 50% 0;
+    animation: none;
+  }
+}
+
+/* En contraste forzado se recupera la barra del sistema. */
+@media (forced-colors: active) {
+  .kron .kd-progress {
+    appearance: auto;
+  }
+}

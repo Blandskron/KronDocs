@@ -1,6 +1,7 @@
 include:
   - compose/infra.yml
   - compose/auth.yml
+  - compose/workspace.yml
   - compose/documents.yml
   - compose/collaboration.yml
   - compose/profile.yml

@@ -8,7 +8,11 @@ WORKDIR /app
 RUN apk upgrade --no-cache
 
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+RUN apk add --no-cache libjpeg-turbo zlib libwebp libwebpdemux libwebpmux \
+    && apk add --no-cache --virtual .pillow-build build-base zlib-dev jpeg-dev libwebp-dev \
+    && pip install --no-cache-dir -r requirements.txt \
+    && apk del .pillow-build \
+    && python -c "from PIL import features; assert all(features.check(c) for c in ('jpg', 'zlib', 'webp'))"
 RUN python -m pip install --no-cache-dir pip==26.3
 
 COPY app ./app
@@ -20,9 +24,11 @@ COPY tests ./tests
 CMD ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests"]
 
 FROM base AS audit
-RUN python -m pip freeze --all > /tmp/runtime-packages.txt
+# Include the installed version of direct URL builds in both inventories.
+RUN python -m pip list --format=freeze > /tmp/runtime-packages.txt
 RUN python -m pip install --no-cache-dir pip-audit==2.10.1
-CMD ["pip-audit", "--disable-pip", "--no-deps", "--cache-dir", "/tmp/pip-audit-cache", "-r", "/tmp/runtime-packages.txt"]
+# PyPI cannot resolve unreleased versions. Require OSV coverage as well.
+CMD ["sh", "-ec", "audit() { pip-audit --disable-pip --no-deps --cache-dir /tmp/pip-audit-cache -r /tmp/runtime-packages.txt \"$@\"; }; audit --strict --vulnerability-service osv && audit"]
 
 FROM base AS runtime
 

@@ -11,7 +11,7 @@ async function prepare(page, user, respond) {
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.addInitScript(({ user, token }) => {
-    window.__BLANDSKRON_CONFIG__ = Object.fromEntries(["AUTH", "PROFILE", "RAG_CHAT", "RAG_DOCUMENT", "DOCUMENT_SEARCH",
+    window.__BLANDSKRON_CONFIG__ = Object.fromEntries(["AUTH", "WORKSPACE_CONTROL", "PROFILE", "RAG_CHAT", "RAG_DOCUMENT", "DOCUMENT_SEARCH",
       "DOCUMENT_ACCESS", "DOCUMENT_LIBRARY", "DOCUMENT_TRANSFER", "DOCUMENT_EXPORT", "GOOGLE_DRIVE_IMPORT", "CONVERSATION"]
       .map((key) => [`VITE_${key}_BASE_URL`, `${location.origin}/test-api`]));
     localStorage.setItem("blandskron.auth", JSON.stringify({ user, access: token, refresh: "synthetic-refresh",

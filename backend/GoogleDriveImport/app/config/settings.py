@@ -23,8 +23,24 @@ class Settings(BaseSettings):
     db_timeout_seconds: int = Field(default=30, ge=1, le=300)
 
 
+    auth_provider: Literal["legacy", "kroniam"] = "legacy"
     auth_jwt_public_key_path: Path
     auth_jwt_algorithm: Literal["RS256"] = "RS256"
+
+    kroniam_issuer: str = ""
+    kroniam_internal_url: str = ""
+    kroniam_introspect_url: str = ""
+    kroniam_audience: str = ""
+    kroniam_client_id: str = ""
+    kroniam_client_secret: str = Field(default="", repr=False)
+    kroniam_client_secret_file: str = ""
+    kroniam_http_timeout_seconds: int = Field(default=5, ge=1, le=30)
+
+    def resolved_kroniam_introspect_url(self) -> str:
+        if self.kroniam_introspect_url.strip():
+            return self.kroniam_introspect_url.strip()
+        base = (self.kroniam_internal_url or self.kroniam_issuer).strip().rstrip("/")
+        return f"{base}/oauth/introspect" if base else ""
 
     google_token_key_id: str = Field(default="v1", pattern=r"^[A-Za-z0-9_-]{1,32}$")
     google_token_previous_keys: dict[str,str] = Field(default_factory=dict, repr=False)

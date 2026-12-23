@@ -11,7 +11,7 @@ docker compose -f docker/docker-compose.yml up -d --build --wait auth-service
 
 En la base sintética de la guía de entrega, ejecuta `python manage.py test users core --noinput -v 2` con el operador de prueba y `python manage.py spectacular --validate --fail-on-warn --file /tmp/auth-schema.yml` en la imagen reconstruida. Comprueba migraciones con el rol de migración. El usuario runtime carece de lectura en django_migrations.
 
-Para verificar los listados usa `users.tests.TenantIdentityBoundaryTests.test_list_query_budget`. Para la descarga usa `users.test_ollama_integrations` y el caso de Ollama de `tests/browser/agents.spec.js` en el frontend. Estos casos emplean respuestas sintéticas. El [registro de auditoría](AUDIT.md) describe el alcance de cada prueba.
+Para verificar los listados usa `users.tests.TenantIdentityBoundaryTests.test_list_query_budget`. Para la descarga usa `users.test_ollama_integrations` y el caso de Ollama de `tests/browser/agents.spec.js` en el frontend. Estos casos emplean respuestas sintéticas; la evidencia transversal vigente vive en la [verificación de entrega](../../../docs/release/README.md).
 
 ```powershell
 # Para regresiones con operador DB y credenciales sintéticas, sigue docs/release/README.md.

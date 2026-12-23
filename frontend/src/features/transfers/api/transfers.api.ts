@@ -103,8 +103,19 @@ export function updateTransfer(
   ).then(normalizeTransfer);
 }
 
+// The server removes at most this many terminal events per request.
+export const CLEAR_BATCH_SIZE = 1000;
+
 export function clearTransferHistory(apiClient: MaybeClient) {
-  return requireClient(apiClient)("/api/v1/transfers/history", {
-    method: "DELETE",
+  return requireClient(apiClient)<{ count?: unknown }>(
+    "/api/v1/transfers/history",
+    { method: "DELETE" },
+  ).then((payload) => {
+    const count = payload?.count;
+    if (typeof count !== "number" || !Number.isInteger(count) || count < 0)
+      throw new Error(
+        "Contrato de historial incompatible. Actualiza los servicios y la interfaz juntos.",
+      );
+    return count;
   });
 }

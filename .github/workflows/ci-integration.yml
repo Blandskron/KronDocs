@@ -46,13 +46,13 @@ jobs:
           fi
           compose=(docker compose --env-file "$VERIFICATION_ENV_FILE" -f docker/docker-compose.yml "${cache_args[@]}")
           "${compose[@]}" up -d --build --wait auth-service
-          for role in conversation-db-role rag-chat-db-role embedding-db-role search-db-role access-db-role library-db-role transfer-db-role profile-db-role export-db-role drive-db-role; do
+          for role in conversation-db-role rag-chat-db-role embedding-db-role search-db-role access-db-role library-db-role transfer-db-role profile-db-role export-db-role drive-db-role workspace-control-db-role; do
             "${compose[@]}" run --rm --no-deps "$role"
           done
-      - name: Verificar los 11 roles SQL y preflight multiempresa
+      - name: Verificar los 12 roles SQL y preflight multiempresa
         run: |
           compose=(docker compose --env-file "$VERIFICATION_ENV_FILE" -f docker/docker-compose.yml)
-          for script in auth/verify_roles.sql conversation/verify_role.sql rag-chat/verify_role.sql embedding/verify_role.sql search/verify_role.sql access/verify_role.sql library/verify_role.sql transfer/verify_role.sql profile/verify_role.sql export/verify_role.sql drive/verify_role.sql; do
+          for script in auth/verify_roles.sql conversation/verify_role.sql rag-chat/verify_role.sql embedding/verify_role.sql search/verify_role.sql access/verify_role.sql library/verify_role.sql transfer/verify_role.sql profile/verify_role.sql export/verify_role.sql drive/verify_role.sql workspace-control/verify_role.sql; do
             "${compose[@]}" exec -T postgres psql -U postgres -d documents_db -v ON_ERROR_STOP=1 < "scripts/database/$script"
           done
           "${compose[@]}" run --rm --no-deps database-schema psql -h postgres -U postgres -d documents_db -X -q -v ON_ERROR_STOP=1 -f /schema/tests/tenant_preflight.sql
@@ -161,8 +161,8 @@ jobs:
           fi
           docker compose --env-file "$VERIFICATION_ENV_FILE" -f docker/docker-compose.yml "${cache_args[@]}" up -d --build --wait \
             conversation-service document-search-service document-access-service document-library-service \
-            document-transfer-service profile-service document-export-service google-drive-import-service
-      - name: Ejecutar auditorías pip-audit de los 6 servicios con target audit
+            document-transfer-service profile-service document-export-service google-drive-import-service workspace-control-service
+      - name: Ejecutar auditorías pip-audit de los 7 servicios con target audit
         env:
           USE_GHA_CACHE: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
         run: |
@@ -172,7 +172,7 @@ jobs:
             cache_args=(-f docker/compose/ci-cache.yml)
           fi
           compose=(docker compose --env-file "$VERIFICATION_ENV_FILE" -f docker/docker-compose.yml "${cache_args[@]}")
-          for audit in access-audit library-audit transfer-audit profile-audit export-audit drive-audit; do
+          for audit in access-audit library-audit transfer-audit profile-audit export-audit drive-audit workspace-control-audit; do
             "${compose[@]}" run --build --rm --no-deps "$audit"
           done
       - name: Validar contratos Auth/SQL, owners, restarts y hardening de runtime

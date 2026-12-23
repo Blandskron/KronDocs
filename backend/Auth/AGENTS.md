@@ -9,4 +9,4 @@ Lee el [README](README.md), las [reglas raíz](../../AGENTS.md) y la [verificaci
 - Antes de cambiar claims, expiración o claves JWT, identifica consumidores y prueba compatibilidad. Trabaja con usuarios y claves de prueba.
 - Usa PostgreSQL para pruebas de autorización y persistencia. La prueba general de la demo está descrita en el [README raíz](../../README.md). Registra comandos, resultados y limitaciones en el PR.
 - Carga bajo demanda el [contrato de API](docs/API.md), las [guías de operación](docs/OPERATIONS.md) y los [comandos de verificación](docs/TESTS.md).
-- Al cambiar rutas, revisa el [registro por operación](docs/AUDIT.md#registro-por-operación) junto al esquema generado. Para las descargas comprueba el aislamiento por empresa, el inicio después del commit y el comportamiento de dos procesos con PostgreSQL.
+- Al cambiar rutas, revisa el registro por operación junto al esquema generado. Para las descargas comprueba el aislamiento por empresa, el inicio después del commit y el comportamiento de dos procesos con PostgreSQL.

@@ -29,11 +29,16 @@ from app.infrastructure.database.checkpointer import (
     PostgresAgentCheckpointer,
 )
 from app.infrastructure.database.runs_repository import (
+    RunConflictError,
     InMemoryRunsRepository,
     PostgresRunsRepository,
 )
 from app.infrastructure.llm.model_factory import AgentModelClient
-from app.infrastructure.sandbox.sandbox_client import SandboxHttpClient
+from app.infrastructure.sandbox.sandbox_client import (
+    CodeSandboxValidationError,
+    SandboxError,
+    SandboxHttpClient,
+)
 from app.infrastructure.studio.studio_client import StudioHandoffClient
 
 CITATION_RE = re.compile(r"\[Fuente\s+(\d+)\]")
@@ -175,8 +180,12 @@ class ResearchAgentGraph:
         if enable_code_mode and self._enforce_code_mode_env and not is_code_mode_enabled():
             raise CodeModeDisabledError("Code Mode está deshabilitado (CODE_MODE_ENABLED=false).")
 
+        self.replayed = False
         existing = self._repo.find_by_idempotency(tenant_id, idempotency_key)
         if existing is not None:
+            if str(existing["owner_user_id"]) != user_id:
+                raise RunConflictError
+            self.replayed = True
             return existing
 
         bounded_steps = max(1, min(int(max_steps), 15))
@@ -310,10 +319,10 @@ class ResearchAgentGraph:
             tool_specs = tool_specs + [
                 {
                     "name": "execute_code",
-                    "description": "Ejecuta código JS/TS determinista en sandbox aislado sobre la evidencia recuperada.",
+                    "description": "Define function transform(data) en JS/TS. Usa data.evidence y devuelve JSON sin red ni archivos.",
                     "input_schema": {
                         "type": "object",
-                        "properties": {"code": {"type": "string"}},
+                        "properties": {"code": {"type": "string", "maxLength": 8192}},
                         "required": ["code"],
                     },
                 }
@@ -363,16 +372,34 @@ class ResearchAgentGraph:
                         tool_output: Any = {"error": "Code Mode no disponible."}
                         step_status = "error"
                     else:
-                        exec_result = execute_code_mode_node(
-                            code=str(llm_resp.tool_arguments.get("code") or ""),
-                            evidence=state["evidence"],
-                            sandbox_client=self._sandbox,
-                            audit_logger=self._audit,
-                            tenant_id=tenant_id,
-                            actor_user_id=user_id,
-                            run_id=run_id,
-                            enforce_env_flag=self._enforce_code_mode_env,
-                        )
+                        try:
+                            exec_result = execute_code_mode_node(
+                                code=str(llm_resp.tool_arguments.get("code") or ""),
+                                evidence=state["evidence"],
+                                sandbox_client=self._sandbox,
+                                audit_logger=self._audit,
+                                tenant_id=tenant_id,
+                                actor_user_id=user_id,
+                                run_id=run_id,
+                                enforce_env_flag=self._enforce_code_mode_env,
+                            )
+                        except (SandboxError, CodeSandboxValidationError) as exc:
+                            if self._repo.is_cancel_requested(run_id):
+                                return self._finalize_cancelled(state)
+                            reason = exc.code if isinstance(exc, SandboxError) else "SANDBOX_VALIDATION"
+                            state["steps"].append({
+                                "index": state["steps_used"], "tool": "execute_code", "status": "error",
+                                "duration_ms": int((time.monotonic() - step_started) * 1000),
+                            })
+                            self._audit.record(
+                                event_type="agent.code_mode.failed", tenant_id=tenant_id,
+                                actor_user_id=user_id, run_id=run_id, metadata={"error_code": reason},
+                            )
+                            return self._repo.update_run(
+                                run_id, status="FAILED", current_step="tool:execute_code",
+                                error_code=reason, error_message=str(exc), steps=state["steps"],
+                                steps_used=state["steps_used"], usage_tokens=state["usage_tokens"],
+                            )
                         state["code_executions"].append(exec_result)
                         tool_output = exec_result["output"]
                         step_status = "ok"

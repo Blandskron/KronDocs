@@ -28,6 +28,7 @@ class DriveFileMetadata:
     mime_type: str
     size_bytes: int | None
     web_view_link: str | None
+    version: str | None = None
 
 
 @dataclass
@@ -152,7 +153,7 @@ class GoogleDriveClient:
         if not FILE_ID.fullmatch(file_id):
             raise ValidationError("Invalid Google Drive file identifier.")
         payload = provider_json("GET", f"{self._settings.google_drive_api_base_url}/files/{file_id}",
-                                params={"fields": "id,name,mimeType,size,webViewLink", "supportsAllDrives": "true"},
+                                params={"fields": "id,name,mimeType,size,version", "supportsAllDrives": "true"},
                                 headers=self._auth_headers(access_token), timeout=self._settings.request_timeout_seconds, deadline=deadline)
         if (payload.get("id") != file_id or not isinstance(payload.get("name"), str)
                 or not isinstance(payload.get("mimeType"), str) or len(payload["mimeType"]) > 128):
@@ -160,8 +161,12 @@ class GoogleDriveClient:
         size = payload.get("size")
         if size is not None and (not isinstance(size, str) or not size.isascii() or not size.isdigit() or len(size) > 18):
             raise GoogleDriveError("Invalid Google Drive file size.")
-        # Do not propagate arbitrary provider URLs into persisted metadata.
-        return DriveFileMetadata(file_id, payload["name"], payload["mimeType"], int(size) if size is not None else None, None)
+        version = payload.get("version")
+        if version is not None and (
+            not isinstance(version, str) or not version.isascii() or not version.isdigit() or len(version) > 20
+        ):
+            raise GoogleDriveError("Invalid Google Drive revision.")
+        return DriveFileMetadata(file_id, payload["name"], payload["mimeType"], int(size) if size is not None else None, None, version)
 
     def _post_token(self, payload: dict) -> dict:
         if not self._settings.google_oauth_client_id or not self._settings.google_oauth_client_secret:

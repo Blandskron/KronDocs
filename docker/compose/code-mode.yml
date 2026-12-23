@@ -13,13 +13,12 @@ networks:
 services:
   code-sandbox-runner:
     build:
-      context: ../../backend/CodeSandboxRunner
+      context: ./backend/CodeSandboxRunner
       dockerfile: Dockerfile
     profiles: ["code-mode"]
     container_name: code-sandbox-runner
     # runtime: runsc  # Recommended gVisor kernel sandbox for multi-tenant production
     environment:
-      PORT: "8090"
       CODE_SANDBOX_TIMEOUT_MS: ${CODE_SANDBOX_TIMEOUT_MS:-5000}
     networks:
       - code_sandbox_net

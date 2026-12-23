@@ -162,6 +162,7 @@ test("Agent UI components stay hidden when disabled and render accessible contro
     );
     assert.match(panelHtml, /Aprobación humana requerida/);
     assert.match(panelHtml, /Código auditado en sandbox/);
+    assert.match(panelHtml, /Resultado de la transformación/);
     assert.match(panelHtml, /Cuota: 320\/200000 tokens/);
     assert.match(panelHtml, /Fechas\/Montos/);
     assert.match(panelHtml, /USD 1500/);

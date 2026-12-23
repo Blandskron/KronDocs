@@ -13,9 +13,14 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
+from app.config.kroniam_verifier import introspect_kroniam_token
 from app.config.settings import Settings, get_settings
 
 bearer_scheme = HTTPBearer(auto_error=False)
+
+
+def _integer(value: object) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool)
 
 
 @dataclass(frozen=True)
@@ -23,6 +28,7 @@ class DriveUser:
     user_id: str
     fingerprint: str = field(repr=False)
     tenant_id: str | None = None
+    auth_provider: str = "legacy"
 
 
 def read_public_key(path: str | Path) -> str:
@@ -48,6 +54,17 @@ def require_authenticated_user(
             headers={"WWW-Authenticate": "Bearer"},
         )
 
+    if settings.auth_provider == "kroniam":
+        claims = introspect_kroniam_token(credentials.credentials, settings)
+        principal_id = str(claims["sub"]).strip()
+        tenant = claims["organization"]
+        if tenant is not None and (not isinstance(tenant, str) or not 1 <= len(tenant) <= 128 or not tenant.isprintable()):
+            raise HTTPException(status_code=401, detail="Invalid authentication token.")
+        user = DriveUser(principal_id, "", tenant, auth_provider="kroniam")
+        with request.app.state.database.session() as session:
+            check_identity(session, user)
+        return user
+
     try:
         payload = jwt.decode(
             credentials.credentials,
@@ -55,8 +72,8 @@ def require_authenticated_user(
             algorithms=[settings.auth_jwt_algorithm],
             options={"verify_aud": False, "require": ["exp", "iat", "jti", "user_id", "token_type", "hash_password"]},
         )
-        if (type(payload["user_id"]) is not int or not 0 < payload["user_id"] <= 2**63 - 1
-                or type(payload["exp"]) is not int or type(payload["iat"]) is not int
+        if (not _integer(payload["user_id"]) or not 0 < payload["user_id"] <= 2**63 - 1
+                or not _integer(payload["exp"]) or not _integer(payload["iat"])
                 or not 0 <= payload["iat"] < payload["exp"]
                 or not isinstance(payload["jti"], str) or not 1 <= len(payload["jti"]) <= 128
                 or payload["token_type"] != "access"
@@ -64,14 +81,14 @@ def require_authenticated_user(
                 or re.fullmatch(r"[0-9A-F]{32}", payload["hash_password"]) is None):
             raise InvalidTokenError()
         identifier = str(payload["user_id"])
-        if "sub" in payload and (type(payload["sub"]) is not str or payload["sub"] != identifier):
+        if "sub" in payload and (not isinstance(payload["sub"], str) or payload["sub"] != identifier):
             raise InvalidTokenError()
         for name in ("is_superuser", "is_superadmin", "is_staff"):
-            if name in payload and type(payload[name]) is not bool:
+            if name in payload and not isinstance(payload[name], bool):
                 raise InvalidTokenError()
         for name in ("groups", "grupos", "permissions", "permisos", "user_permissions", "roles"):
-            if name in payload and (type(payload[name]) is not list
-                                    or any(type(item) is not str for item in payload[name])):
+            if name in payload and (not isinstance(payload[name], list)
+                                    or any(not isinstance(item, str) for item in payload[name])):
                 raise InvalidTokenError()
     except (InvalidTokenError, InvalidKeyError, RuntimeError, TypeError, ValueError, OverflowError):
         raise HTTPException(
@@ -81,7 +98,7 @@ def require_authenticated_user(
         ) from None
 
     tenant = payload.get("active_tenant_id")
-    if tenant is not None and (type(tenant) is not str or not 1 <= len(tenant) <= 128):
+    if tenant is not None and (not isinstance(tenant, str) or not 1 <= len(tenant) <= 128 or not tenant.isprintable()):
         raise HTTPException(status_code=401, detail="Invalid authentication token.")
     user = DriveUser(identifier, payload["hash_password"], tenant)
     # Finish this transaction before provider calls; never hold identity locks over network I/O.
@@ -92,6 +109,18 @@ def require_authenticated_user(
 
 def check_identity(session: Session, user: DriveUser):
     try:
+        if user.auth_provider == "kroniam":
+            if not session.scalar(
+                text("SELECT public.drive_principal_is_active(:principal_id)"),
+                {"principal_id": user.user_id},
+            ):
+                raise HTTPException(status_code=401, detail="Invalid authentication token.", headers={"WWW-Authenticate": "Bearer"})
+            if not session.scalar(
+                text("SELECT public.drive_principal_access_is_allowed(:principal_id,:tenant)"),
+                {"principal_id": user.user_id, "tenant": user.tenant_id},
+            ):
+                raise HTTPException(status_code=403, detail="Google Drive permission required for the active tenant.")
+            return
         if not session.scalar(text("SELECT public.drive_identity_is_current(:identifier,:fingerprint)"),
                               {"identifier": int(user.user_id), "fingerprint": user.fingerprint}):
             raise HTTPException(status_code=401, detail="Invalid authentication token.", headers={"WWW-Authenticate": "Bearer"})

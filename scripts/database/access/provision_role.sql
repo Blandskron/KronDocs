@@ -26,6 +26,7 @@ $$;
 
 -- Only the non-login function owner may acquire row locks on authority tables.
 GRANT SELECT (id, is_active, is_superuser), UPDATE (id) ON public.auth_user TO document_access_authorizer;
+GRANT SELECT (principal_id, status, is_platform_admin), UPDATE (principal_id) ON public.workspace_principals TO document_access_authorizer;
 GRANT SELECT (tenant_id, status), UPDATE (tenant_id) ON public.tenants TO document_access_authorizer;
 GRANT SELECT (membership_id, tenant_id, user_id, status, role), UPDATE (membership_id)
     ON public.tenant_memberships TO document_access_authorizer;
@@ -36,6 +37,14 @@ LANGUAGE sql VOLATILE STRICT SECURITY DEFINER SET search_path = pg_catalog, pg_t
 AS $$
     SELECT u.id::bigint, u.is_active, u.is_superuser FROM public.auth_user AS u
     WHERE u.id = identifier AND u.is_active FOR SHARE OF u
+$$;
+CREATE OR REPLACE FUNCTION public.access_active_principal(principal_identifier text)
+RETURNS TABLE(principal_id text, is_active boolean, is_superuser boolean)
+LANGUAGE sql VOLATILE STRICT SECURITY DEFINER SET search_path = pg_catalog, pg_temp
+AS $$
+    SELECT wp.principal_id, (wp.status = 'ACTIVE') AS is_active, wp.is_platform_admin AS is_superuser
+    FROM public.workspace_principals AS wp
+    WHERE wp.principal_id = principal_identifier AND wp.status = 'ACTIVE' FOR SHARE OF wp
 $$;
 CREATE OR REPLACE FUNCTION public.access_active_tenant(identifier text)
 RETURNS TABLE(tenant_id text, status text)
@@ -53,12 +62,13 @@ AS $$
 $$;
 
 ALTER FUNCTION public.access_active_user(bigint) OWNER TO document_access_authorizer;
+ALTER FUNCTION public.access_active_principal(text) OWNER TO document_access_authorizer;
 ALTER FUNCTION public.access_active_tenant(text) OWNER TO document_access_authorizer;
 ALTER FUNCTION public.access_active_membership(text, text) OWNER TO document_access_authorizer;
-REVOKE ALL ON FUNCTION public.access_active_user(bigint), public.access_active_tenant(text),
-    public.access_active_membership(text, text) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION public.access_active_user(bigint), public.access_active_tenant(text),
-    public.access_active_membership(text, text) TO document_access_runtime;
+REVOKE ALL ON FUNCTION public.access_active_user(bigint), public.access_active_principal(text),
+    public.access_active_tenant(text), public.access_active_membership(text, text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.access_active_user(bigint), public.access_active_principal(text),
+    public.access_active_tenant(text), public.access_active_membership(text, text) TO document_access_runtime;
 
 GRANT SELECT, DELETE ON public.documents TO document_access_runtime;
 -- PostgreSQL requires UPDATE on at least one column for SELECT FOR UPDATE.

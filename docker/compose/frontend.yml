@@ -8,6 +8,10 @@ services:
       VITE_GOOGLE_CLIENT_ID: ${VITE_GOOGLE_CLIENT_ID:-}
       VITE_GOOGLE_PICKER_API_KEY: ${VITE_GOOGLE_PICKER_API_KEY:-}
       VITE_GOOGLE_PICKER_APP_ID: ${VITE_GOOGLE_PICKER_APP_ID:-}
+      VITE_AUTH_PROVIDER: ${VITE_AUTH_PROVIDER:-legacy}
+      VITE_KRONIAM_ISSUER: ${VITE_KRONIAM_ISSUER:-}
+      VITE_KRONIAM_CLIENT_ID: ${VITE_KRONIAM_CLIENT_ID:-}
+      VITE_KRONIAM_AUDIENCE: ${VITE_KRONIAM_AUDIENCE:-http://localhost:3000}
       VITE_AUTH_SESSION_MODE: ${VITE_AUTH_SESSION_MODE:-bearer}
       VITE_AUTH_BASE_URL: http://localhost:8001
       VITE_RAG_CHAT_BASE_URL: http://localhost:8002
@@ -22,6 +26,7 @@ services:
       VITE_PROFILE_BASE_URL: http://localhost:8015
       VITE_KNOWLEDGE_STUDIO_BASE_URL: ${VITE_KNOWLEDGE_STUDIO_BASE_URL:-http://localhost:8018}
       VITE_AGENT_ORCHESTRATOR_BASE_URL: ${VITE_AGENT_ORCHESTRATOR_BASE_URL:-http://localhost:8019}
+      VITE_WORKSPACE_CONTROL_BASE_URL: ${VITE_WORKSPACE_CONTROL_BASE_URL:-http://localhost:8020}
     ports:
       - "127.0.0.1:3000:8080"
     read_only: true
@@ -61,4 +66,6 @@ services:
       conversation-service:
         condition: service_healthy
       profile-service:
+        condition: service_healthy
+      workspace-control-service:
         condition: service_healthy

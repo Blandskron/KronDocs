@@ -2,11 +2,11 @@
 
 > **Turn Documents into Intelligence.** · *Open Source · By BLANDSKRON*  
 > **Landing oficial (GitHub Pages):** [https://blandskron.github.io/KronDocs/](https://blandskron.github.io/KronDocs/) · **Código fuente de la landing:** [index.html](index.html)  
-> **Guía de marca y Design System:** [BRAND_GUIDELINES.md](docs/BRAND_GUIDELINES.md) · [DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md) · [ROADMAP.md](docs/ROADMAP.md)
+> **Guía de marca y Design System:** [BRAND_GUIDELINES.md](docs/BRAND_GUIDELINES.md) · [KDS Adaptadores](frontend/src/shared/ui/kds/README.md) · [ROADMAP.md](docs/ROADMAP.md)
 
 Plataforma de código abierto para inteligencia y gestión documental, desarrollada por **BLANDSKRON** (anteriormente denominada *AgenteIADocumental* / *Blandskron Documental*). Permite cargar y organizar documentos, buscar por contenido (vectorial + texto completo) y hacer preguntas con respuestas que citan sus fuentes verificables. Desde la interfaz puedes revisar fragmentos recuperados, activar el modo de lectura editorial (`Source Serif 4`), guardar conversaciones, exportar respuestas a PDF y elegir entre **Groq** (nube) u **Ollama local** sin editar código ni reiniciar contenedores.
 
-La web usa React y TypeScript. Django administra la identidad y once servicios de aplicación cubren el recorrido documental (más los módulos opcionales `KnowledgeStudio`, `AgentOrchestrator` y `CodeSandboxRunner`). La ingesta y el chat calculan embeddings en CPU (`intfloat/multilingual-e5-small`). PostgreSQL 16 con `pgvector` almacena los vectores y el control de acceso se aplica en el servidor antes de construir el contexto.
+La web usa React y TypeScript. Django administra la identidad (`Auth`, en transición gradual hacia KronIAM) y doce servicios de aplicación cubren el espacio de trabajo y el recorrido documental (más los módulos opcionales `KnowledgeStudio`, `AgentOrchestrator`, `CodeSandboxRunner` y `KronIAM preview`). La ingesta y el chat calculan embeddings en CPU (`intfloat/multilingual-e5-small`). PostgreSQL 16 con `pgvector` almacena los vectores y el control de acceso se aplica en el servidor antes de construir el contexto.
 
 ## Video demostrativo End-to-End (con locución en español)
 
@@ -30,7 +30,7 @@ Recorrido narrado completo (`04:00 min`, `1280×800 HD`, audio AAC en español +
 | `00:21 – 00:43` | **2. Biblioteca documental e ingesta E5** | `/documents` | Carga PDF/DOCX/TXT/MD/OCR, embeddings locales `multilingual-e5-small` (384 dims) en CPU, carpetas, favoritos y búsqueda FTS + trigram. |
 | `00:43 – 01:01` | **3. Google Drive OAuth PKCE y lotes ZIP/MD** | `/applications` | Conexión OAuth PKCE S256 e importación masiva de colecciones Obsidian/Logseq con deduplicación SHA-256 y protección anti zip-bomb. |
 | `01:01 – 01:22` | **4. Chat documental RAG híbrido con citas** | `/` | Fusión `pgvector` HNSW + FTS con Reciprocal Rank Fusion (RRF), `SafeMarkdown` anti-XSS, citas `[Fuente N]` y exportación PDF. |
-| `01:22 – 01:45` | **5. Agente IA multi-paso y Code Mode en Sandbox** | `/` | Selector unificado (`Chat` · `Agente` · `Code Mode`), sandbox Deno `--deny-all`, cuota de tokens y aprobación humana (*Human-in-the-Loop*). |
+| `01:22 – 01:45` | **5. Agente IA multi-paso y Code Mode en Sandbox** | `/` | Selector unificado (`Chat` · `Agente` · `Code Mode`), sandbox Deno con denegaciones explícitas, cuota de tokens y aprobación humana (*Human-in-the-Loop*). |
 | `01:45 – 02:06` | **6. Knowledge Studio: Generador P0** | `/studio` | Generación de resúmenes ejecutivos, informes técnicos y tablas de evidencia con detección de citas desvinculadas y descarga Markdown/CSV. |
 | `02:06 – 02:27` | **7. Estudio Offline SM-2 y Quiz citado** | `/studio?artifact=art-001` | Deep-linking a artefactos en `studio.artifacts`, tarjetas de repetición espaciada SM-2 100 % locales y quiz con explicación citada. |
 | `02:27 – 02:46` | **8. Configuración IA: Ollama Local en CPU** | `/settings/ai` | Operación sin API key comercial ni envío a terceros, catálogo CPU autorizado (`qwen2.5:3b`, `gemma2:2b`, `llama3.2:3b`). |
@@ -63,13 +63,13 @@ Recorrido narrado completo (`04:00 min`, `1280×800 HD`, audio AAC en español +
 
 | Administración multiempresa y RBAC (Modo Oscuro) | Inicio de sesión Floating Glass (Modo Claro) |
 | :---: | :---: |
-| ![Panel de administración multiempresa en Modo Oscuro](docs/assets/screenshots/admin-panel-dark.webp) | ![Inicio de sesión en Blandskron Documental](docs/assets/screenshots/login.webp) |
+| ![Panel de administración multiempresa en Modo Oscuro](docs/assets/screenshots/admin-panel-dark.webp) | ![Inicio de sesión en KronDocs](docs/assets/screenshots/login.webp) |
 
 | Guía | Contenido |
 | --- | --- |
-| [Guía de marca](docs/BRAND_GUIDELINES.md) | Identidad KronDocs, isotipo, paleta WCAG 2.2 AA, tipografía y recursos SVG. |
-| [Design System](docs/DESIGN_SYSTEM.md) | Tokens, Floating Glassmorphism, primitivas React y checklist de accesibilidad. |
-| [Roadmap KronDocs](docs/ROADMAP.md) | Etapas, criterios de aceptación verificables y evidencia de entrega. |
+| [Marca y Design System](docs/BRAND_GUIDELINES.md) | Identidad KronDocs KDS, isotipo, paleta WCAG 2.2 AA, tipografía, tokens y adaptadores React. |
+| [Roadmap KronDocs](docs/ROADMAP.md) | Trabajo pendiente: adopción de KronDesignSystem y migración gradual hacia KronIAM. |
+| [KronIAM 1.0.0](docs/validacion-kroniam-1.0.0.md) | Validación aislada, configuración OIDC, exportación JSONL y límites de la prueba. El proveedor predeterminado sigue siendo `legacy`. |
 | [Arquitectura](docs/architecture.md) | Topología, límites de confianza, secuencia RAG/PDF y mapa de servicios. |
 | [Operación local](docs/operations.md) | Requisitos mínimos, modos de despliegue, respaldos, restauración, solución de problemas y desinstalación. |
 | [Verificación de entrega](docs/release/README.md) | Suite sintética, evidencias fechadas, auditoría de imágenes y alcance de CI. |
@@ -130,7 +130,7 @@ No necesitas crear `.env` manualmente para empezar: `secrets-init` genera secret
   # Modo 2 — Agente documental multi-paso (puerto 8019, esquema aislado agents.*)
   AGENTS_ENABLED=true STUDIO_ENABLED=true docker compose -f compose.yaml -f docker/compose/studio.yml -f docker/compose/agents.yml --profile studio --profile agents up -d --build
 
-  # Modo 3 — Agente + Code Mode en sandbox Deno --deny-all sin red externa
+  # Modo 3 — Agente + Code Mode en sandbox Deno con denegaciones explícitas sin red externa
   AGENTS_ENABLED=true CODE_MODE_ENABLED=true STUDIO_ENABLED=true docker compose -f compose.yaml -f docker/compose/studio.yml -f docker/compose/agents.yml -f docker/compose/code-mode.yml --profile studio --profile agents --profile code-mode up -d --build
   ```
 - **Integraciones opcionales.** Consulta [.env.example](.env.example) y [operación de Auth](backend/Auth/docs/OPERATIONS.md) para configurar inicio con Google y recuperación por correo. Sin SMTP, el formulario deriva al administrador del espacio. Drive se activa por separado con `GOOGLE_DRIVE_ENABLED=true`.
@@ -151,4 +151,4 @@ Usa las [issues del repositorio](https://github.com/Blandskron/KronDocs/issues) 
 
 ## Licencia y atribuciones
 
-El código y la documentación propios de Blandskron se publican bajo la [licencia MIT](LICENSE) (© 2026 Blandskron). Los componentes de terceros conservan sus propias licencias: Noto Sans ([SIL OFL 1.1](backend/DocExport/app/infrastructure/pdf/fonts/LICENSE.txt)) y `intfloat/multilingual-e5-small` ([ficha del modelo](https://huggingface.co/intfloat/multilingual-e5-small/tree/614241f622f53c4eeff9890bdc4f31cfecc418b3)).
+El código y la documentación propios de Blandskron se publican bajo la [licencia MIT](LICENSE) (© 2026 Blandskron). Los componentes de terceros conservan sus propias licencias: Noto Sans ([SIL OFL 1.1](backend/DocsExport/app/infrastructure/pdf/fonts/LICENSE.txt)) y `intfloat/multilingual-e5-small` ([ficha del modelo](https://huggingface.co/intfloat/multilingual-e5-small/tree/614241f622f53c4eeff9890bdc4f31cfecc418b3)).

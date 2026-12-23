@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { attachApiMocks } from "../../../scripts/screenshots/capture_showcase_local.mjs";
@@ -19,6 +20,23 @@ test("orden de capas e imports del shell", () => {
     '@import "./kds-bridge.css";',
     '@import "./extensions/tokens.css" layer(krondocs-extensions);',
     '@import "./extensions/typography.css" layer(krondocs-extensions);',
+    '@import "./extensions/button.css" layer(krondocs-extensions);',
+    '@import "./extensions/field.css" layer(krondocs-extensions);',
+    '@import "./extensions/dialog.css" layer(krondocs-extensions);',
+    '@import "./extensions/choice.css" layer(krondocs-extensions);',
+    '@import "./extensions/card.css" layer(krondocs-extensions);',
+    '@import "./extensions/badge.css" layer(krondocs-extensions);',
+    '@import "./extensions/alert.css" layer(krondocs-extensions);',
+    '@import "./extensions/menu.css" layer(krondocs-extensions);',
+    '@import "./extensions/table.css" layer(krondocs-extensions);',
+    '@import "./extensions/empty-state.css" layer(krondocs-extensions);',
+    '@import "./extensions/error-state.css" layer(krondocs-extensions);',
+    '@import "./extensions/loading.css" layer(krondocs-extensions);',
+    '@import "./extensions/progress.css" layer(krondocs-extensions);',
+    '@import "./extensions/pagination.css" layer(krondocs-extensions);',
+    '@import "./extensions/form-section.css" layer(krondocs-extensions);',
+    '@import "./extensions/tooltip.css" layer(krondocs-extensions);',
+    '@import "./extensions/toast.css" layer(krondocs-extensions);',
   ]);
 });
 
@@ -55,7 +73,7 @@ for (const theme of ["light", "dark"]) {
       root: true,
       sidebar: theme === "light" ? "rgb(245, 245, 245)" : "rgb(28, 28, 28)",
       disabled: ["0.55", "not-allowed"],
-      input: ["10px 12px", "2px"],
+      input: ["8px 16px", "2px"],
     });
   });
 }
@@ -106,3 +124,157 @@ for (const theme of ["light", "dark"]) {
     await expect(title).toHaveCSS("font-size", "24px");
   });
 }
+
+for (const theme of ["light", "dark"]) {
+  test(`botones KDS: área táctil, hover y contraste en ${theme}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await attachApiMocks(page, { theme });
+    await page.goto("/");
+    const toggle = page.getByRole("button", { name: "Cerrar menu" });
+    await expect(toggle).toHaveAttribute("data-shape", "square");
+    const box = await toggle.boundingBox();
+    expect(box.width).toBeGreaterThanOrEqual(40);
+    expect(box.height).toBeGreaterThanOrEqual(40);
+
+    await page.evaluate(() => {
+      const section = document.createElement("section");
+      section.id = "kds-button-probes";
+      section.innerHTML =
+        '<button class="k-button" data-variant="danger">Eliminar</button>' +
+        '<button class="k-button" data-variant="secondary" data-shape="square" aria-label="Menú">≡</button>';
+      document.body.append(section);
+    });
+    const danger = page.locator("#kds-button-probes [data-variant=danger]");
+    // global.css usa `font: inherit`; el peso de KDS debe conservarse.
+    await expect(danger).toHaveCSS("font-weight", "650");
+    const square = page.locator("#kds-button-probes [data-shape=square]");
+    const before = await square.evaluate(
+      (element) => getComputedStyle(element).backgroundColor,
+    );
+    await square.hover();
+    // D-06: el subrayado de KDS no se anula; el icono necesita además fondo.
+    const hovered = await square.evaluate(
+      (element) => getComputedStyle(element).backgroundColor,
+    );
+    expect(hovered).not.toBe(before);
+    const squareBox = await square.boundingBox();
+    expect(squareBox.width).toBe(squareBox.height);
+    expect(squareBox.width).toBeGreaterThanOrEqual(40);
+
+    const scan = await new AxeBuilder({ page })
+      .include("#kds-button-probes")
+      .withRules(["color-contrast", "button-name"])
+      .analyze();
+    expect(scan.violations).toEqual([]);
+    await expect(danger).not.toHaveCSS(
+      "color",
+      await square.evaluate((element) => getComputedStyle(element).color),
+    );
+  });
+}
+
+for (const theme of ["light", "dark"]) {
+  test(`campos KDS: densidad, error y contraste en ${theme}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await attachApiMocks(page, { theme });
+    await page.goto("/");
+    await expect(page.locator(".sidebar")).toBeVisible();
+    await page.evaluate(() => {
+      const section = document.createElement("section");
+      section.id = "kds-field-probes";
+      section.innerHTML = `
+        <div class="k-field">
+          <label for="probe-ok">Nombre</label>
+          <input id="probe-ok" class="k-input" aria-describedby="probe-ok-hint">
+          <p id="probe-ok-hint" data-field-hint>Como aparece en tu perfil.</p>
+        </div>
+        <div class="k-field" data-invalid="true">
+          <label for="probe-bad">Correo</label>
+          <input id="probe-bad" class="k-input" aria-invalid="true" aria-describedby="probe-bad-error">
+          <p id="probe-bad-error" data-field-error>Escribe un correo válido.</p>
+        </div>
+        <div class="kron" data-density="compact">
+          <div class="k-field">
+            <label for="probe-compact">Compacto</label>
+            <input id="probe-compact" class="k-input">
+          </div>
+        </div>`;
+      document.body.append(section);
+    });
+    const ok = page.locator("#probe-ok");
+    const bad = page.locator("#probe-bad");
+    await expect(ok).toHaveCSS("border-top-width", "1px");
+    await expect(bad).toHaveCSS("border-top-width", "2px");
+    expect(
+      await bad.evaluate((element) => getComputedStyle(element).borderTopColor),
+    ).not.toBe(
+      await ok.evaluate((element) => getComputedStyle(element).borderTopColor),
+    );
+    // La densidad de KDS fija la altura mínima del control.
+    await expect(ok).toHaveCSS("min-height", "44px");
+    await expect(page.locator("#probe-compact")).toHaveCSS(
+      "min-height",
+      "36px",
+    );
+    await ok.focus();
+    await expect(ok).toHaveCSS("outline-style", "solid");
+
+    const scan = await new AxeBuilder({ page })
+      .include("#kds-field-probes")
+      .withRules(["color-contrast", "label", "aria-valid-attr-value"])
+      .analyze();
+    expect(scan.violations).toEqual([]);
+  });
+}
+
+for (const theme of ["light", "dark"]) {
+  test(`firma KronDocs by Blandskron con el logo del tema ${theme}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await attachApiMocks(page, { theme });
+    await page.goto("/");
+    const signature = page.locator(".sidebar-top .brand-signature");
+    await expect(signature).toBeVisible();
+    const visible = signature.getByRole("img", { name: "Blandskron" });
+    await expect(visible).toHaveCount(1);
+    const file =
+      theme === "light"
+        ? "/brand/blandskron-logo-black.webp"
+        : "/brand/blandskron-logo-white.webp";
+    await expect(visible).toHaveAttribute("src", file);
+    await expect(visible).toHaveCSS("height", "14px");
+    expect(
+      await visible.evaluate((image) => image.complete && image.naturalWidth),
+    ).toBe(2000);
+    await expect(signature).toContainText("by");
+
+    await page.getByRole("button", { name: "Cerrar menu" }).click();
+    await expect(page.locator(".sidebar .brand-signature")).toHaveCount(0);
+  });
+}
+
+test("botones migrados de widgets conservan nombre y área táctil", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await attachApiMocks(page, { theme: "light" });
+  await page.goto("/");
+  for (const name of ["Adjuntar documento", "Enviar pregunta"]) {
+    const button = page.getByRole("button", { name });
+    await expect(button).toHaveAttribute("data-shape", "square");
+    const box = await button.boundingBox();
+    expect([box.width, box.height]).toEqual([44, 44]);
+  }
+  await expect(
+    page.getByRole("button", { name: "Enviar pregunta" }),
+  ).toHaveAttribute("data-variant", "primary");
+  const remove = page.getByRole("button", { name: /^Eliminar chat / }).first();
+  await expect(remove).toHaveAttribute("data-shape", "square");
+  const box = await remove.boundingBox();
+  expect([box.width, box.height]).toEqual([36, 36]);
+});

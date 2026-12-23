@@ -14,6 +14,8 @@ import { Button } from "@/shared/components/Button/Button.tsx";
 import { toError } from "@/shared/lib/errors.ts";
 import { Cpu, Download, RefreshCw, ShieldCheck } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+import { Progress } from "@/shared/ui/kds/Progress.tsx";
+import { Card, Inset } from "@/shared/ui/kds/Card.tsx";
 
 export function OllamaConfigPanel({
   authClient,
@@ -21,7 +23,7 @@ export function OllamaConfigPanel({
   onError,
 }: {
   authClient: MaybeClient;
-  onNotice: (msg: string | null) => void;
+  onNotice: (msg: string) => void;
   onError: (msg: string | null) => void;
 }) {
   const [settings, setSettings] = useState<OllamaSettings | null>(null);
@@ -94,7 +96,6 @@ export function OllamaConfigPanel({
     event.preventDefault();
     setBusy(true);
     onError(null);
-    onNotice(null);
     try {
       const updated = await patchOllamaSettings(authClient, {
         base_url: baseUrl.trim(),
@@ -112,7 +113,6 @@ export function OllamaConfigPanel({
   async function handlePull(modelId: string) {
     setBusy(true);
     onError(null);
-    onNotice(null);
     try {
       const progress = await pullOllamaModel(authClient, modelId);
       setDownloads((prev) => [
@@ -130,7 +130,6 @@ export function OllamaConfigPanel({
   async function handleTest() {
     setBusy(true);
     onError(null);
-    onNotice(null);
     try {
       const res = await testOllamaConnection(authClient, model.trim());
       if (res.result === "ok") {
@@ -152,7 +151,7 @@ export function OllamaConfigPanel({
 
   return (
     <div className="settings-ai-grid">
-      <section className="settings-ai-card">
+      <Card>
         <div className="settings-ai-card-title">
           <Cpu size={18} aria-hidden="true" />
           <h2>Ollama local (sin API key comercial)</h2>
@@ -211,9 +210,9 @@ export function OllamaConfigPanel({
               : ""}
           </p>
         )}
-      </section>
+      </Card>
 
-      <section className="settings-ai-card">
+      <Card>
         <div className="settings-ai-card-title">
           <Download size={18} aria-hidden="true" />
           <h2>Catálogo CPU autorizado</h2>
@@ -227,7 +226,7 @@ export function OllamaConfigPanel({
             const installed = installedNames.has(item.id);
             const activeDl = downloads.find((d) => d.model === item.id);
             return (
-              <div key={item.id} className="ui-subcard ui-subcard--row">
+              <Inset key={item.id} layout="row">
                 <div>
                   <strong>{item.label}</strong> <code>{item.id}</code>
                   <div className="settings-ai-meta">
@@ -246,6 +245,12 @@ export function OllamaConfigPanel({
                       </strong>{" "}
                       ({activeDl.percent}%) — {activeDl.detail}
                     </div>
+                  )}
+                  {activeDl?.status === "downloading" && (
+                    <Progress
+                      label={`Descarga de ${item.label}`}
+                      value={activeDl.percent}
+                    />
                   )}
                 </div>
                 <div className="ui-toolbar-row">
@@ -268,11 +273,11 @@ export function OllamaConfigPanel({
                     </Button>
                   )}
                 </div>
-              </div>
+              </Inset>
             );
           })}
         </div>
-      </section>
+      </Card>
     </div>
   );
 }

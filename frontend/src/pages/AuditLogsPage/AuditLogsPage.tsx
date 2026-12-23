@@ -5,7 +5,9 @@ import {
   fetchAuditLogs,
   type AuditLogEntry,
 } from "@/features/audit-logs/api/audit-logs.api.ts";
-import { KdsButton, KdsTable, KdsTextInput } from "@/shared/ui/kds/index";
+import { KdsButton, KdsTextInput } from "@/shared/ui/kds/index";
+import { Pagination } from "@/shared/ui/kds/Pagination.tsx";
+import { DataTable, type DataTableColumn } from "@/shared/ui/kds/Table.tsx";
 import { PageHeader } from "@/shared/components/PageHeader/PageHeader.tsx";
 import { PageState } from "@/shared/components/PageState.tsx";
 import { useSidebarState } from "@/shared/hooks/useSidebarState.ts";
@@ -51,8 +53,50 @@ export function buildAuditLogsCsv(rows: AuditLogEntry[]): string {
   return [header, ...body].join("\n");
 }
 
+const AUDIT_COLUMNS: DataTableColumn<AuditLogEntry>[] = [
+  {
+    id: "created_at",
+    header: "Fecha UTC",
+    className: "audit-date",
+    cell: (row) => (
+      <time dateTime={row.created_at}>
+        {row.created_at.replace(/^(\d{4}-\d\d-\d\d)T/, "$1 ")}
+      </time>
+    ),
+  },
+  {
+    id: "action",
+    header: "Acción",
+    className: "audit-action",
+    cell: (row) => (
+      <code>
+        {row.action.split(/(?<=_)/).map((part, index) => (
+          <span key={index}>
+            {part}
+            <wbr />
+          </span>
+        ))}
+      </code>
+    ),
+  },
+  { id: "resource", header: "Recurso", cell: (row) => row.resource_type },
+  {
+    id: "actor",
+    header: "Actor",
+    cell: (row) => row.actor_user_id || "-",
+  },
+  {
+    id: "metadata",
+    header: "Detalle",
+    className: "audit-detail",
+    cell: (row) => <code>{JSON.stringify(row.metadata)}</code>,
+  },
+];
+
 export function AuditLogsPage({ onNavigate }: PageProps) {
-  const { authClient, currentUser, logout } = useAuthContext();
+  const { workspaceControlClient, authClient, currentUser, logout } =
+    useAuthContext();
+  const auditClient = workspaceControlClient ?? authClient;
   const [sidebarOpen, setSidebarOpen] = useSidebarState();
   const [items, setItems] = useState<AuditLogEntry[]>([]);
   const [total, setTotal] = useState(0);
@@ -67,7 +111,7 @@ export function AuditLogsPage({ onNavigate }: PageProps) {
       setLoading(true);
       setError(null);
       try {
-        const page = await fetchAuditLogs(authClient, {
+        const page = await fetchAuditLogs(auditClient, {
           action: deferredActionFilter.trim() || undefined,
           limit: PAGE_SIZE,
           offset,
@@ -93,7 +137,7 @@ export function AuditLogsPage({ onNavigate }: PageProps) {
         }
       }
     },
-    [authClient, deferredActionFilter, offset],
+    [auditClient, deferredActionFilter, offset],
   );
 
   useEffect(() => {
@@ -205,83 +249,31 @@ export function AuditLogsPage({ onNavigate }: PageProps) {
                   <strong>Eventos</strong>
                   <span>{total}</span>
                 </div>
-                <div
-                  className="audit-scroll"
-                  tabIndex={0}
-                  role="region"
-                  aria-label="Tabla de auditoría con desplazamiento horizontal"
-                >
-                  <KdsTable aria-label="Eventos de auditoría">
-                    <thead>
-                      <tr>
-                        <th scope="col">Fecha UTC</th>
-                        <th scope="col">Acción</th>
-                        <th scope="col">Recurso</th>
-                        <th scope="col">Actor</th>
-                        <th scope="col">Detalle</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {items.map((row) => (
-                        <tr key={row.audit_id}>
-                          <td>
-                            <time dateTime={row.created_at}>
-                              {row.created_at.replace(
-                                /^(\d{4}-\d\d-\d\d)T/,
-                                "$1 ",
-                              )}
-                            </time>
-                          </td>
-                          <td>
-                            <code>
-                              {row.action.split(/(?<=_)/).map((part, index) => (
-                                <span key={index}>
-                                  {part}
-                                  <wbr />
-                                </span>
-                              ))}
-                            </code>
-                          </td>
-                          <td>{row.resource_type}</td>
-                          <td>{row.actor_user_id || "-"}</td>
-                          <td>
-                            <code>{JSON.stringify(row.metadata)}</code>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </KdsTable>
-                </div>
+                <DataTable
+                  caption="Eventos de auditoría"
+                  hideCaption
+                  layout="stack"
+                  className="audit-table"
+                  columns={AUDIT_COLUMNS}
+                  rows={items}
+                  rowKey={(row) => row.audit_id}
+                />
               </>
             )}
             {total > PAGE_SIZE && (
-              <nav
+              <Pagination
                 className="audit-pagination"
-                aria-label="Paginación de auditoría"
-              >
-                <KdsButton
-                  type="button"
-                  variant="secondary"
-                  disabled={offset === 0 || loading}
-                  onClick={() =>
-                    setOffset((prev) => Math.max(0, prev - PAGE_SIZE))
-                  }
-                >
-                  Anterior
-                </KdsButton>
-                <span className="settings-ai-meta">
-                  Mostrando {offset + 1}–
-                  {Math.min(offset + items.length, total)} de {total}
-                </span>
-                <KdsButton
-                  type="button"
-                  variant="secondary"
-                  disabled={offset + PAGE_SIZE >= total || loading}
-                  onClick={() => setOffset((prev) => prev + PAGE_SIZE)}
-                >
-                  Siguiente
-                </KdsButton>
-              </nav>
+                label="Paginación de auditoría"
+                status={`Mostrando ${offset + 1}–${Math.min(offset + items.length, total)} de ${total}`}
+                hasPrevious={offset > 0}
+                hasNext={offset + PAGE_SIZE < total}
+                onPrevious={() =>
+                  setOffset((prev) => Math.max(0, prev - PAGE_SIZE))
+                }
+                onNext={() => setOffset((prev) => prev + PAGE_SIZE)}
+                previousLabel="Anterior"
+                nextLabel="Siguiente"
+              />
             )}
           </section>
         )}

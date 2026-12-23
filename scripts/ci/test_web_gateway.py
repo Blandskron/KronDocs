@@ -269,6 +269,7 @@ http {{
             "profile": "profile-service",
             "studio": "knowledge-studio-service",
             "agents": "agent-orchestrator-service",
+            "workspace": "workspace-control-service",
         }
         for prefix, service in expected.items():
             response, data = self.request("GET", f"/gateway/{prefix}/health")

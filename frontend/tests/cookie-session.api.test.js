@@ -18,6 +18,8 @@ test("cookie session helpers send credentials include and X-CSRFToken", async ()
       "abc-123",
     );
     assert.equal(mod.readCsrfToken("foo=1"), null);
+    assert.equal(mod.readCsrfToken("csrftoken=%"), null);
+    assert.equal(mod.readCsrfToken("foo=1; csrftoken=%E0%A4%A; bar=2"), null);
 
     const calls = [];
     const origFetch = globalThis.fetch;

@@ -11,6 +11,7 @@ import {
   ListChecks,
   Loader2,
 } from "lucide-react";
+import { Button } from "@/shared/ui/kds/Button.tsx";
 import type { RefObject } from "react";
 interface ChatMessagesProps {
   conversations?: Conversation[];
@@ -28,6 +29,7 @@ interface ChatMessagesProps {
 }
 
 import { Message } from "@/features/chat/ui/Message.tsx";
+import { InlineAlert } from "@/shared/ui/kds/Alert.tsx";
 
 export function ChatMessages({
   hasOlderMessages,
@@ -57,22 +59,22 @@ export function ChatMessages({
       ref={messagesRef}
     >
       {syncError && (
-        <p className="message-export-status error" role="alert">
+        <InlineAlert status="error" className="message-alert">
           No se pudo sincronizar el historial con el servidor.
-        </p>
+        </InlineAlert>
       )}
       {hasOlderMessages && (
         <div className="message-history-controls">
-          <button
-            type="button"
-            disabled={historyLoading}
-            onClick={onLoadOlderMessages}
-          >
+          <Button busy={historyLoading} onClick={onLoadOlderMessages}>
             {historyLoading
               ? "Cargando mensajes…"
               : "Cargar mensajes anteriores"}
-          </button>
-          {historyError && <p role="alert">{historyError}</p>}
+          </Button>
+          {historyError && (
+            <InlineAlert status="error" className="message-history-alert">
+              {historyError}
+            </InlineAlert>
+          )}
         </div>
       )}
       {isStarterState && (
@@ -143,12 +145,12 @@ export function ChatMessages({
 
       {!isStarterState &&
         (pdfExportState?.error || pdfExportState?.success) && (
-          <div
-            role={pdfExportState.error ? "alert" : "status"}
-            className={`message-export-status ${pdfExportState.error ? "error" : "success"}`}
+          <InlineAlert
+            status={pdfExportState.error ? "error" : "success"}
+            className="message-alert"
           >
             {pdfExportState.error || pdfExportState.success}
-          </div>
+          </InlineAlert>
         )}
 
       {isBusy && (

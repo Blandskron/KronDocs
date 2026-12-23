@@ -42,7 +42,8 @@
   box-shadow: var(--shadow);
 }
 
-.application-row > span:not(.application-icon) {
+.application-row > span:not(.application-icon),
+.ui-batch-card-header > span {
   display: grid;
   flex: 1;
   gap: 5px;
@@ -276,28 +277,10 @@
   border: 1px solid var(--danger);
 }
 
-.settings-ai-alert-ok {
-  background: var(--success-subtle);
-  color: var(--success);
-  border: 1px solid color-mix(in srgb, var(--success) 45%, var(--border));
-}
-
 .settings-ai-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
   gap: 18px;
-}
-
-.settings-ai-card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
-  padding: 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  color: var(--foreground);
 }
 
 .settings-ai-card-title {
@@ -423,24 +406,6 @@
   color: var(--foreground-muted);
 }
 
-.ui-subcard {
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  padding: 14px;
-  background: var(--surface);
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.ui-subcard--row {
-  flex-direction: row;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
 .ui-fieldset {
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
@@ -499,6 +464,18 @@
   gap: 12px;
 }
 
+.ui-batch-issues {
+  max-height: 12rem;
+  margin: 6px 0 0;
+  padding-left: 1.1rem;
+  overflow-y: auto;
+}
+
+.ui-batch-path {
+  overflow-wrap: anywhere;
+  font-family: var(--font-mono);
+}
+
 .ui-template-btn {
   text-align: left;
   display: flex;
@@ -507,7 +484,7 @@
   padding: 12px 14px;
 }
 
-.ui-template-btn:not(.ui-button--primary) small {
+.ui-template-btn:not([data-variant="primary"]) small {
   opacity: 0.85;
 }
 

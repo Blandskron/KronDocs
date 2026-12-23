@@ -2,6 +2,7 @@ import type { MaybeClient } from "@/shared/api/types.ts";
 import { toError } from "@/shared/lib/errors.ts";
 import type { Transfer, TransferInput } from "./api/transfers.api.ts";
 import {
+  CLEAR_BATCH_SIZE,
   clearTransferHistory,
   createTransfer,
   listTransfers,
@@ -16,6 +17,7 @@ interface State {
   isClearing: boolean;
   error: string;
   warning: string;
+  notice: string;
 }
 const empty = (): State => ({
   transfers: [],
@@ -25,12 +27,24 @@ const empty = (): State => ({
   isClearing: false,
   error: "",
   warning: "",
+  notice: "",
 });
+
+function clearNotice(count: number) {
+  if (count === 0) return "No había procesos terminados para eliminar.";
+  if (count >= CLEAR_BATCH_SIZE)
+    return `Se eliminaron ${count} procesos terminados. Quedan más: vuelve a limpiar para continuar.`;
+  return count === 1
+    ? "Se eliminó 1 proceso terminado."
+    : `Se eliminaron ${count} procesos terminados.`;
+}
 
 export function createTransferController(apiClient: MaybeClient) {
   const listeners = new Set<() => void>();
   let state = empty();
   let active = false,
+    // Solo se consulta el historial mientras alguien lo mira (TR-02): el diario escribe igual.
+    visible = true,
     epoch = 0,
     version = 0;
   const current = (scope: number) => active && scope === epoch;
@@ -92,7 +106,7 @@ export function createTransferController(apiClient: MaybeClient) {
       if (!apiClient) throw new Error("El historial no está disponible.");
       const row = await operation();
       if (!current(scope)) return null;
-      void load();
+      if (visible) void load(false, true);
       return row;
     }
     return {
@@ -112,14 +126,15 @@ export function createTransferController(apiClient: MaybeClient) {
   async function clearHistory() {
     if (!active || !apiClient || state.isClearing) return false;
     const scope = epoch;
-    emit({ isClearing: true, error: "" });
+    emit({ isClearing: true, error: "", notice: "" });
     try {
-      await clearTransferHistory(apiClient);
+      const count = await clearTransferHistory(apiClient);
       if (!current(scope)) return false;
       emit({
         transfers: state.transfers.filter((row) =>
           ["PENDING", "RUNNING"].includes(row.status),
         ),
+        notice: clearNotice(count),
       });
       return await load(false, true);
     } catch (caughtError) {
@@ -148,6 +163,14 @@ export function createTransferController(apiClient: MaybeClient) {
       active = false;
       epoch++;
       version++;
+    },
+    setVisible: (next: boolean) => {
+      visible = next;
+      // Al abrir se refresca conservando filas: otra pestaña o escritura pudo cambiar el diario.
+      if (!next) return;
+      // El resultado de una limpieza anterior no debe reaparecer al volver a abrir.
+      emit({ notice: "" });
+      void load(false, true);
     },
     refreshTransfers: () => load(),
     loadMore: () => load(true),

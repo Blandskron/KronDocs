@@ -13,7 +13,7 @@ Microservicio responsable de conectar Google Drive con la biblioteca documental 
 - Refrescar access tokens cuando expiran.
 - Descargar archivos seleccionados desde Google Drive.
 - Exportar archivos nativos de Google Workspace; la conversión elegida debe ser admitida por la ingesta.
-- Enviar los archivos importados a `RagDocEmbedding` para que entren al flujo normal de documentos, procesamiento y embeddings.
+- Enviar los archivos importados a `RagDocsEmbedding` para que entren al flujo normal de documentos, procesamiento y embeddings.
 - Registrar el historial de importaciones y el estado por archivo.
 
 ## Puerto
@@ -45,6 +45,7 @@ http://rag-document-embedding-service:8000
 ```text
 GET  /api/v1/health
 GET  /api/v1/health/db
+GET  /api/v1/google-drive/auth-url (retirado, 410 con la integración activa)
 POST /api/v1/google-drive/auth-url
 POST /api/v1/google-drive/disconnect
 POST /api/v1/google-drive/oauth/callback
@@ -53,7 +54,30 @@ POST /api/v1/google-drive/imports
 GET  /api/v1/google-drive/imports
 GET  /api/v1/google-drive/imports/{import_id}
 GET  /api/v1/google-drive/imports/{import_id}/files
+POST /api/v1/google-drive/sync-delta
 ```
+
+## Sincronización incremental
+
+`POST /api/v1/google-drive/sync-delta` recibe entre 1 y 25 archivos distintos. Respeta el límite inferior configurado y admite hasta 64 KiB de JSON. Ejemplo sintético de una selección nueva con versión de conexión conocida.
+
+```json
+{
+  "remote_files": [{"id": "synthetic-file"}],
+  "existing_by_file_id": {},
+  "connection_version": 1,
+  "operation_id": "129bf965-2399-47ac-8bc8-908cc895e8ad"
+}
+```
+
+Cada elemento admite `id` o `file_id` y el formato de exportación opcional de las importaciones normales. Para excluir del alta una fuente ya conocida, incluye su ID como clave en `existing_by_file_id` con un objeto como valor. El servidor ignora los IDs documentales, fechas, hashes y números de versión declarados por el cliente para decidir si escribe una revisión.
+
+- Los archivos nuevos pasan por el diario de importaciones, con la misma protección frente a duplicados, cargas inciertas y cambios de conexión. Envía una clave de operación estable y la versión de conexión del selector. Si se omite la clave y hay altas, el servidor genera una. La respuesta incluye la clave usada o `null` si no hubo lote nuevo.
+- `imported` contiene altas confirmadas y `failed_ids` reúne fallos conocidos. El historial de importaciones conserva el resultado por archivo. Una consulta posterior vuelve a clasificar la selección según el diario actual.
+- `unchanged_ids` exige una carga procesada del mismo usuario y tenant con la misma versión obtenida de Google. El servicio conserva el campo `version` de Drive en los metadatos internos del archivo y no lo expone en el historial.
+- `ambiguous` señala resultados de carga inciertos o archivos que requieren revisión. Las revisiones cambiadas, los registros heredados sin versión y las fuentes sin referencia verificable requieren revisión manual. No se vuelve a subir el archivo ni se inventa un número de versión. `versioned` permanece vacío hasta que exista un escritor de versiones autorizado e idempotente para Biblioteca.
+
+Los clientes web de Documentos y Aplicaciones usan el flujo normal de importaciones. La sincronización incremental está disponible por API.
 
 ## Flujo recomendado
 
@@ -63,7 +87,7 @@ GET  /api/v1/google-drive/imports/{import_id}/files
 4. El frontend abre Google Picker con la misma aplicación OAuth.
 5. El frontend envía los `file_id` seleccionados a `/google-drive/imports`.
 6. El microservicio descarga o exporta cada archivo.
-7. El microservicio sube cada archivo a `RagDocEmbedding`.
+7. El microservicio sube cada archivo a `RagDocsEmbedding`.
 8. Los documentos quedan disponibles en la biblioteca documental de Blandskron Documental.
 
 ## Tamaño del lote — DRIVE-005A
@@ -82,7 +106,7 @@ El presupuesto de trabajo remoto es de 120 segundos por descarga y 600 por lote,
 
 El diario crea el padre y sus archivos PENDING en una transacción. DOWNLOADING prueba que no se intentó cargar; UPLOADING se confirma antes del POST remoto. La carga usa `process=false`; su ID se guarda como UPLOADED antes de llamar al procesamiento documental. Un fallo o timeout de procesamiento conserva ese ID y produce PARTIAL con advertencia. La asociación de carpeta conserva el protocolo Library; un fallo tampoco repite la carga y mantiene el documento confirmado.
 
-La misma clave, mismo payload y tenant devuelve el resultado guardado; un intento activo o una clave usada para otro payload/tenant devuelve 409. No se vuelve a descargar/cargar durante un replay. Una respuesta de carga perdida, JSON inválido o fallo ambiguo queda REVIEW_REQUIRED y bloquea otra carga del mismo archivo. Incluso con una clave nueva, un Google file ID ya cargado o pendiente de revisión para ese dueño no se vuelve a cargar. La identidad/permiso y las versiones de conexión/lease se comprueban antes de costes remotos. Reimportar revisiones de un mismo Google file ID se realiza explícitamente mediante `POST /google-drive/sync-delta` (`execute_drive_delta_sync`), que compara `md5Checksum`/`modifiedTime`, omite archivos sin cambios con cero reindexaciones, crea una sola versión documental nueva con permisos vigentes e idempotencia por revisión y conserva respuestas ambiguas (`AMBIGUOUS`) sin repetir a ciegas.
+La misma clave, mismo payload y tenant devuelve el resultado guardado; un intento activo o una clave usada para otro payload/tenant devuelve 409. No se vuelve a descargar/cargar durante un replay. Una respuesta de carga perdida, JSON inválido o fallo ambiguo queda REVIEW_REQUIRED y bloquea otra carga del mismo archivo. Incluso con una clave nueva, un Google file ID ya cargado o pendiente de revisión para ese dueño no se vuelve a cargar. La identidad/permiso y las versiones de conexión/lease se comprueban antes de costes remotos.
 
 Los rechazos de autorización 401/403 de la ingesta ocurren antes de crear el documento y se registran FAILED, deteniendo las siguientes cargas del lote. Otras respuestas de carga no se interpretan como prueba de ausencia de documento. La web conserva la clave y el payload de un intento sin respuesta en sessionStorage, ligados a sesión/usuario/tenant. «Consultar importación pendiente» reenvía la misma operación, también tras recargar. Una operación fallida de forma conocida puede iniciar un intento nuevo; una incierta conserva la clave y requiere revisar el resultado. Cambiar de cuenta o conexión invalida las actualizaciones tardías. El historial y la cancelación se describen más abajo.
 
@@ -124,7 +148,7 @@ Docs se exporta a DOCX por defecto y admite PDF explícito. Sheets, Slides y Dra
 
 LIB-004 comprueba que `folder_id` pertenezca al usuario antes de consultar OAuth o descargar archivos. Una carpeta ajena o inexistente devuelve 404. El repositorio repite la comprobación al asociar y PostgreSQL exige que carpeta y asociación tengan el mismo propietario.
 
-LIB-005 coordina el alta con los movimientos y retiradas de Library. Después de cargar el documento, toma el mismo bloqueo transaccional por usuario/documento, protege la referencia documental y bloquea la carpeta y sus ancestros desde la raíz. Inserta con conflicto idempotente y confirma. No mantiene bloqueos durante OAuth, descarga ni carga. Consulta el [protocolo de Library](../../DocLibrary/docs/REFERENCE.md#escrituras-y-concurrencia) antes de cambiar este escritor y despliega ambos servicios juntos, sin escritores antiguos en paralelo.
+LIB-005 coordina el alta con los movimientos y retiradas de Library. Después de cargar el documento, toma el mismo bloqueo transaccional por usuario/documento, protege la referencia documental y bloquea la carpeta y sus ancestros desde la raíz. Inserta con conflicto idempotente y confirma. No mantiene bloqueos durante OAuth, descarga ni carga. Consulta el [protocolo de Library](../../DocsLibrary/docs/REFERENCE.md#escrituras-y-concurrencia) antes de cambiar este escritor y despliega ambos servicios juntos, sin escritores antiguos en paralelo.
 
 Si el documento se importa pero la asociación falla, conserva el documento y su ID. El archivo queda `COMPLETED` con advertencia en `error_message` y `metadata.folder_association.status: FAILED`; la importación queda `PARTIAL`, con un mensaje genérico. `processed_files` incluye ese documento y `failed_files` cuenta los fallos de descarga o carga. Una asociación exitosa registra `metadata.folder_association.status: COMPLETED`. Sin carpeta seleccionada no se registra este resultado.
 

@@ -69,7 +69,7 @@ Con las restricciones de jerarquía activadas por defecto, un área puede cambia
 
 Al vincular una cuenta existente, `user_id` conserva el contrato textual y debe identificar una cuenta Auth existente mediante su ID decimal positivo canónico (hasta diez dígitos, sin ceros iniciales, espacios ni dígitos Unicode). Una referencia inválida devuelve 400. Si la cuenta desaparece después de validar con la migración 006 aplicada por el arranque vigente, la escritura devuelve 409 saneado y no crea la membresía. La referencia tipada interna no forma parte del DTO.
 
-Con esa migración, eliminar una cuenta retira sus membresías de todas las empresas y sus asignaciones de grupos. No borra grupos, documentos, storage ni sus IDs históricos de propietario. Deshabilitar una cuenta conserva su configuración; Auth rechaza sus sesiones según el contrato vigente. Los verificadores sin estado mantienen la limitación de vencimiento del access indicada arriba. La eliminación no constituye una operación de borrado documental: esa operación usa el contrato de DocAccess.
+Con esa migración, eliminar una cuenta retira sus membresías de todas las empresas y sus asignaciones de grupos. No borra grupos, documentos, storage ni sus IDs históricos de propietario. Deshabilitar una cuenta conserva su configuración; Auth rechaza sus sesiones según el contrato vigente. Los verificadores sin estado mantienen la limitación de vencimiento del access indicada arriba. La eliminación no constituye una operación de borrado documental: esa operación usa el contrato de DocsAccess.
 
 ## Integraciones de IA
 

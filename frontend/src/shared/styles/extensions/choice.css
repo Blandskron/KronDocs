@@ -1,0 +1,78 @@
+/* Etiqueta clicable de casillas, radios y switch. El área supera 24 px. */
+.kron .k-choice {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--kron-space-2);
+  min-block-size: 1.75rem;
+  cursor: pointer;
+}
+
+.kron .k-choice:has(:disabled) {
+  opacity: var(--kron-disabled);
+  cursor: not-allowed;
+}
+
+.kron .k-choice > .k-check {
+  flex: none;
+  margin: 0;
+}
+
+.kron .k-choice-group {
+  display: grid;
+  gap: var(--kron-space-1);
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.kron .k-choice-group > legend {
+  margin-block-end: var(--kron-space-2);
+  padding: 0;
+  font-weight: var(--kron-bold);
+}
+
+/* Switch: KDS 0.1.0-alpha.1 no lo define. El pulgar es un degradado para no
+   depender de pseudoelementos en un input. Pista y pulgar contrastan ≥ 3:1. */
+.kron .k-check[data-switch] {
+  --k-switch-x: 0.625rem;
+  --k-switch-thumb: var(--kron-control);
+
+  appearance: none;
+  inline-size: 2.5rem;
+  block-size: 1.5rem;
+  border: 2px solid var(--kron-control);
+  border-radius: 999px;
+  background: radial-gradient(
+      circle at var(--k-switch-x) 50%,
+      var(--k-switch-thumb) 0.4rem,
+      transparent calc(0.4rem + 1px)
+    )
+    var(--kron-bg);
+  cursor: pointer;
+}
+
+.kron .k-check[data-switch]:checked {
+  --k-switch-x: calc(100% - 0.625rem);
+  --k-switch-thumb: var(--kron-bg);
+
+  border-color: var(--kron-text);
+  background-color: var(--kron-text);
+}
+
+@media (forced-colors: active) {
+  .kron .k-check[data-switch] {
+    --k-switch-thumb: ButtonText;
+
+    forced-color-adjust: none;
+    border-color: ButtonText;
+    background-color: Canvas;
+  }
+
+  .kron .k-check[data-switch]:checked {
+    --k-switch-thumb: HighlightText;
+
+    border-color: Highlight;
+    background-color: Highlight;
+  }
+}

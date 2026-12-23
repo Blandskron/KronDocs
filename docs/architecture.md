@@ -43,9 +43,9 @@ flowchart LR
     drive -.->|"Entrega archivos a ingesta"| ingest
 ```
 
-Los servicios documentales que usan `AUTH_IDENTITY_URL` verifican localmente firma y expiración del JWT y consultan `/api/users/me/` para obtener la identidad y los permisos vigentes. Una cuenta deshabilitada o un permiso retirado afecta a la siguiente operación protegida. Si Auth falla, las APIs que dependen de esa consulta responden 503. La clave privada de firma queda en Auth y los consumidores montan la clave pública en solo lectura. Los contratos de Perfil y Exportación detallan sus comprobaciones de sesión y propiedad. [Operación de Auth](../backend/Auth/docs/OPERATIONS.md) · [Perfil](../backend/Profile/README.md) · [Exportación](../backend/DocExport/README.md)
+Los servicios documentales que usan `AUTH_IDENTITY_URL` verifican localmente firma y expiración del JWT y consultan `/api/users/me/` para obtener la identidad y los permisos vigentes. Una cuenta deshabilitada o un permiso retirado afecta a la siguiente operación protegida. Si Auth falla, las APIs que dependen de esa consulta responden 503. La clave privada de firma queda en Auth y los consumidores montan la clave pública en solo lectura. Los contratos de Perfil y Exportación detallan sus comprobaciones de sesión y propiedad. [Operación de Auth](../backend/Auth/docs/OPERATIONS.md) · [Perfil](../backend/Profile/README.md) · [Exportación](../backend/DocsExport/README.md)
 
-La visibilidad de documentos se evalúa en el servidor. En el chat, los filtros de acceso se aplican en la recuperación híbrida (vectorial `pgvector` HNSW + búsqueda léxica FTS fusionada con RRF), antes de construir el contexto `<document_context>` que cruza el límite externo hacia Groq (configurable por empresa en `/settings/ai` o mediante proveedores OpenAI-compatible/Ollama opcionales). Las restricciones SQL mantienen relaciones válidas entre empresa, área, jerarquía y membresías. [Chat RAG](../backend/RagDocChat/README.md) · [Esquema y preflight](../scripts/database/README.md) · [Extensibilidad LLM/MCP](ADR_EXTENSIBILITY_LLM_MCP.md)
+La visibilidad de documentos se evalúa en el servidor. En el chat, los filtros de acceso se aplican en la recuperación híbrida (vectorial `pgvector` HNSW + búsqueda léxica FTS fusionada con RRF), antes de construir el contexto `<document_context>` que cruza el límite externo hacia Groq (configurable por empresa en `/settings/ai` o mediante proveedores OpenAI-compatible/Ollama opcionales). Las restricciones SQL mantienen relaciones válidas entre empresa, área, jerarquía y membresías. [Chat RAG](../backend/RagDocsChat/README.md) · [Esquema y preflight](../scripts/database/README.md) · [Extensibilidad LLM/MCP](ADR_EXTENSIBILITY_LLM_MCP.md)
 
 ## De la carga a la respuesta y al PDF
 
@@ -89,7 +89,7 @@ sequenceDiagram
     pdf-->>web: Bytes PDF
 ```
 
-Las fuentes de chat incluyen identificadores de documento y fragmento. La exportación recibe la instantánea desde la web y valida las referencias persistidas cuando se incluyen. Si el mensaje todavía es local, el PDF puede guardarse sin vincularlo a ese mensaje. Una clave de operación conserva la idempotencia ante reintentos. [Contrato de ingesta](../backend/RagDocEmbedding/README.md) · [Contrato de chat](../backend/RagDocChat/README.md) · [Contrato de exportación](../backend/DocExport/README.md)
+Las fuentes de chat incluyen identificadores de documento y fragmento. La exportación recibe la instantánea desde la web y valida las referencias persistidas cuando se incluyen. Si el mensaje todavía es local, el PDF puede guardarse sin vincularlo a ese mensaje. Una clave de operación conserva la idempotencia ante reintentos. [Contrato de ingesta](../backend/RagDocsEmbedding/README.md) · [Contrato de chat](../backend/RagDocsChat/README.md) · [Contrato de exportación](../backend/DocsExport/README.md)
 
 ## Mapa de servicios
 
@@ -99,16 +99,18 @@ Los puertos son los del host en la configuración local predeterminada.
 | --- | ---: | --- |
 | [Frontend](../frontend/README.md) | 3000 | Sesión, biblioteca, chat, gestión e integraciones. |
 | [Auth](../backend/Auth/README.md) | 8001 | Usuarios, permisos, membresías e identidad JWT. |
-| [Chat RAG](../backend/RagDocChat/README.md) | 8002 | Recuperación autorizada y respuestas con fuentes. |
-| [Ingesta](../backend/RagDocEmbedding/README.md) | 8003 | Almacenamiento, extracción, indexación y reindexación. |
-| [Búsqueda](../backend/DocSearch/README.md) | 8004 | Búsqueda, detalle y selección documental. |
-| [Acceso](../backend/DocAccess/README.md) | 8005 | Contenido, vista previa, descarga y borrado. |
-| [Biblioteca](../backend/DocLibrary/README.md) | 8006 | Carpetas, favoritos y documentos recientes. |
-| [Transferencias](../backend/DocTransfer/README.md) | 8007 | Historial de cargas y descargas. |
+| [Chat RAG](../backend/RagDocsChat/README.md) | 8002 | Recuperación autorizada y respuestas con fuentes. |
+| [Ingesta](../backend/RagDocsEmbedding/README.md) | 8003 | Almacenamiento, extracción, indexación y reindexación. |
+| [Búsqueda](../backend/DocsSearch/README.md) | 8004 | Búsqueda, detalle y selección documental. |
+| [Acceso](../backend/DocsAccess/README.md) | 8005 | Contenido, vista previa, descarga y borrado. |
+| [Biblioteca](../backend/DocsLibrary/README.md) | 8006 | Carpetas, favoritos y documentos recientes. |
+| [Transferencias](../backend/DocsTransfer/README.md) | 8007 | Historial de cargas y descargas. |
 | [Conversaciones](../backend/Conversation/README.md) | 8008 | Historial y mensajes de chat. |
 | [Perfil](../backend/Profile/README.md) | 8015 | Perfil personal y avatar privado. |
-| [Exportación](../backend/DocExport/README.md) | 8016 | PDF, historial propio y descarga. |
+| [Exportación](../backend/DocsExport/README.md) | 8016 | PDF, historial propio y descarga. |
 | [Google Drive](../backend/GoogleDriveImport/README.md) | 8017 | OAuth con PKCE S256, importación acotada e historial. |
 | [Knowledge Studio (opcional)](../backend/KnowledgeStudio/README.md) | 8018 | Artefactos con citas verificadas, visualizaciones deterministas y estudio offline (`STUDIO_ENABLED=true`, overlay `docker/compose/studio.yml`). |
 | [Agent Orchestrator (opcional)](../backend/AgentOrchestrator/README.md) | 8019 | Orquestación agéntica multi-paso, checkpoints en `agents.*`, aprobación humana, cuotas y handoff a Studio (`AGENTS_ENABLED=true`, overlay `docker/compose/agents.yml`). |
-| [Code Sandbox Runner (opcional)](../backend/CodeSandboxRunner/README.md) | *(solo red interna)* | Ejecución aislada Deno `--deny-all` sin salida a internet ni secretos (`CODE_MODE_ENABLED=true`, overlay `docker/compose/code-mode.yml`). |
+| [WorkspaceControl](../backend/WorkspaceControl/README.md) | 8020 | Servicio de dominio para integraciones IA (Groq/Ollama), auditoría de negocio, áreas, grupos documentales y sincronización multiorganización ([ADR-008](ADR_KRONIAM_IDENTITY_BOUNDARY.md)). |
+| [Code Sandbox Runner (opcional)](../backend/CodeSandboxRunner/README.md) | *(solo red interna)* | Ejecución aislada Deno con denegaciones explícitas sin salida a internet ni secretos (`CODE_MODE_ENABLED=true`, overlay `docker/compose/code-mode.yml`). |
+| [KronIAM preview (opcional)](roadmaps/KRONIAM_CUTOVER_RUNBOOK.md) | 8085 | Autoridad de identidad externa `blandskron/kroniam:0.4.0.dev1` con base aislada `kroniam_db` (`--profile kroniam-preview`, overlay `docker/compose/kroniam.yml`). |

@@ -2,7 +2,12 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { KdsButton, KdsTextInput, KdsTable } from "@/shared/ui/kds/index";
+import {
+  KdsButton,
+  KdsTextInput,
+  KdsTextarea,
+  KdsTable,
+} from "@/shared/ui/kds/index";
 
 test("el botón conserva semántica y evita envíos implícitos", () => {
   const html = renderToStaticMarkup(createElement(KdsButton, null, "Cerrar"));
@@ -53,6 +58,20 @@ test("el filtro conserva atributos de texto y su nombre accesible", () => {
     'value="demo"',
   ])
     assert.ok(html.includes(attr), html);
+});
+
+test("el campo de texto acepta tipos de una línea y el área de texto", () => {
+  const email = renderToStaticMarkup(
+    createElement(KdsTextInput, { type: "email", autoComplete: "email" }),
+  );
+  assert.match(email, /type="email"/);
+  assert.match(email, /autocomplete="email"/i);
+  const area = renderToStaticMarkup(
+    createElement(KdsTextarea, { "aria-invalid": true, rows: 4 }),
+  );
+  assert.match(area, /^<textarea/);
+  assert.match(area, /class="k-input"/);
+  assert.match(area, /aria-invalid="true"/);
 });
 
 test("la tabla conserva semántica, nombre y contenido", () => {

@@ -23,7 +23,7 @@ BACKEND_SERVICES = [
     },
     {
         "name": "rag-chat",
-        "dir": "backend/RagDocChat",
+        "dir": "backend/RagDocsChat",
         "test_service": "rag-chat-tests",
         "audit_service": "",
         "role_service": "rag-chat-db-role",
@@ -33,7 +33,7 @@ BACKEND_SERVICES = [
     },
     {
         "name": "embedding",
-        "dir": "backend/RagDocEmbedding",
+        "dir": "backend/RagDocsEmbedding",
         "test_service": "embedding-tests",
         "audit_service": "",
         "role_service": "embedding-db-role",
@@ -43,7 +43,7 @@ BACKEND_SERVICES = [
     },
     {
         "name": "search",
-        "dir": "backend/DocSearch",
+        "dir": "backend/DocsSearch",
         "test_service": "search-tests",
         "audit_service": "",
         "role_service": "search-db-role",
@@ -53,7 +53,7 @@ BACKEND_SERVICES = [
     },
     {
         "name": "access",
-        "dir": "backend/DocAccess",
+        "dir": "backend/DocsAccess",
         "test_service": "access-tests",
         "audit_service": "access-audit",
         "role_service": "access-db-role",
@@ -63,7 +63,7 @@ BACKEND_SERVICES = [
     },
     {
         "name": "library",
-        "dir": "backend/DocLibrary",
+        "dir": "backend/DocsLibrary",
         "test_service": "library-tests",
         "audit_service": "library-audit",
         "role_service": "library-db-role",
@@ -73,7 +73,7 @@ BACKEND_SERVICES = [
     },
     {
         "name": "transfer",
-        "dir": "backend/DocTransfer",
+        "dir": "backend/DocsTransfer",
         "test_service": "transfer-tests",
         "audit_service": "transfer-audit",
         "role_service": "transfer-db-role",
@@ -93,7 +93,7 @@ BACKEND_SERVICES = [
     },
     {
         "name": "export",
-        "dir": "backend/DocExport",
+        "dir": "backend/DocsExport",
         "test_service": "export-tests",
         "audit_service": "export-audit",
         "role_service": "export-db-role",
@@ -111,12 +111,23 @@ BACKEND_SERVICES = [
         "needs_auth": True,
         "extra_ruff_paths": "/drive-checks",
     },
+    {
+        "name": "workspace-control",
+        "dir": "backend/WorkspaceControl",
+        "test_service": "workspace-control-tests",
+        "audit_service": "workspace-control-audit",
+        "role_service": "workspace-control-db-role",
+        "app_service": "workspace-control-service",
+        "needs_auth": True,
+        "extra_ruff_paths": "",
+    },
 ]
 
 SERVICE_SCRIPT_PREFIXES = {
     "profile": ("scripts/profile/", "scripts/database/profile/"),
     "export": ("scripts/export/", "scripts/database/export/"),
     "drive": ("scripts/drive/", "scripts/database/drive/"),
+    "workspace-control": ("scripts/database/workspace-control/",),
     "conversation": ("scripts/database/conversation/",),
     "rag-chat": ("scripts/database/rag-chat/",),
     "embedding": ("scripts/database/embedding/",),
@@ -186,7 +197,7 @@ def compute_scopes(files: list[str], force_all: bool) -> dict[str, object]:
     auth = global_infra or sql_or_pg or any_starts("backend/Auth/")
     frontend = global_infra or any_starts("frontend/")
     postgres = sql_or_pg or any_starts("scripts/release/verify_postgres_upgrade.mjs")
-    rag_groq = global_infra or any_starts("backend/RagDocChat/")
+    rag_groq = global_infra or any_starts("backend/RagDocsChat/")
     studio_eval = global_infra or any_starts(
         "backend/KnowledgeStudio/",
         "backend/AgentOrchestrator/",

@@ -1,0 +1,43 @@
+/* KDS colorea todo el texto de .k-alert con el tono. El mensaje usa el color
+   de texto para leerse mejor; el tono queda en el borde, el fondo y el título. */
+.kron .k-alert {
+  --k-alert-tone: var(--kron-info);
+
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--kron-space-2) var(--kron-space-4);
+  align-items: center;
+  justify-content: space-between;
+  border-color: color-mix(in srgb, var(--k-alert-tone) 40%, transparent);
+  border-inline-start-color: var(--k-alert-tone);
+  padding: var(--kron-space-3) var(--kron-space-4);
+  background: color-mix(in srgb, var(--k-alert-tone) 6%, var(--kron-bg));
+  color: var(--kron-text);
+}
+
+.kron .k-alert[data-status="success"] {
+  --k-alert-tone: var(--kron-success);
+}
+
+.kron .k-alert[data-status="warning"] {
+  --k-alert-tone: var(--kron-warning);
+}
+
+.kron .k-alert[data-status="error"] {
+  --k-alert-tone: var(--kron-error);
+}
+
+.kron .k-alert .alert-body {
+  flex: 1 1 16rem;
+  min-inline-size: 0;
+}
+
+.kron .k-alert .alert-title {
+  display: block;
+  color: var(--k-alert-tone);
+  font-weight: var(--kron-bold);
+}
+
+.kron .k-alert .alert-action {
+  flex: none;
+}

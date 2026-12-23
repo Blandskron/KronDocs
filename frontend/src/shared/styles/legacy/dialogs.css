@@ -1,22 +1,27 @@
-dialog {
-  color: var(--foreground);
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-xl);
-  box-shadow: var(--overlay-shadow);
-  max-width: calc(100vw - 24px);
-  max-height: calc(100dvh - 24px);
+/* Las clases de layout del autor no deben mostrar un diálogo nativo cerrado. */
+dialog:not([open]) {
+  display: none;
 }
 
-dialog::backdrop {
-  background: rgb(0 0 0 / 60%);
+/* Historial de Drive: ancho propio dentro de Dialog (.k-dialog). */
+.drive-history-dialog {
+  width: min(850px, calc(100vw - 24px));
+  overflow: auto;
 }
 
-dialog button {
-  color: var(--foreground);
+.drive-history-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
 }
 
-.modal-overlay,
+.drive-history-dialog ul {
+  display: grid;
+  gap: var(--space-1);
+  padding-inline-start: 0;
+  list-style: none;
+}
+
 .move-document-backdrop,
 .document-preview-backdrop {
   position: fixed;
@@ -177,10 +182,6 @@ dialog button {
   position: absolute;
   right: 16px;
   top: 16px;
-  border: 0;
-  background: transparent;
-  color: var(--foreground);
-  padding: 8px;
 }
 
 .transfer-row {
@@ -209,23 +210,15 @@ dialog button {
   color: var(--foreground-muted);
 }
 
-.transfer-item b {
-  font-size: 12px;
-  color: var(--accent);
-}
-
-.transfer-progress {
-  height: 4px;
-  background: var(--surface-subtle);
-  border-radius: 4px;
-  margin-top: 12px;
-  overflow: hidden;
-}
-
-.transfer-progress span {
+.transfer-item .transfer-reason {
   display: block;
-  background: var(--accent);
-  height: 100%;
+  margin-top: var(--space-1);
+  color: var(--danger);
+  overflow-wrap: anywhere;
+}
+
+.transfer-row .kd-progress {
+  margin-top: 12px;
 }
 
 .transfer-state {
@@ -233,16 +226,9 @@ dialog button {
   font-size: 12px;
 }
 
-.transfer-state.error {
-  color: var(--danger);
-}
-
-.transfer-modal > button:not(.transfer-close) {
-  min-height: 40px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--surface-subtle);
-  color: var(--foreground);
-  padding: 8px 12px;
-  margin: 4px;
+.transfer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
 }

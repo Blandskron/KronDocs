@@ -26,6 +26,7 @@ async function selectState(page, name) {
       .locator("button", { hasText: "Comparar cláusulas" })
       .first()
       .click();
+    await expect(page.getByLabel("Comentario de aprobación")).toBeVisible();
   } else if (name === "ai-settings-groq") {
     await button("Groq (Nube)").click();
     await summary("Parámetros avanzados").click();

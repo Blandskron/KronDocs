@@ -6,6 +6,7 @@ from copy import deepcopy
 from datetime import datetime, timezone
 from typing import Any
 import uuid
+import json
 
 from sqlalchemy import text
 from sqlalchemy.orm import Session
@@ -27,6 +28,13 @@ def verify_provenance_quote(quote: str, chunk_text: str | None = None) -> str:
     if chunk_text is not None and cleaned.lower() not in chunk_text.lower():
         raise ValueError("Finding provenance_quote does not appear in the referenced document chunk.")
     return cleaned[:600]
+
+
+def _finding_id(run_id: str | None, *evidence: Any) -> str:
+    if not run_id:
+        return f"fnd_{uuid.uuid4().hex[:12]}"
+    key = json.dumps([run_id, *evidence], ensure_ascii=False)
+    return f"fnd_{uuid.uuid5(uuid.NAMESPACE_URL, key).hex}"
 
 
 class InMemoryFindingsRepository:
@@ -55,7 +63,9 @@ class InMemoryFindingsRepository:
         if severity not in VALID_SEVERITIES:
             raise ValueError(f"Unsupported finding severity: {severity}")
         verified_quote = verify_provenance_quote(provenance_quote, chunk_text)
-        finding_id = f"fnd_{uuid.uuid4().hex[:12]}"
+        finding_id = _finding_id(
+            run_id, tenant_id, owner_user_id, document_id, category, provenance_chunk_index, verified_quote, due_date
+        )
         now = datetime.now(timezone.utc).isoformat()
         rec: dict[str, Any] = {
             "finding_id": finding_id,
@@ -76,7 +86,9 @@ class InMemoryFindingsRepository:
             "created_at": now,
             "updated_at": now,
         }
-        self._findings[finding_id] = rec
+        existing = self._findings.setdefault(finding_id, rec)
+        if existing is not rec:
+            return deepcopy(existing)
         if self._audit is not None:
             self._audit.record(
                 event_type="agent.finding.detected",
@@ -197,8 +209,10 @@ class PostgresFindingsRepository:
         if severity not in VALID_SEVERITIES:
             raise ValueError(f"Unsupported finding severity: {severity}")
         verified_quote = verify_provenance_quote(provenance_quote, chunk_text)
-        finding_id = f"fnd_{uuid.uuid4().hex[:12]}"
-        self._session.execute(
+        finding_id = _finding_id(
+            run_id, tenant_id, owner_user_id, document_id, category, provenance_chunk_index, verified_quote, due_date
+        )
+        inserted = self._session.execute(
             text(
                 """
                 INSERT INTO agents.agent_findings (
@@ -209,7 +223,7 @@ class PostgresFindingsRepository:
                     :finding_id, :run_id, :tenant_id, :owner_user_id, :document_id,
                     :category, :severity, :title, :summary, :due_date,
                     :provenance_quote, :provenance_chunk_index, 'DETECTED'
-                )
+                ) ON CONFLICT (finding_id) DO NOTHING RETURNING *
                 """
             ),
             {
@@ -227,6 +241,14 @@ class PostgresFindingsRepository:
                 "provenance_chunk_index": max(0, int(provenance_chunk_index)),
             },
         )
+        row = inserted.mappings().first()
+        if row is None:
+            previous = self._session.execute(
+                text("""SELECT * FROM agents.agent_findings WHERE finding_id = :id
+                        AND tenant_id = :tenant AND owner_user_id = :owner"""),
+                {"id": finding_id, "tenant": tenant_id, "owner": owner_user_id},
+            ).mappings().one()
+            return dict(previous)
         self._session.commit()
         if self._audit is not None:
             self._audit.record(
@@ -236,19 +258,7 @@ class PostgresFindingsRepository:
                 run_id=run_id or finding_id,
                 metadata={"finding_id": finding_id, "category": category, "severity": severity},
             )
-        return {
-            "finding_id": finding_id,
-            "tenant_id": tenant_id,
-            "owner_user_id": owner_user_id,
-            "document_id": document_id,
-            "category": category,
-            "severity": severity,
-            "title": title.strip()[:200],
-            "summary": summary.strip()[:1000],
-            "provenance_quote": verified_quote,
-            "provenance_chunk_index": max(0, int(provenance_chunk_index)),
-            "status": "DETECTED",
-        }
+        return dict(row)
 
     def list_findings(
         self,

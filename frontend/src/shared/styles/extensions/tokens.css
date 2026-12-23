@@ -26,3 +26,17 @@ html.kron {
   --pending-subtle: color-mix(in srgb, var(--pending) 7%, var(--surface));
   --pending-border: color-mix(in srgb, var(--pending) 85%, var(--surface));
 }
+
+/* FB-06 · Elevación de overlays (menús, popovers y toasts). En oscuro la
+   sombra apenas se ve: el overlay se separa con superficie elevada y borde. */
+html.kron {
+  --kd-shadow-overlay:
+    0 8px 24px color-mix(in srgb, var(--kron-text) 14%, transparent),
+    0 2px 6px color-mix(in srgb, var(--kron-text) 10%, transparent);
+}
+
+html.kron[data-theme="dark"] {
+  --kd-shadow-overlay:
+    0 8px 24px color-mix(in srgb, var(--kron-bg) 80%, transparent),
+    0 0 0 1px color-mix(in srgb, var(--kron-text) 8%, transparent);
+}

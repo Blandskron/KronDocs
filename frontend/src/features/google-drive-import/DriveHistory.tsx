@@ -1,5 +1,7 @@
 import type { MaybeClient } from "@/shared/api/types.ts";
 import { toError } from "@/shared/lib/errors.ts";
+import { Button } from "@/shared/ui/kds/Button.tsx";
+import { Dialog } from "@/shared/ui/kds/Dialog.tsx";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   getGoogleDriveImport,
@@ -37,13 +39,7 @@ export function DriveHistory({
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button
-        type="button"
-        className="action-button-secondary"
-        onClick={() => setOpen(true)}
-      >
-        Historial de Drive
-      </button>
+      <Button onClick={() => setOpen(true)}>Historial de Drive</Button>
       {open && (
         <HistoryDialog
           key={scope}
@@ -62,8 +58,8 @@ function HistoryDialog({
   client: MaybeClient;
   onClose: () => void;
 }) {
-  const dialog = useRef<HTMLDialogElement>(null),
-    request = useRef<AbortController | null>(null),
+  const retry = useRef<(() => void) | null>(null);
+  const request = useRef<AbortController | null>(null),
     epoch = useRef(0),
     stateRef = useRef<State>(initial());
   const [state, setState] = useState(initial);
@@ -90,6 +86,9 @@ function HistoryDialog({
         abort = new AbortController();
       request.current = abort;
       const previous = stateRef.current;
+      retry.current = () => {
+        void load(kind, more, record);
+      };
       setState((value) => ({
         ...value,
         busy: true,
@@ -165,59 +164,50 @@ function HistoryDialog({
     },
     [client, stop],
   );
+  // Dialog abre el modal y devuelve el foco; aquí solo se carga y se cancela la consulta.
   useEffect(() => {
-    const opener = document.activeElement,
-      element = dialog.current;
-    element?.showModal();
     load("imports");
-    return () => {
-      stop();
-      element?.close();
-      if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
-    };
+    return stop;
   }, [load, stop]);
   return (
-    <dialog
-      ref={dialog}
+    <Dialog
+      onClose={close}
       aria-labelledby="drive-history-title"
-      onCancel={(event) => {
-        event.preventDefault();
-        event.stopPropagation();
-        close();
-      }}
-      style={{
-        maxWidth: "min(850px, 90vw)",
-        maxHeight: "85vh",
-        overflow: "auto",
-        padding: 24,
-      }}
+      className="drive-history-dialog"
     >
       <h2 id="drive-history-title">Historial de Drive</h2>
       <p>
         Historial propio, compartido entre tus espacios de trabajo. Cerrar esta
         ventana solo detiene la consulta.
       </p>
-      <button type="button" onClick={close} autoFocus>
-        Cerrar historial
-      </button>{" "}
-      <button
-        type="button"
-        onClick={() => load("imports")}
-        disabled={state.busy}
-      >
-        Actualizar historial
-      </button>
-      {state.error && <p role="alert">{state.error}</p>}
+      <div className="drive-history-actions">
+        <Button onClick={close} autoFocus>
+          Cerrar historial
+        </Button>
+        <Button onClick={() => load("imports")} disabled={state.busy}>
+          Actualizar historial
+        </Button>
+      </div>
+      {state.error && (
+        <div>
+          <p role="alert">{state.error}</p>
+          <Button disabled={state.busy} onClick={() => retry.current?.()}>
+            Reintentar consulta
+          </Button>
+        </div>
+      )}
       <p role="status">
         {state.busy
           ? "Consultando historial…"
-          : `${state.items.length} importaciones cargadas`}
+          : !state.items.length && !state.error
+            ? "Aún no hay importaciones de Drive."
+            : `${state.items.length} importaciones cargadas`}
       </p>
       <ul>
         {state.items.map((row) => (
           <li key={row.importId}>
-            <button
-              type="button"
+            <Button
+              variant="ghost"
               onClick={() => load("files", false, row)}
               aria-pressed={state.selected?.importId === row.importId}
             >
@@ -226,18 +216,14 @@ function HistoryDialog({
                 : row.importId}{" "}
               · {row.status} · {row.processedFiles ?? 0}/{row.totalFiles ?? 0}{" "}
               archivos
-            </button>
+            </Button>
           </li>
         ))}
       </ul>
       {state.nextCursor && (
-        <button
-          type="button"
-          disabled={state.busy}
-          onClick={() => load("imports", true)}
-        >
+        <Button disabled={state.busy} onClick={() => load("imports", true)}>
           Cargar más importaciones
-        </button>
+        </Button>
       )}
       {state.selected && (
         <section aria-label="Archivos de la importación">
@@ -258,10 +244,18 @@ function HistoryDialog({
               para evitar cargas repetidas.
             </p>
           )}
-          <p>{state.files.length} archivos cargados</p>
+          {state.selected.status !== "PURGED" &&
+            !state.busy &&
+            !state.error && (
+              <p role="status">
+                {state.files.length
+                  ? `${state.files.length} archivos cargados`
+                  : "La importación aún no tiene archivos registrados."}
+              </p>
+            )}
           <ul>
             {state.files.map((file) => (
-              <li key={file.importFileId}>
+              <li key={file.importFileId} style={{ overflowWrap: "anywhere" }}>
                 <strong>{file.filename || file.googleFileId}</strong>:{" "}
                 {file.status}
                 {file.documentId && (
@@ -284,16 +278,12 @@ function HistoryDialog({
             ))}
           </ul>
           {state.filesCursor && (
-            <button
-              type="button"
-              disabled={state.busy}
-              onClick={() => load("files", true)}
-            >
+            <Button disabled={state.busy} onClick={() => load("files", true)}>
               Cargar más archivos
-            </button>
+            </Button>
           )}
         </section>
       )}
-    </dialog>
+    </Dialog>
   );
 }

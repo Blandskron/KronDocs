@@ -1,4 +1,4 @@
-"""HTTP adapter to export completed agent runs to PDF via DocExport (AG-029)."""
+"""HTTP adapter to export completed agent runs to PDF via DocsExport (AG-029)."""
 
 from __future__ import annotations
 
@@ -8,11 +8,10 @@ import urllib.request
 import uuid
 
 from app.application.export_service import export_run_markdown
-from app.application.tools.registry import redact_secrets
 
 
 class AgentPdfExportClient:
-    """Calls DocExport POST /api/v1/exports/chat-message/pdf propagating user JWT."""
+    """Calls DocsExport POST /api/v1/exports/chat-message/pdf propagating user JWT."""
 
     def __init__(
         self,
@@ -45,7 +44,7 @@ class AgentPdfExportClient:
 
     def export_run_to_pdf(self, *, run: dict[str, Any], user_jwt: str) -> dict[str, Any]:
         if not user_jwt or not user_jwt.strip():
-            raise PermissionError("Missing user JWT for DocExport.")
+            raise PermissionError("Missing user JWT for DocsExport.")
 
         run_id = str(run.get("run_id") or "")
         goal_text = str(run.get("goal") or "").strip()
@@ -83,10 +82,12 @@ class AgentPdfExportClient:
                 )
                 with urllib.request.urlopen(req, timeout=self._timeout) as resp:
                     response = json.loads(resp.read().decode("utf-8"))
-        except Exception as exc:
+            if not isinstance(response, dict) or not (response.get("export_id") or response.get("id")):
+                raise ValueError("DocsExport no devolvió un identificador.")
+        except (OSError, ValueError, RuntimeError):
             return {
                 "status": "export_service_unavailable_fallback",
-                "reason": redact_secrets(str(exc)),
+                "reason": "No se pudo generar el PDF.",
                 "fallback_markdown": export_run_markdown(run),
             }
 
@@ -94,5 +95,5 @@ class AgentPdfExportClient:
         return {
             "status": "created",
             "export_id": export_id,
-            "download_url": f"{self._base_url}/api/v1/exports/{export_id}/download" if export_id else None,
+            "download_url": f"/api/v1/exports/{export_id}/download",
         }

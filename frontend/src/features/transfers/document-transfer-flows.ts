@@ -1,4 +1,5 @@
 import type { DocumentItem } from "@/entities/document/model/types.ts";
+import { describeDocumentUploadProblem } from "@/features/documents/lib/upload-policy.ts";
 import type { TransferJournal } from "./tracked-transfer.ts";
 import { runDocumentTransfer } from "./tracked-transfer.ts";
 
@@ -17,6 +18,9 @@ export function runDocumentUpload({
   poll: (id: string) => Promise<DocumentItem>;
   isProcessed: (status: string) => boolean;
 }) {
+  // Rechaza antes de registrar el proceso: un archivo inválido no es una carga fallida.
+  const problem = describeDocumentUploadProblem(file);
+  if (problem) return Promise.reject(new Error(problem));
   return runDocumentTransfer({
     transfers,
     initial: {

@@ -2,8 +2,21 @@ import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { attachApiMocks } from "../../../scripts/screenshots/capture_showcase_local.mjs";
 
+const LONG_ROW = {
+  audit_id: "aud-long",
+  tenant_id: "tenant-demo",
+  actor_user_id: "usuario.sintetico.con.identificador.muy.largo@ejemplo.test",
+  action: "tenant_integration_credentials_rotation_requested_by_admin",
+  resource_type: "tenant_integration_configuration",
+  metadata: {
+    fingerprint: "a".repeat(64),
+    detalle: "texto-sin-espacios-".repeat(6),
+  },
+  created_at: "2026-12-15T12:00:00Z",
+};
+
 for (const theme of ["light", "dark"]) {
-  test(`auditoría navegable por teclado en móvil ${theme}`, async ({
+  test(`auditoría apila las columnas en móvil y conserva el teclado ${theme}`, async ({
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
@@ -11,6 +24,16 @@ for (const theme of ["light", "dark"]) {
     await page.goto("/admin/audit");
     const table = page.getByRole("table", { name: "Eventos de auditoría" });
     await expect(table.getByRole("columnheader")).toHaveCount(5);
+    const firstRow = table.getByRole("row").nth(1);
+    await expect(firstRow.getByRole("cell")).toHaveCount(5);
+    for (const cell of await firstRow.getByRole("cell").all()) {
+      await expect(cell).toBeVisible();
+      const box = await cell.boundingBox();
+      expect(box.x + box.width).toBeLessThanOrEqual(390);
+    }
+    await expect(
+      page.getByRole("region", { name: "Eventos de auditoría" }),
+    ).toHaveCount(0);
     const filter = page.getByRole("textbox", { name: "Filtrar acción" });
     await filter.focus();
     for (const name of ["Exportar CSV", "Actualizar"]) {
@@ -18,16 +41,11 @@ for (const theme of ["light", "dark"]) {
       await expect(page.getByRole("button", { name })).toBeFocused();
     }
     await page.keyboard.press("Tab");
-    const scroll = page.getByRole("region", { name: /Tabla de auditoría/ });
-    await expect(scroll).toBeFocused();
-    await page.keyboard.press("ArrowRight");
-    await expect
-      .poll(() => scroll.evaluate((el) => el.scrollLeft))
-      .toBeGreaterThan(0);
-    await page.keyboard.press("Shift+Tab");
-    await expect(
-      page.getByRole("button", { name: "Actualizar" }),
-    ).toBeFocused();
+    expect(
+      await page.evaluate(() =>
+        Boolean(document.activeElement?.closest(".k-data-table")),
+      ),
+    ).toBe(false);
     expect(
       await page
         .locator("main")
@@ -36,6 +54,54 @@ for (const theme of ["light", "dark"]) {
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   });
 }
+
+test("auditoría muestra identificadores largos y detalle completos a 390 px", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await attachApiMocks(page);
+  await page.route("**/api/audit-logs/**", (route) =>
+    route.fulfill({
+      json: { items: [LONG_ROW], offset: 0, total: 1, limit: 50 },
+    }),
+  );
+  await page.goto("/admin/audit");
+  const detail = page.getByRole("cell", { name: /fingerprint/ });
+  await expect(detail).toBeVisible();
+  const box = await detail.boundingBox();
+  expect(box.x + box.width).toBeLessThanOrEqual(390);
+  await expect(
+    page.getByRole("cell", { name: LONG_ROW.actor_user_id }),
+  ).toBeVisible();
+  expect(
+    await page
+      .locator("main")
+      .evaluate((el) => el.scrollWidth <= el.clientWidth),
+  ).toBe(true);
+});
+
+test("auditoría en escritorio estrecho desplaza la tabla en una región etiquetada", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1024, height: 900 });
+  await attachApiMocks(page);
+  await page.goto("/admin/audit");
+  const scroll = page.getByRole("region", { name: "Eventos de auditoría" });
+  await expect(scroll).toBeVisible();
+  await expect(
+    page.getByRole("columnheader", { name: "Detalle" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Actualizar" }).focus();
+  await page.keyboard.press("Tab");
+  await expect(scroll).toBeFocused();
+  await page.keyboard.press("ArrowRight");
+  await expect
+    .poll(() => scroll.evaluate((el) => el.scrollLeft))
+    .toBeGreaterThan(0);
+  await page.keyboard.press("Shift+Tab");
+  await expect(page.getByRole("button", { name: "Actualizar" })).toBeFocused();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});
 
 test("auditoría pagina, filtra desde cero, exporta la página y permite reintentar", async ({
   page,

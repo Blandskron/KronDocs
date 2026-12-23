@@ -50,6 +50,9 @@ def assess_document_risks(
                             {
                                 "severity": "HIGH",
                                 "code": "HIGH_PENALTY_RATE",
+                                "document_id": doc.get("document_id"),
+                                "source_index": item.get("source_index"),
+                                "quote": item.get("quote"),
                                 "message": f"Penalización elevada ({val}%) detectada en {filename} [Fuente {item.get('source_index')}].",
                             }
                         )

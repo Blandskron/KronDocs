@@ -2,7 +2,7 @@
 
 **Estado:** Aprobado para diseño (previo a implementación)  
 **Fecha:** 2026-11-21  
-**Ámbito:** `RagDocChat`, `KnowledgeStudio`, `Auth`, `docker/`
+**Ámbito:** `RagDocsChat`, `KnowledgeStudio`, `Auth`, `docker/`
 
 ---
 
@@ -32,5 +32,5 @@ Cuando se exponga un servidor MCP para agentes externos:
 
 ## Estado de implementación (STB-05 / STB-07)
 
-- **Router multi-proveedor Groq / Ollama local:** implementado en `Auth/users/ollama_integrations.py` (`/api/integrations/ai/provider/`, `/api/integrations/ollama/*`) y cableado en `RagDocChat` (`groq_config_resolver.py`, `llm_provider_factory.py`, `dependencies.py`) y `/settings/ai`.
+- **Router multi-proveedor Groq / Ollama local:** implementado en `Auth/users/ollama_integrations.py` (`/api/integrations/ai/provider/`, `/api/integrations/ollama/*`) y cableado en `RagDocsChat` (`groq_config_resolver.py`, `llm_provider_factory.py`, `dependencies.py`) y `/settings/ai`.
 - **Servidor MCP JSON-RPC 2.0 de solo lectura:** expuesto en `POST /api/v1/mcp` en `KnowledgeStudio/app/main.py` (`app/interfaces/mcp_server.py` + `app/interfaces/mcp_readonly.py`), autenticado estrictamente con JWT RS256 del usuario de la plataforma, limitado a las 4 herramientas de solo lectura (`search_documents`, `get_document_chunks`, `list_studio_artifacts`, `get_studio_artifact`), con tope de resultados (`<= 20`) y auditoría `mcp.*`.

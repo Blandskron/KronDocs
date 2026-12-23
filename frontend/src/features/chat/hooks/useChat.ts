@@ -6,7 +6,7 @@ import type { DocumentItem } from "@/entities/document/model/types.ts";
 import type { TransferJournal } from "@/features/transfers/tracked-transfer.ts";
 import type { MaybeClient } from "@/shared/api/types.ts";
 import { toError } from "@/shared/lib/errors.ts";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 interface ChatOptions {
   chatClient: MaybeClient;
   documentClient: MaybeClient;
@@ -22,7 +22,11 @@ import {
   createAssistantMessage,
   createUserMessage,
 } from "@/entities/message/model/message.factory";
-import { askExistingDocuments } from "@/features/chat/api/chat.api";
+import {
+  askExistingDocuments,
+  MAX_CHAT_DOCUMENTS,
+  questionError,
+} from "@/features/chat/api/chat.api";
 import { useDocumentQuestionFlow } from "./useDocumentQuestionFlow";
 
 function assistantErrorMessage(
@@ -35,14 +39,16 @@ function assistantErrorMessage(
 
 function providerStatusMessage(status?: string): string | null {
   if (status === "not_configured") {
-    return "El proveedor de IA (Groq) no está configurado. Un administrador puede conectarlo desde Configuración IA sin reiniciar el sistema; la búsqueda y biblioteca siguen disponibles.";
+    return "El proveedor de IA no está configurado. Pide a un administrador que lo revise en Configuración IA.";
   }
   if (status === "auth_error") {
-    return "La clave de Groq configurada fue rechazada por el proveedor. Revisa o reemplaza la credencial en Configuración IA.";
+    return "El proveedor de IA rechazó la credencial. Revisa o reemplaza la credencial en Configuración IA.";
   }
   if (status === "rate_limited") {
-    return "Groq reportó límite de tasa temporal. Espera unos segundos y vuelve a intentarlo.";
+    return "Se alcanzó el límite temporal de consultas. Espera unos segundos y vuelve a intentarlo.";
   }
+  if (status === "embedding_unavailable")
+    return "No se pudo consultar el índice documental. Vuelve a intentarlo en unos instantes.";
   return null;
 }
 
@@ -58,6 +64,13 @@ export function useChat({
 }: ChatOptions) {
   const [question, setQuestion] = useState("");
   const [isBusy, setIsBusy] = useState(false);
+  const generation = useRef(0);
+  useEffect(
+    () => () => {
+      generation.current += 1;
+    },
+    [chatClient, activeConversation?.id],
+  );
   const documentQuestionFlow = useDocumentQuestionFlow({
     documentClient,
     conversationId: activeConversation?.id,
@@ -88,12 +101,14 @@ export function useChat({
     extraDocuments: DocumentItem[] = [],
   ) {
     if (!activeConversation?.id) return;
+    const version = generation.current;
     const payload = await askExistingDocuments(chatClient, {
       question: cleanQuestion,
       sessionId: activeConversation.id,
       documentIds: selectedDocumentIds(extraDocuments),
     });
 
+    if (version !== generation.current) return;
     const friendly = providerStatusMessage(payload.providerStatus);
     addMessage(
       createAssistantMessage(friendly || payload.answer, payload.sources || []),
@@ -101,18 +116,30 @@ export function useChat({
   }
 
   async function uploadAndAsk(cleanQuestion: string) {
+    const version = generation.current;
     const document = await documentQuestionFlow.uploadAndWait(selectedFile!);
+    if (version !== generation.current) return;
     attachDocumentsToConversation([document]);
     await askExisting(cleanQuestion, [document]);
   }
 
   async function uploadOnly() {
     if (!selectedFile || isBusy) return;
+    if (selectedDocumentIds().length >= MAX_CHAT_DOCUMENTS) {
+      addMessage(
+        createAssistantMessage(
+          `Ya hay ${MAX_CHAT_DOCUMENTS} documentos. Quita uno antes de adjuntar otro.`,
+        ),
+      );
+      return;
+    }
+    const version = generation.current;
 
     setIsBusy(true);
 
     try {
       const document = await documentQuestionFlow.uploadAndWait(selectedFile!);
+      if (version !== generation.current) return;
       attachDocumentsToConversation([document]);
       addMessage(
         createAssistantMessage(
@@ -120,6 +147,7 @@ export function useChat({
         ),
       );
     } catch (caughtError) {
+      if (version !== generation.current) return;
       const error = toError(caughtError);
       addMessage(
         createAssistantMessage(
@@ -133,7 +161,19 @@ export function useChat({
 
   async function submit() {
     const cleanQuestion = question.trim();
-    if (!cleanQuestion || isBusy) return;
+    if (!cleanQuestion || isBusy || questionError(cleanQuestion)) return;
+    if (
+      selectedDocumentIds().length + (selectedFile ? 1 : 0) >
+      MAX_CHAT_DOCUMENTS
+    ) {
+      addMessage(
+        createAssistantMessage(
+          `Selecciona hasta ${MAX_CHAT_DOCUMENTS} documentos, incluido el adjunto.`,
+        ),
+      );
+      return;
+    }
+    const version = generation.current;
 
     const userText = selectedFile
       ? `${cleanQuestion}\n\nAdjunto: ${selectedFile.name}`
@@ -150,7 +190,8 @@ export function useChat({
       }
     } catch (caughtError) {
       const error = toError(caughtError);
-      addMessage(createAssistantMessage(assistantErrorMessage(error)));
+      if (version === generation.current)
+        addMessage(createAssistantMessage(assistantErrorMessage(error)));
     } finally {
       setIsBusy(false);
     }

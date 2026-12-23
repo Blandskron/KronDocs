@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="es" data-theme="dark">
+<html lang="es" class="kron" data-brand="krondocs" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#0B1020" />
+    <meta name="theme-color" content="#0d0d0d" />
     <title>KronDocs — Document Intelligence · Turn Documents into Intelligence</title>
     <meta
       name="description"
@@ -38,7 +38,7 @@
 
     <header class="site-header" role="banner">
       <div class="container nav-inner">
-        <a class="brand" href="#inicio" aria-label="KronDocs — Document Intelligence">
+        <a class="brand" href="#inicio" aria-label="KronDocs — Document Intelligence by Blandskron">
           <img
             src="frontend/public/brand/krondocs-isotipo.svg"
             alt=""
@@ -48,7 +48,25 @@
           />
           <span class="brand-copy">
             <span class="brand-name">Kron<strong>Docs</strong></span>
-            <span class="brand-descriptor">Document Intelligence</span>
+            <span class="brand-signature">
+              <span class="brand-signature-by">by</span>
+              <img
+                src="frontend/public/brand/blandskron-logo-white.webp"
+                alt="Blandskron"
+                width="2000"
+                height="414"
+                decoding="async"
+                class="brand-signature-logo brand-signature-logo--dark"
+              />
+              <img
+                src="frontend/public/brand/blandskron-logo-black.webp"
+                alt="Blandskron"
+                width="2000"
+                height="414"
+                decoding="async"
+                class="brand-signature-logo brand-signature-logo--light"
+              />
+            </span>
           </span>
         </a>
 
@@ -68,7 +86,7 @@
           <a href="#ia-flexible">IA flexible</a>
           <a href="#instalacion">Instalación</a>
           <a href="#arquitectura">Arquitectura</a>
-          <a href="docs/DESIGN_SYSTEM.md">Design System</a>
+          <a href="docs/BRAND_GUIDELINES.md">Design System</a>
           <a
             class="btn btn-sm btn-primary"
             href="https://github.com/Blandskron/KronDocs"
@@ -100,7 +118,7 @@
             </p>
             <h1>Turn Documents into Intelligence.</h1>
             <p class="hero-lead">
-              <strong>KronDocs</strong> (antes <em>Blandskron Documental</em>) es la plataforma open source de inteligencia documental de BLANDSKRON para organizar, buscar y sintetizar conocimiento con RAG híbrido, citas verificables, aislamiento multiempresa y libertad total entre <strong>Groq</strong> en la nube u <strong>Ollama local</strong>.
+              <strong>KronDocs — Document Intelligence</strong> es la plataforma open source de inteligencia documental de Blandskron para organizar, buscar y sintetizar conocimiento con RAG híbrido, citas verificables, aislamiento multiempresa y libertad total entre <strong>Groq</strong> en la nube u <strong>Ollama local</strong>.
             </p>
             <div class="hero-actions">
               <a class="btn btn-primary" href="#instalacion">Desplegar en 1 comando</a>
@@ -992,8 +1010,8 @@ docker compose up -d --build</code></pre>
               <p>Puerto <code>3000</code>. Interfaz responsiva y accesible, contenedor solo lectura sin privilegios.</p>
             </div>
             <div class="arch-layer">
-              <h3>2. Identidad y Auditoría (Django REST Framework)</h3>
-              <p><code>Auth</code> (<code>8001</code>): JWT RS256, multiempresa, Google OIDC opcional, configuración IA y <code>audit_logs</code>.</p>
+              <h3>2. Identidad, Gobernanza y Auditoría</h3>
+              <p><code>WorkspaceControl</code> (<code>8020</code>): gobernanza de áreas, grupos documentales, configuración IA (Groq/Ollama) y <code>audit_logs</code>; identidad con soporte de <strong>KronIAM</strong> (OIDC / OAuth 2.0 PKCE S256 + RFC 7662) y transición compatible desde <code>Auth</code> (<code>8001</code>).</p>
             </div>
             <div class="arch-layer">
               <h3>3. Dominio Documental, RAG y Agentes (FastAPI + Deno Sandbox)</h3>
@@ -1046,12 +1064,32 @@ docker compose up -d --build</code></pre>
             width="24"
             height="24"
           />
-          <span>© 2026 <strong>KronDocs</strong> · Document Intelligence · Open Source · By <strong>BLANDSKRON</strong> · Licencia MIT</span>
+          <span>© 2026 <strong>KronDocs</strong> · Document Intelligence · Open Source ·</span>
+          <span class="brand-signature">
+            <span class="brand-signature-by">by</span>
+            <img
+              src="frontend/public/brand/blandskron-logo-white.webp"
+              alt="Blandskron"
+              width="2000"
+              height="414"
+              decoding="async"
+              class="brand-signature-logo brand-signature-logo--dark"
+            />
+            <img
+              src="frontend/public/brand/blandskron-logo-black.webp"
+              alt="Blandskron"
+              width="2000"
+              height="414"
+              decoding="async"
+              class="brand-signature-logo brand-signature-logo--light"
+            />
+          </span>
+          <span>· Licencia MIT</span>
         </div>
         <div class="footer-links">
           <a href="README.md">README</a>
           <a href="docs/BRAND_GUIDELINES.md">Marca</a>
-          <a href="docs/DESIGN_SYSTEM.md">Design System</a>
+          <a href="docs/BRAND_GUIDELINES.md">Design System</a>
           <a href="docs/architecture.md">Arquitectura</a>
           <a href="docs/operations.md">Operación</a>
           <a href="SECURITY.md">Seguridad</a>

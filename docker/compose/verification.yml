@@ -13,6 +13,9 @@ services:
   auth-service:
     container_name: !reset null
     ports: !reset []
+  workspace-control-service:
+    container_name: !reset null
+    ports: !reset []
   rag-document-chat-service:
     container_name: !reset null
     ports: !reset []

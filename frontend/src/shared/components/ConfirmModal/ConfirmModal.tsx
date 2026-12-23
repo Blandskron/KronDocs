@@ -1,7 +1,7 @@
-import { ModalDialog } from "@/shared/components/ModalDialog.tsx";
+import { Button } from "@/shared/ui/kds/Button.tsx";
+import { Dialog } from "@/shared/ui/kds/Dialog.tsx";
 import type { ReactNode } from "react";
 import { useId } from "react";
-import "./ConfirmModal.css";
 
 export function ConfirmModal({
   isOpen,
@@ -20,27 +20,27 @@ export function ConfirmModal({
   onConfirm: () => void;
   onCancel: () => void;
 }) {
-  const titleId = useId();
+  const titleId = useId(),
+    messageId = useId();
   if (!isOpen) return null;
   return (
-    <div className="modal-overlay" role="presentation" onClick={onCancel}>
-      <ModalDialog
-        className="modal-content confirm-modal"
-        aria-labelledby={titleId}
-        onClose={onCancel}
-        onClick={(event) => event.stopPropagation()}
-      >
-        <h3 id={titleId}>{title}</h3>
-        <p>{message}</p>
-        <div className="modal-actions">
-          <button className="modal-cancel" autoFocus onClick={onCancel}>
-            {cancelText}
-          </button>
-          <button className="modal-confirm danger" onClick={onConfirm}>
-            {confirmText}
-          </button>
-        </div>
-      </ModalDialog>
-    </div>
+    <Dialog
+      className="confirm-modal"
+      aria-labelledby={titleId}
+      aria-describedby={messageId}
+      onClose={onCancel}
+    >
+      <h3 id={titleId}>{title}</h3>
+      <p id={messageId}>{message}</p>
+      <div className="confirm-modal-actions">
+        {/* La acción segura recibe el foco inicial en una confirmación destructiva. */}
+        <Button autoFocus onClick={onCancel}>
+          {cancelText}
+        </Button>
+        <Button variant="danger" onClick={onConfirm}>
+          {confirmText}
+        </Button>
+      </div>
+    </Dialog>
   );
 }

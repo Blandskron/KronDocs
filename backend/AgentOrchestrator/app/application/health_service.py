@@ -7,7 +7,6 @@ import os
 from typing import Any
 import urllib.request
 
-from app.application.tools.registry import redact_secrets
 
 
 def _probe_http(url: str, *, timeout: float = 2.5, transport: Any | None = None) -> dict[str, Any]:
@@ -17,8 +16,8 @@ def _probe_http(url: str, *, timeout: float = 2.5, transport: Any | None = None)
         req = urllib.request.Request(url, headers={"Accept": "application/json"}, method="GET")
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             return {"status": "ok", "http_status": int(resp.status)}
-    except Exception as exc:
-        return {"status": "degraded", "detail": redact_secrets(str(exc))[:160]}
+    except Exception:
+        return {"status": "degraded", "detail": "Dependencia no disponible."}
 
 
 def run_deep_health_check(
@@ -37,11 +36,11 @@ def run_deep_health_check(
         try:
             db_probe()
             checks["database"] = {"status": "ok"}
-        except Exception as exc:
-            checks["database"] = {"status": "degraded", "detail": redact_secrets(str(exc))[:160]}
+        except Exception:
+            checks["database"] = {"status": "degraded", "detail": "Dependencia no disponible."}
     else:
         db_configured = bool((os.environ.get("DATABASE_URL") or "").strip())
-        checks["database"] = {"status": "ok" if db_configured else "memory_fallback"}
+        checks["database"] = {"status": "degraded" if db_configured else "memory_fallback"}
 
     mcp_target = (mcp_base_url or os.environ.get("MCP_BASE_URL") or "").strip()
     if mcp_target:

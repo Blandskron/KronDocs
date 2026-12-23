@@ -1,0 +1,64 @@
+/* Extensión FB-01: EmptyState sobre tokens semánticos de Kron Design System. */
+.kron .kd-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: var(--kron-space-3);
+  padding: var(--kron-space-6, 2rem) var(--kron-space-4);
+  border: 1px dashed var(--kron-divider);
+  border-radius: var(--kron-radius);
+  background: var(--kron-surface);
+  color: var(--kron-text);
+}
+
+.kron .kd-empty-state[data-compact="true"] {
+  gap: var(--kron-space-2);
+  padding: var(--kron-space-4) var(--kron-space-3);
+}
+
+.kron .kd-empty-state__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 3rem;
+  block-size: 3rem;
+  border-radius: var(--kron-radius);
+  border: 1px solid var(--kron-divider);
+  background: var(--kron-bg);
+  color: var(--kron-secondary);
+}
+
+.kron .kd-empty-state[data-compact="true"] .kd-empty-state__icon {
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+}
+
+.kron .kd-empty-state__body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--kron-space-1);
+  max-inline-size: 34rem;
+}
+
+.kron .kd-empty-state__title {
+  margin: 0;
+  color: var(--kron-text);
+  font-weight: var(--kron-bold);
+}
+
+.kron .kd-empty-state__description {
+  margin: 0;
+  color: var(--kron-secondary);
+}
+
+.kron .kd-empty-state__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--kron-space-2);
+  margin-block-start: var(--kron-space-1);
+}

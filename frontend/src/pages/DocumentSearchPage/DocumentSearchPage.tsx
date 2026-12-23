@@ -29,7 +29,9 @@ import { useDriveImport } from "@/features/google-drive-import/useDriveImport.ts
 import { useSidebarState } from "@/shared/hooks/useSidebarState.ts";
 import { toError } from "@/shared/lib/errors.ts";
 import { formatDate } from "@/shared/utils/format.ts";
+import { Button } from "@/shared/ui/kds/Button.tsx";
 import {
+  ArrowUpDown,
   Bell,
   Check,
   Cloud,
@@ -88,9 +90,11 @@ import {
   isTenantAdmin,
 } from "@/entities/auth/model/auth.user";
 import { listUsers } from "@/features/auth/api/user-management.api";
+import { Pagination } from "@/shared/ui/kds/Pagination.tsx";
 import { LibraryPagination } from "@/features/document-library/ui/LibraryPagination.tsx";
 import { waitForDocumentProcessed } from "@/features/documents/api/document-status.poller";
 import { uploadDocument } from "@/features/documents/api/document.api";
+import { DOCUMENT_ACCEPT } from "@/features/documents/lib/upload-policy.ts";
 import { isDocumentProcessed } from "@/features/documents/lib/document-status.ts";
 import { openGoogleDrivePicker } from "@/features/google-drive-import/google-picker.ts";
 import { useDriveConnection } from "@/features/google-drive-import/useDriveConnection.ts";
@@ -124,13 +128,15 @@ export function DocumentSearchPage({
   } = useConversations(storageScope, conversationClient);
   const search = useDocumentSearch(documentSearchClient);
   const library = useDocumentLibrary(documentLibraryClient, search.documents);
-  const transfers = useTransfers(documentTransferClient);
+  const [transfersOpen, setTransfersOpen] = useState(false);
+  const transfers = useTransfers(documentTransferClient, {
+    visible: transfersOpen,
+  });
   const [sidebarOpen, setSidebarOpen] = useSidebarState();
   const [preview, setPreview] = useState<
     (DocumentPreview & { document: DocumentItem }) | null
   >(null);
   const [actionError, setActionError] = useState("");
-  const [transfersOpen, setTransfersOpen] = useState(false);
   const [deleteModal, setDeleteModal] = useState<{
     open: boolean;
     document: DocumentItem | null;
@@ -194,13 +200,7 @@ export function DocumentSearchPage({
     hasTenantPermission(currentUser, "manage_documents");
 
   useEffect(() => {
-    function openTransfers() {
-      setTransfersOpen(true);
-    }
-
-    window.addEventListener("blandskron:open-transfers", openTransfers);
     return () => {
-      window.removeEventListener("blandskron:open-transfers", openTransfers);
       if (preview?.url) URL.revokeObjectURL(preview.url);
     };
   }, [preview?.url]);
@@ -304,20 +304,47 @@ export function DocumentSearchPage({
     }
   };
 
+  const selectionVersion = useRef(0);
+  useEffect(
+    () => () => {
+      selectionVersion.current += 1;
+    },
+    [documentSearchClient, activeConversation?.id, activeView],
+  );
+
   async function sendToChat(document: DocumentItem) {
-    if (!activeConversation?.id) return;
-    const selection = await buildChatSelection(documentSearchClient, {
-      documentIds: [document.documentId],
-      sessionId: activeConversation.id,
-    });
-    const message = `Documento seleccionado: ${document.filename}. Ya puedes pedirme que lo analice.`;
-    setSelectedDocuments(selection.documents);
-    if (
-      !activeConversation.messages?.some((item) => item.content === message)
-    ) {
-      addMessage({ role: "assistant", content: message, sources: [] });
+    if (!activeConversation?.id) {
+      setActionError("Abre una conversación antes de enviar el documento.");
+      return;
     }
-    onNavigate?.(appRoutes.chat);
+    const version = ++selectionVersion.current;
+    setActionError("");
+    try {
+      const selection = await buildChatSelection(documentSearchClient, {
+        documentIds: [document.documentId],
+        sessionId: activeConversation.id,
+      });
+      if (version !== selectionVersion.current) return;
+      if (
+        selection.documents[0]?.documentId !== document.documentId ||
+        selection.sessionId !== activeConversation.id
+      ) {
+        throw new Error(
+          "No se pudo confirmar la selección. Vuelve a intentarlo.",
+        );
+      }
+      const message = `Documento seleccionado: ${document.filename}. Ya puedes pedirme que lo analice.`;
+      setSelectedDocuments(selection.documents);
+      if (
+        !activeConversation.messages?.some((item) => item.content === message)
+      ) {
+        addMessage({ role: "assistant", content: message, sources: [] });
+      }
+      onNavigate?.(appRoutes.chat);
+    } catch (caught) {
+      if (version === selectionVersion.current)
+        setActionError(toError(caught).message);
+    }
   }
 
   async function previewDocument(document: DocumentItem) {
@@ -509,12 +536,18 @@ export function DocumentSearchPage({
         ? 0
         : activeDocuments.length;
 
+  const nextSearchOffset = search.offset + search.limit;
+  // El índice de búsqueda no pagina más allá de 10 000 resultados.
+  const searchCapped =
+    nextSearchOffset > 10000 && nextSearchOffset < search.total;
+
   const totalDocsCount = library.recentDocuments.length;
   const totalFavoritesCount = library.favoriteDocuments.length;
   const totalFoldersCount = library.folders.length;
 
   const combinedError =
-    (!isFoldersView &&
+    (!showRecent &&
+    !isFoldersView &&
     !isFavoritesView &&
     !isAssignmentsView &&
     !isManagedView &&
@@ -558,6 +591,7 @@ export function DocumentSearchPage({
         <input
           type="file"
           ref={fileInputRef}
+          accept={DOCUMENT_ACCEPT}
           onChange={handleUploadFile}
           style={{ display: "none" }}
         />
@@ -594,6 +628,9 @@ export function DocumentSearchPage({
               >
                 Actualizar biblioteca
               </button>
+              <Button onClick={() => setTransfersOpen(true)}>
+                <ArrowUpDown size={16} aria-hidden="true" /> Cargas y descargas
+              </Button>
               <button
                 className="action-button-secondary"
                 type="button"
@@ -828,7 +865,7 @@ export function DocumentSearchPage({
               </div>
               <LibraryPagination
                 page={library.pages.folders}
-                label="carpetas"
+                label="carpetas cargadas"
                 onLoadMore={() => library.loadMore("folders")}
               />
 
@@ -966,7 +1003,8 @@ export function DocumentSearchPage({
                       }}
                     />
                   ))}
-                  {!search.isLoading &&
+                  {(documentPageKey || !search.error) &&
+                    !search.isLoading &&
                     !library.isLoading &&
                     (!documentPageKey ||
                       !library.pages[documentPageKey].error) &&
@@ -976,6 +1014,35 @@ export function DocumentSearchPage({
                       </div>
                     )}
                 </div>
+                {!documentPageKey &&
+                  !isFoldersView &&
+                  (search.error && !search.isLoading ? (
+                    <div className="kd-pagination">
+                      <Button onClick={() => search.goToOffset(search.offset)}>
+                        Reintentar búsqueda
+                      </Button>
+                    </div>
+                  ) : (
+                    <Pagination
+                      label="Paginación de resultados"
+                      busy={search.isLoading}
+                      hasPrevious={search.offset > 0}
+                      hasNext={nextSearchOffset < search.total && !searchCapped}
+                      onPrevious={() =>
+                        search.goToOffset(
+                          Math.max(0, search.offset - search.limit),
+                        )
+                      }
+                      onNext={() => search.goToOffset(nextSearchOffset)}
+                      status={
+                        search.isLoading
+                          ? "Buscando documentos…"
+                          : search.documents.length
+                            ? `${search.offset + 1}–${search.offset + search.documents.length} de ${search.total} documentos${searchCapped ? ". Acota la búsqueda para ver más resultados." : ""}`
+                            : "Sin resultados"
+                      }
+                    />
+                  ))}
                 {documentPageKey && (
                   <LibraryPagination
                     page={library.pages[documentPageKey]}
@@ -989,9 +1056,11 @@ export function DocumentSearchPage({
         <TransferWarning
           warning={transfers.warning}
           onDismiss={transfers.dismissWarning}
+          onOpenHistory={() => setTransfersOpen(true)}
         />
         <TransferModal
           error={transfers.error}
+          notice={transfers.notice}
           isClearing={transfers.isClearing}
           hasMore={transfers.hasMore}
           onLoadMore={transfers.loadMore}
@@ -1058,6 +1127,7 @@ export function DocumentSearchPage({
             setDriveModalOpen(false);
           }}
           onConnect={handleConnectDrive}
+          onRefresh={drive.refresh}
           onDisconnect={drive.disconnect}
           onFileIdsChange={(value) => {
             setDriveFileIds(value);

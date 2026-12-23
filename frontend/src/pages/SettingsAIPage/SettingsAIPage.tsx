@@ -16,6 +16,7 @@ import { OllamaConfigPanel } from "@/features/settings-ai/ui/OllamaConfigPanel.t
 import { Button } from "@/shared/components/Button/Button.tsx";
 import { PageHeader } from "@/shared/components/PageHeader/PageHeader.tsx";
 import { PageState } from "@/shared/components/PageState.tsx";
+import { useToast } from "@/shared/ui/Toast.tsx";
 import { useSidebarState } from "@/shared/hooks/useSidebarState.ts";
 import { AppShell } from "@/shared/layouts/AppShell.tsx";
 import { toError } from "@/shared/lib/errors.ts";
@@ -23,6 +24,7 @@ import { Sidebar } from "@/widgets/Sidebar/Sidebar.tsx";
 import { Cpu, KeyRound, RefreshCw, ShieldCheck, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import "./SettingsAIPage.css";
+import { Card } from "@/shared/ui/kds/Card.tsx";
 
 const STATUS_LABELS: Record<string, string> = {
   not_configured: "No configurado",
@@ -32,7 +34,9 @@ const STATUS_LABELS: Record<string, string> = {
 };
 
 export function SettingsAIPage({ onNavigate }: PageProps) {
-  const { authClient, currentUser, logout } = useAuthContext();
+  const { workspaceControlClient, authClient, currentUser, logout } =
+    useAuthContext();
+  const aiClient = workspaceControlClient ?? authClient;
   const [sidebarOpen, setSidebarOpen] = useSidebarState();
   const [settings, setSettings] = useState<GroqSettings | null>(null);
   const [activeProvider, setActiveProvider] = useState<"groq" | "ollama">(
@@ -41,7 +45,9 @@ export function SettingsAIPage({ onNavigate }: PageProps) {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const toast = useToast();
+  const notifySuccess = (message: string) =>
+    toast({ message, status: "success" });
 
   const [apiKeyInput, setApiKeyInput] = useState("");
   const [modelInput, setModelInput] = useState("llama-3.3-70b-versatile");
@@ -64,8 +70,8 @@ export function SettingsAIPage({ onNavigate }: PageProps) {
       setError(null);
       try {
         const [data, providerState] = await Promise.all([
-          getGroqSettings(authClient, { signal }),
-          getActiveAIProvider(authClient, { signal }).catch(() => ({
+          getGroqSettings(aiClient, { signal }),
+          getActiveAIProvider(aiClient, { signal }).catch(() => ({
             active_provider: "groq" as const,
             available_providers: ["groq", "ollama"] as Array<"groq" | "ollama">,
           })),
@@ -75,7 +81,7 @@ export function SettingsAIPage({ onNavigate }: PageProps) {
         setActiveProvider(providerState.active_provider);
         if (data.configured) {
           try {
-            const modelsResp = await listGroqModels(authClient, { signal });
+            const modelsResp = await listGroqModels(aiClient, { signal });
             if (
               !signal?.aborted &&
               modelsResp.result === "ok" &&
@@ -104,7 +110,7 @@ export function SettingsAIPage({ onNavigate }: PageProps) {
         }
       }
     },
-    [authClient, applySettings],
+    [aiClient, applySettings],
   );
 
   useEffect(() => {
@@ -124,12 +130,11 @@ export function SettingsAIPage({ onNavigate }: PageProps) {
     }
     setBusy(true);
     setError(null);
-    setNotice(null);
     try {
-      const updated = await putGroqCredentials(authClient, trimmed);
+      const updated = await putGroqCredentials(aiClient, trimmed);
       setApiKeyInput("");
       applySettings(updated);
-      setNotice(
+      notifySuccess(
         "Clave cifrada y guardada. Ejecuta «Probar conexión» para validar el modelo.",
       );
     } catch (caught) {
@@ -145,9 +150,8 @@ export function SettingsAIPage({ onNavigate }: PageProps) {
     event.preventDefault();
     setBusy(true);
     setError(null);
-    setNotice(null);
     try {
-      const updated = await patchGroqSettings(authClient, {
+      const updated = await patchGroqSettings(aiClient, {
         model: modelInput.trim(),
         params: {
           max_tokens: Number(maxTokens),
@@ -156,7 +160,7 @@ export function SettingsAIPage({ onNavigate }: PageProps) {
         },
       });
       applySettings(updated);
-      setNotice("Parámetros de generación actualizados.");
+      notifySuccess("Parámetros de generación actualizados.");
     } catch (caught) {
       setError(
         toError(caught).message || "No se pudieron actualizar los parámetros.",
@@ -169,17 +173,16 @@ export function SettingsAIPage({ onNavigate }: PageProps) {
   async function handleTestConnection() {
     setBusy(true);
     setError(null);
-    setNotice(null);
     try {
       const result = await testGroqConnection(
-        authClient,
+        aiClient,
         modelInput.trim() || undefined,
       );
       if (result.models && result.models.length > 0) {
         setAvailableModels(result.models);
       }
       if (result.result === "ok") {
-        setNotice(
+        notifySuccess(
           `Conexión verificada correctamente con el modelo ${result.model}.`,
         );
       } else {
@@ -187,7 +190,7 @@ export function SettingsAIPage({ onNavigate }: PageProps) {
           result.reason || `La prueba devolvió estado: ${result.result}.`,
         );
       }
-      const refreshed = await getGroqSettings(authClient);
+      const refreshed = await getGroqSettings(aiClient);
       applySettings(refreshed);
     } catch (caught) {
       setError(
@@ -201,13 +204,12 @@ export function SettingsAIPage({ onNavigate }: PageProps) {
   async function handleRevoke() {
     setBusy(true);
     setError(null);
-    setNotice(null);
     try {
-      const updated = await deleteGroqCredentials(authClient);
+      const updated = await deleteGroqCredentials(aiClient);
       setApiKeyInput("");
       setAvailableModels([]);
       applySettings(updated);
-      setNotice(
+      notifySuccess(
         "Clave revocada. El chat volverá a .env o modo degradado; los embeddings locales siguen operativos.",
       );
     } catch (caught) {
@@ -262,10 +264,10 @@ export function SettingsAIPage({ onNavigate }: PageProps) {
                 onClick={() => {
                   setBusy(true);
                   setError(null);
-                  void setActiveAIProvider(authClient, "groq")
+                  void setActiveAIProvider(aiClient, "groq")
                     .then((res) => {
                       setActiveProvider(res.active_provider);
-                      setNotice("Proveedor activo cambiado a Groq.");
+                      notifySuccess("Proveedor activo cambiado a Groq.");
                     })
                     .catch((caught) => setError(toError(caught).message))
                     .finally(() => setBusy(false));
@@ -280,10 +282,10 @@ export function SettingsAIPage({ onNavigate }: PageProps) {
                 onClick={() => {
                   setBusy(true);
                   setError(null);
-                  void setActiveAIProvider(authClient, "ollama")
+                  void setActiveAIProvider(aiClient, "ollama")
                     .then((res) => {
                       setActiveProvider(res.active_provider);
-                      setNotice(
+                      notifySuccess(
                         "Proveedor activo cambiado a Ollama local (sin envío a terceros).",
                       );
                     })
@@ -307,26 +309,18 @@ export function SettingsAIPage({ onNavigate }: PageProps) {
             {error}
           </div>
         )}
-        {!loading && notice && (
-          <div className="settings-ai-alert settings-ai-alert-ok" role="status">
-            {notice}
-          </div>
-        )}
 
         {!loading && activeProvider === "ollama" && (
           <OllamaConfigPanel
-            authClient={authClient}
-            onNotice={setNotice}
+            authClient={aiClient}
+            onNotice={notifySuccess}
             onError={setError}
           />
         )}
 
         {!loading && activeProvider === "groq" && settings && (
           <div className="settings-ai-grid">
-            <section
-              className="settings-ai-card"
-              aria-labelledby="groq-credentials-heading"
-            >
+            <Card aria-labelledby="groq-credentials-heading">
               <div className="settings-ai-card-title">
                 <KeyRound size={18} aria-hidden="true" />
                 <h2 id="groq-credentials-heading">
@@ -405,12 +399,9 @@ export function SettingsAIPage({ onNavigate }: PageProps) {
                   </Button>
                 </div>
               </form>
-            </section>
+            </Card>
 
-            <section
-              className="settings-ai-card"
-              aria-labelledby="groq-model-heading"
-            >
+            <Card aria-labelledby="groq-model-heading">
               <div className="settings-ai-card-title">
                 <ShieldCheck size={18} aria-hidden="true" />
                 <h2 id="groq-model-heading">Modelo y parámetros</h2>
@@ -482,10 +473,10 @@ export function SettingsAIPage({ onNavigate }: PageProps) {
                   </Button>
                 </div>
               </form>
-            </section>
+            </Card>
 
-            <section
-              className="settings-ai-card settings-ai-local-card"
+            <Card
+              className="settings-ai-local-card"
               aria-labelledby="local-e5-heading"
             >
               <div className="settings-ai-card-title">
@@ -503,7 +494,7 @@ export function SettingsAIPage({ onNavigate }: PageProps) {
                 Revocar o modificar la clave de Groq no interrumpe la carga,
                 indexación, búsqueda ni biblioteca documental.
               </p>
-            </section>
+            </Card>
           </div>
         )}
       </main>

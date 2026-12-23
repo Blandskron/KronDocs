@@ -1,72 +1,35 @@
-# Roadmap de Transformación — KronDocs: Document Intelligence
+# Roadmap de KronDocs — Document Intelligence
 
 > **Marca oficial:** **KronDocs — Document Intelligence** (*Turn Documents into Intelligence* · *Open Source · By BLANDSKRON*)  
-> **Repositorio:** `Blandskron/KronDocs` (transición desde `AgenteIADocumental` / *Blandskron Documental* preservando compatibilidad operativa).
+> **Principio de documentación viva:** este roadmap describe únicamente el trabajo pendiente. Al cerrar cada incremento se actualizan las cifras y se retira toda documentación temporal que deje de aportar valor operativo; el histórico permanece en Git.
+
+## Anexos vigentes
+
+| Documento | Propósito |
+| --- | --- |
+| [Referencia técnica KDS](roadmaps/KDS_REFERENCE.md) | Presupuestos de bundle/CSS, reglas de validación visual Playwright, matriz de componentes pendientes, hallazgos `VA-*` y propuestas `FB-*` para KronDesignSystem. |
+| [KronIAM 1.0.0](roadmaps/kroniam/README.md) · [Compatibilidad](roadmaps/kroniam/compatibilidad.md) | Plan rector de I5 e I6. Fase 1 · [Auditoría KI-11](roadmaps/kroniam/KI-11.md) y [dictamen KI-12](roadmaps/kroniam/KI-12.md). Sustituye la clasificación preliminar de [MP-05/06/08/09](roadmaps/KRONIAM_GATES.md). |
+| [Runbook preliminar](roadmaps/KRONIAM_CUTOVER_RUNBOOK.md) | Referencia de la preview. Revalidar y actualizar en KI-72 antes de utilizar con 1.0.0. |
+| [ADR-008 Frontera de identidad](ADR_KRONIAM_IDENTITY_BOUNDARY.md) | Decisión arquitectónica permanente de aislamiento `documents_db` vs `kroniam_db`, `WorkspaceControl` y autoridad única. |
 
 ---
 
-## Fase 1 — Investigación, Auditoría y Planificación
+## Plan único de incrementos (`I2` – `I7`)
 
-| ID | Tarea | Criterio de aceptación verificable | Estado |
-| :--- | :--- | :--- | :--- |
-| **KD-101** | Auditoría integral del repositorio, `AGENTS.md`, `frontend/`, `docs/`, CI/CD y landing page | Inventario completo de rutas (15 rutas en `appRoutes`), componentes, hojas CSS, tests y dependencias | Completado |
-| **KD-102** | Revisión de seguridad e incorporación de `ui-ux-pro-max-skill` (v2.15.0, MIT) | Scripts Python auditados (solo stdlib, 0 red externa, sin `eval`/`subprocess`); instalada en `.agents/skills/ui-ux-pro-max/` y enlazada en `docs/maintainers.md` | Completado |
-| **KD-103** | Análisis del Design System corporativo de BLANDSKRON (`blandskron.cl` / `Blandskron/blandskronSPA`) y referentes de conocimiento | Tokens corporativos (`#4A148C`, `#2E0B59`, `#8B5CF6`, `#090909`, `JetBrains Mono` eyebrows, `Inter` local-first) y arquitectura de 3 paneles / panel de citas verificadas analizados | Completado |
-| **KD-104** | Planificación y creación de `docs/ROADMAP.md` | Roadmap versionado con criterios de aceptación verificables por fase | Completado |
+El orden combina la adopción de `@blandskron/design-system` (KDS) y la migración desde `backend/Auth` hacia `blandskron/kroniam` para avanzar sin bloqueos externos y **evitar migrar dos veces** las pantallas ligadas a identidad (`Login`, `Admin`, `Profile`).
 
----
-
-## Fase 2 — Branding y Design System
-
-| ID | Tarea | Criterio de aceptación verificable | Estado |
-| :--- | :--- | :--- | :--- |
-| **KD-201** | Sistema de identidad visual KronDocs | Isotipo geométrico K + documentos + nodos de conocimiento (`krondocs-isotipo.svg`), lockups dark/light, variantes monocromáticas y `favicon.svg` creados en `frontend/public/` | Completado |
-| **KD-202** | Tipografía local-first SIL OFL 1.1 (`Sora`, `Inter`, `Source Serif 4`, `JetBrains Mono`) | Fuentes variable `.woff2` (latin + latin-ext) y licencias `OFL-*.txt` autohospedadas en `frontend/public/fonts/` sin CDN externos | Completado |
-| **KD-203** | Tokens semánticos revalidados WCAG 2.2 AA (`tokens.css`) y `ThemeProvider` (Dark por defecto / Light / Sistema) | Contraste ≥ 4.5:1 en texto normal y ≥ 3:1 en bordes UI en ambos temas; `ThemeProvider` soporta `"dark" \| "light" \| "system"` con fallback `blandskron:theme` | Completado |
-| **KD-204** | Primitivas compartidas reutilizables | `Brand`, `Badge`, `ThemeSwitcher`, `PageHeader`, `Button`, `IconButton` siguiendo límites de capa ESLint (`shared/` aislado) | Completado |
+| Incremento | Estado | Alcance concreto | Bloqueo externo | Criterio de cierre |
+| --- | --- | --- | --- | --- |
+| **I2 · Layout único y navegación** | **Siguiente** | `AuthenticatedLayout` único en `app/layouts`, retirar `AppShell`/`Sidebar` duplicados de las 8 páginas, barra móvil única (`VA-01`), `Sidebar` colapsable/drawer (`VA-02`, FB-10), `PageHeader` común (`VA-03`, FB-07), `ActionMenu` de usuario, `SegmentedControl` de tema/densidad (FB-09) y `CommandPalette` sobre tokens KDS. | Ninguno | 1 solo layout autenticado, 0 regresiones en navegación/permisos y snapshots visuales aprobados a 390/768/1280 px. |
+| **I3 · Módulos documentales** | Pendiente | Extraer subcomponentes de `DocumentSearchPage`, migrar biblioteca/KPIs, `DocumentResultCard` (grid/lista), carpetas, carga + importación MD/ZIP + OCR, búsqueda, visor, favoritos, asignaciones/firmas, Google Drive y transferencias/PDF. | Ninguno | Todos los flujos documentales migrados a KDS sin alterar contratos HTTP ni aislamiento por tenant. |
+| **I4 · Chat RAG, Agentes, Studio e IA** | Pendiente | Layout del chat y selector de modos, burbujas/composer (FB-18), historial lateral, prosa `SafeMarkdown` (FB-19) + citas `[Fuente N]`, indicadores de streaming, `AgentRunPanel` / Code Mode / aprobación HITL, `Knowledge Studio` (artefactos, flashcards SM-2, quiz) y `SettingsAIPage` (Groq/Ollama sobre `WorkspaceControl`). | Ninguno | Suite de chat, agentes, studio y configuración IA en verde en claro y oscuro. |
+| **I5 · Adopción de KronIAM 1.0.0** | Fase 1 · Validación pendiente | [Fases 1–7](roadmaps/kroniam/README.md) en paralelo con I2–I4. Auditar, aislar, validar OIDC, reconciliar datos y permisos, adaptar consumidores y ensayar conmutación. | Paridad de flujos activos y contrato público verificado | KI-72 aprobado, autoridad única por defecto, revocación ≤ 60 s, rollback < 2 min y CI verde. |
+| **I6 · Identidad, Admin y Perfil en KDS + retiro de Auth** | Pendiente | Finalizar LoginPage, AdminPage, AuditLogsPage y ProfilePage sobre los contratos de I5. Ejecutar [fase 8](roadmaps/kroniam/README.md). | I5 y prueba sin Auth antes del borrado | Vistas KDS, aislamiento intacto, KI-81 y KI-82 aprobados, instalación y actualización sin Auth. |
+| **I7 · Calidad WCAG, limpieza CSS, Landing y Release** | Pendiente (`I6`) | Auditoría WCAG 2.2 AA (teclado, lector de pantalla, contraste, foco, zoom 400 %, CSP y offline), activar `@layer krondocs-legacy` y retirar CSS legado sin consumidores, alinear `index.html` con KDS, regenerar capturas/video finales, medir Lighthouse/bundle y cerrar release. | `I6` cerrado | Presupuestos CSS/JS por debajo de línea base, suite visual + E2E en verde y documentación final depurada. |
 
 ---
 
-## Fase 3 — Implementación UX/UI y Transición de Marca
+## Base existente para reutilizar
 
-| ID | Tarea | Criterio de aceptación verificable | Estado |
-| :--- | :--- | :--- | :--- |
-| **KD-301** | Consolidación CSS y eliminación de duplicaciones | Reglas limpias sin tokens fantasma (`eslint.config.js` con 0 warnings), espaciado base 4 px, radios 8/12/16/24 px, transiciones 150–250 ms y `prefers-reduced-motion` | Completado |
-| **KD-302** | Refinamiento integral de vistas núcleo: Login, AppShell/Sidebar, CommandPalette (`Ctrl+K`), Chat RAG + Citas + Modo Lectura Editorial, Agentes IA + Code Mode (HITL) | Citas `[Fuente N]` clicables con scroll y resaltado de fuente; toggle de lectura editorial `Source Serif 4`; badges semánticos de IA y fuentes verificadas; 0 estilos inline innecesarios | Completado |
-| **KD-303** | Refinamiento integral de vistas operativas: Biblioteca documental, Asignaciones y Firmas, Knowledge Studio (+ SM-2/Quiz), Aplicaciones/Drive, Configuración IA, Administración y Auditoría | Consistencia de `PageHeader`, tablas accesibles, KPIs Bento `tabular-nums`, feedback de estado y preservación total de APIs, RBAC y contratos | Completado |
-| **KD-304** | Transición de marca en Landing Page (`index.html`), `README.md`, documentación y scripts de capturas | Landing dark-first con switcher de tema, fuentes locales, isotipo SVG, enlaces intactos a GitHub y documentación actualizada preservando compatibilidad | Completado |
-
----
-
-## Fase 4 — Validación, Documentación y Perfeccionamiento
-
-| ID | Tarea | Criterio de aceptación verificable | Estado |
-| :--- | :--- | :--- | :--- |
-| **KD-401** | Documentación oficial: `docs/BRAND_GUIDELINES.md` y `docs/DESIGN_SYSTEM.md` | Guías completas de marca, isotipo, paleta AA, tipografía, tokens, componentes y patrones de conocimiento enlazadas desde `README.md` | Completado |
-| **KD-402** | Validación de código, tests unitarios y compilación | `npm run format:check`, `npm run lint` (`--max-warnings=0`), `npm run typecheck`, `npm test` (`138/138`) y `npm run build` (`566 ms`) en verde | Completado |
-| **KD-403** | Pruebas Playwright + `@axe-core/playwright` (WCAG 2.2 AA) + Regresión responsive | `41/41` pruebas aprobadas con 0 violaciones WCAG 2.2 AA en tema oscuro, tema claro y móvil (320 px, 390 px), incluyendo `krondocs-design-system.spec.js` | Completado |
-| **KD-404** | Capturas reales (`capture_showcase_local.mjs`), inspección visual y auditoría Lighthouse | 24 capturas WebP reales regeneradas e inspeccionadas; Lighthouse Accessibility `100/100/100` registrado en `.release-reports/krondocs-lighthouse/`; `check_docs_links.py` en verde | Completado |
-
----
-
-## Iniciativa siguiente — Adopción de KronDesignSystem
-
-La adopción de `@blandskron/design-system` se planifica como iniciativa independiente en [roadmaps/kron-design-system](roadmaps/kron-design-system/README.md), con su propio [roadmap](roadmaps/kron-design-system/ROADMAP.md) y [backlog](roadmaps/kron-design-system/BACKLOG.md). No modifica el estado de las fases anteriores.
-
----
-
-## Evidencia de Validación Registrada
-
-| Verificación | Alcance | Resultado observado |
-| :--- | :--- | :--- |
-| **ESLint (`npm run lint`)** | `frontend/src` (`--max-warnings=0`, bloqueo de tokens fantasma y capas) | 0 errores, 0 warnings |
-| **TypeScript (`npm run typecheck`)** | `tsc --noEmit` estricto | 0 errores |
-| **Prettier (`npm run format:check`)** | `frontend/src` | Conforme |
-| **Unit tests (`npm test`)** | 32 suites unitarias (`node --test`) | `138/138` aprobados |
-| **Build (`npm run build`)** | Vite 8.3.7 producción | Compilado en `566 ms` |
-| **Playwright + `@axe-core/playwright`** | 6 specs (`41` casos en Dark, Light, 320 px, 390 px) | `41/41` aprobados, 0 violaciones WCAG 2.2 AA |
-| **Capturas WebP reales** | `scripts/screenshots/capture_showcase_local.mjs` | `24/24` WebP (`1280×800 @2x`) regeneradas e inspeccionadas |
-| **Lighthouse (`landing-desktop`)** | `index.html` (servidor local estático sin compresión HTTP) | Performance `86`, Accessibility `100`, Best Practices `100`, SEO `100` (CLS `0.0`, TBT `0 ms`) |
-| **Lighthouse (`landing-mobile`)** | `index.html` (emulación móvil local sin compresión HTTP) | Performance `77`, Accessibility `100`, Best Practices `100`, SEO `100` (CLS `0.0`, TBT `0 ms`) |
-| **Lighthouse (`app-login-desktop`)** | `frontend/dist/login` (estático sin backend `/test-api`) | Performance `97`, Accessibility `100`, Best Practices `96`, SEO `91` |
-| **Integridad de enlaces Markdown** | `python scripts/ci/check_docs_links.py` | OK (todos los enlaces relativos resuelven) |
+- **Preview de identidad (0.4.0.dev1)** · Reutilizar ADR-008, overlay, WorkspaceControl, workspace_principals, verificadores, cliente PKCE, directorio, preflight y reconciliación. Su presencia no acredita compatibilidad con 1.0.0.
+- **Marca y base KDS:** identidad visual KronDocs (`KD-101`–`KD-404`), adaptadores `Button`, `IconButton`, `Icon`, `Field`, `TextInput`, `Textarea`, `Select`, `Checkbox`, `Radio`, `Switch`, `Card`, `Inset`, `Badge`, `InlineAlert`, `ActionMenu`, `Dialog`, `DataTable`, `EmptyState`, `ErrorState` (`ErrorBoundary` + `PageState`), `Spinner`, `Skeleton`, `Progress`, `Pagination`, `Toast`, `FormSection` y `Tooltip` ([guía](../frontend/src/shared/ui/kds/README.md)). `Skeleton`, `FormSection` y `Tooltip` aún no tienen consumidores: se adoptan al migrar cada vista en I2–I6.

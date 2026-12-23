@@ -112,6 +112,10 @@ CREATE INDEX IF NOT EXISTS tenant_integrations_tenant_provider_idx
 CREATE INDEX IF NOT EXISTS transfer_events_owner_created_idx
     ON transfer_events (owner_user_id, created_at DESC);
 
+-- FK ON DELETE SET NULL: sin índice, cada borrado documental recorre todo el diario.
+CREATE INDEX IF NOT EXISTS transfer_events_document_idx
+    ON transfer_events (document_id) WHERE document_id IS NOT NULL;
+
 CREATE INDEX IF NOT EXISTS conversations_owner_updated_idx
     ON conversations (owner_user_id, updated_at DESC);
 

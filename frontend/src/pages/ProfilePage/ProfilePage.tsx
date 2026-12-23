@@ -21,9 +21,11 @@ import {
 import type { ChangeEvent, FormEvent } from "react";
 import { useEffect, useRef, useState } from "react";
 
+import { env } from "@/app/config/env.ts";
 import { useAuthContext } from "@/app/providers/AuthProvider.tsx";
 import { appRoutes } from "@/app/router/routes.ts";
 import { changePassword } from "@/features/auth/api/user-management.api";
+import { buildKronIamAccountUrl } from "@/features/auth/lib/kroniam-oidc.ts";
 import { ProfilePermissions } from "@/features/profile/components/ProfilePermissions.tsx";
 import { usePrivateAvatar } from "@/features/profile/hooks/usePrivateAvatar.ts";
 import { useProfile } from "@/features/profile/hooks/useProfile.ts";
@@ -697,86 +699,116 @@ function ProfileEditor({ onNavigate }: PageProps) {
                         </div>
                       )}
 
-                      <form
-                        onSubmit={handlePasswordChange}
-                        className="profile-form"
-                      >
-                        <div className="profile-form-group">
-                          <label htmlFor="oldPassword">Contraseña Actual</label>
-                          <div className="input-with-icon">
-                            <KeyRound size={16} className="input-icon" />
-                            <input
-                              id="oldPassword"
-                              type="password"
-                              autoComplete="current-password"
-                              className="profile-input"
-                              value={oldPassword}
-                              onChange={(e) => setOldPassword(e.target.value)}
-                              placeholder="Escribe tu contraseña actual"
-                              disabled={changingPassword}
-                              required
-                            />
+                      {env.authProvider === "kroniam" && env.kroniamIssuer ? (
+                        <div className="profile-form">
+                          <p>
+                            Tu contraseña, sesiones activas y verificación en
+                            dos pasos se administran de forma centralizada en{" "}
+                            <strong>KronIAM</strong>.
+                          </p>
+                          <div className="profile-form-actions">
+                            <a
+                              href={buildKronIamAccountUrl(env.kroniamIssuer)}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="btn-flat-primary"
+                              style={{
+                                width: "100%",
+                                textAlign: "center",
+                                display: "inline-block",
+                                textDecoration: "none",
+                              }}
+                            >
+                              Gestionar seguridad y sesiones en KronIAM
+                            </a>
                           </div>
                         </div>
-
-                        <div className="profile-form-group">
-                          <label htmlFor="newPassword">Nueva Contraseña</label>
-                          <div className="input-with-icon">
-                            <Lock size={16} className="input-icon" />
-                            <input
-                              id="newPassword"
-                              type="password"
-                              autoComplete="new-password"
-                              className="profile-input"
-                              value={newPassword}
-                              onChange={(e) => setNewPassword(e.target.value)}
-                              placeholder="Nueva contraseña (mínimo 8 caracteres)"
-                              disabled={changingPassword}
-                              required
-                            />
+                      ) : (
+                        <form
+                          onSubmit={handlePasswordChange}
+                          className="profile-form"
+                        >
+                          <div className="profile-form-group">
+                            <label htmlFor="oldPassword">
+                              Contraseña Actual
+                            </label>
+                            <div className="input-with-icon">
+                              <KeyRound size={16} className="input-icon" />
+                              <input
+                                id="oldPassword"
+                                type="password"
+                                autoComplete="current-password"
+                                className="profile-input"
+                                value={oldPassword}
+                                onChange={(e) => setOldPassword(e.target.value)}
+                                placeholder="Escribe tu contraseña actual"
+                                disabled={changingPassword}
+                                required
+                              />
+                            </div>
                           </div>
-                        </div>
 
-                        <div className="profile-form-group">
-                          <label htmlFor="confirmPassword">
-                            Confirmar Nueva Contraseña
-                          </label>
-                          <div className="input-with-icon">
-                            <Lock size={16} className="input-icon" />
-                            <input
-                              id="confirmPassword"
-                              type="password"
-                              autoComplete="new-password"
-                              className="profile-input"
-                              value={confirmPassword}
-                              onChange={(e) =>
-                                setConfirmPassword(e.target.value)
-                              }
-                              placeholder="Reescribe tu nueva contraseña"
-                              disabled={changingPassword}
-                              required
-                            />
+                          <div className="profile-form-group">
+                            <label htmlFor="newPassword">
+                              Nueva Contraseña
+                            </label>
+                            <div className="input-with-icon">
+                              <Lock size={16} className="input-icon" />
+                              <input
+                                id="newPassword"
+                                type="password"
+                                autoComplete="new-password"
+                                className="profile-input"
+                                value={newPassword}
+                                onChange={(e) => setNewPassword(e.target.value)}
+                                placeholder="Nueva contraseña (mínimo 8 caracteres)"
+                                disabled={changingPassword}
+                                required
+                              />
+                            </div>
                           </div>
-                        </div>
 
-                        <div className="profile-form-actions">
-                          <button
-                            type="submit"
-                            className="btn-flat-primary"
-                            disabled={changingPassword}
-                            style={{ width: "100%" }}
-                          >
-                            {changingPassword ? (
-                              <>
-                                <Loader2 className="animate-spin" size={15} />
-                                Cambiando contraseña...
-                              </>
-                            ) : (
-                              "Actualizar contraseña"
-                            )}
-                          </button>
-                        </div>
-                      </form>
+                          <div className="profile-form-group">
+                            <label htmlFor="confirmPassword">
+                              Confirmar Nueva Contraseña
+                            </label>
+                            <div className="input-with-icon">
+                              <Lock size={16} className="input-icon" />
+                              <input
+                                id="confirmPassword"
+                                type="password"
+                                autoComplete="new-password"
+                                className="profile-input"
+                                value={confirmPassword}
+                                onChange={(e) =>
+                                  setConfirmPassword(e.target.value)
+                                }
+                                placeholder="Reescribe tu nueva contraseña"
+                                disabled={changingPassword}
+                                required
+                              />
+                            </div>
+                          </div>
+
+                          <div className="profile-form-actions">
+                            <button
+                              type="submit"
+                              className="btn-flat-primary"
+                              disabled={changingPassword}
+                              style={{ width: "100%" }}
+                            >
+                              {changingPassword ? (
+                                <>
+                                  <Loader2 className="animate-spin" size={15} />
+                                  Cambiando contraseña...
+                                </>
+                              ) : (
+                                "Actualizar contraseña"
+                              )}
+                            </button>
+                          </div>
+                        </form>
+                      )}
                     </div>
 
                     {/* Recommendations Block */}

@@ -21,7 +21,7 @@ services:
         condition: service_healthy
   document-export-service:
     build:
-      context: ../../backend/DocExport
+      context: ../../backend/DocsExport
       dockerfile: Dockerfile
     container_name: document-export-service
     environment:
@@ -31,6 +31,12 @@ services:
       CORS_ORIGINS: '${EXPORT_CORS_ORIGINS:-["http://localhost:3000","http://127.0.0.1:3000"]}'
       DATABASE_URL: postgresql+psycopg://export_runtime@postgres:5432/documents_db
       PGPASSWORD: ${EXPORT_DB_PASSWORD:-blandskron-local-export}
+      AUTH_PROVIDER: ${AUTH_PROVIDER:-legacy}
+      KRONIAM_ISSUER: ${KRONIAM_ISSUER:-}
+      KRONIAM_AUDIENCE: ${KRONIAM_AUDIENCE:-}
+      KRONIAM_INTERNAL_URL: ${KRONIAM_INTERNAL_URL:-http://kroniam:8000}
+      KRONIAM_CLIENT_ID: ${KRONIAM_CLIENT_ID:-}
+      KRONIAM_CLIENT_SECRET_FILE: ${KRONIAM_CLIENT_SECRET_FILE:-}
       AUTH_JWT_PUBLIC_KEY_PATH: /app/auth_keys/public.pem
       AUTH_JWT_ALGORITHM: RS256
       DB_POOL_MIN_SIZE: ${EXPORT_DB_POOL_MIN_SIZE:-1}
@@ -62,7 +68,7 @@ services:
   export-tests:
     profiles: ["test"]
     build:
-      context: ../../backend/DocExport
+      context: ../../backend/DocsExport
       target: test
     environment:
       EXPORT_TEST_RUNTIME_PASSWORD: ${EXPORT_DB_PASSWORD:-blandskron-local-export}
@@ -78,7 +84,7 @@ services:
   export-audit:
     profiles: ["test"]
     build:
-      context: ../../backend/DocExport
+      context: ../../backend/DocsExport
       target: audit
     volumes:
       - ../../scripts/export:/export-checks:ro

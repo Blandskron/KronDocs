@@ -46,8 +46,8 @@ interface ImportFileDto {
 }
 function normalizeConnection(payload: ConnectionDto = {}) {
   return {
-    connected: Boolean(payload.connected),
-    enabled: Boolean(payload.enabled),
+    connected: payload.connected === true,
+    enabled: payload.enabled === true,
     version: payload.version,
     grantStatus: payload.grant_status,
     busy: Boolean(payload.busy),
@@ -189,7 +189,20 @@ export function importGoogleDriveFiles(
         metadata,
       }),
     },
-  ).then(normalizeImport);
+  ).then((response) => {
+    if (
+      !response ||
+      !["COMPLETED", "PARTIAL", "REVIEW_REQUIRED", "FAILED", "PURGED"].includes(
+        response.status ?? "",
+      ) ||
+      (response.operation_id != null && response.operation_id !== operationId)
+    ) {
+      throw new Error(
+        "No se pudo confirmar la operación. Revisa el historial antes de reintentar.",
+      );
+    }
+    return normalizeImport(response);
+  });
 }
 
 function page<T, R>(
@@ -244,7 +257,13 @@ export function getGoogleDriveImport(
   return requireClient(apiClient)<Parameters<typeof normalizeImport>[0]>(
     `/api/v1/google-drive/imports/${encodeURIComponent(importId)}`,
     { method: "GET", signal },
-  ).then(normalizeImport);
+  ).then((response) => {
+    if (response?.import_id !== importId)
+      throw new Error(
+        "La importación recibida no corresponde a la solicitada.",
+      );
+    return normalizeImport(response);
+  });
 }
 export function listGoogleDriveImportFiles(
   apiClient: MaybeClient,
@@ -263,5 +282,12 @@ export function listGoogleDriveImportFiles(
   }>(
     `/api/v1/google-drive/imports/${encodeURIComponent(importId)}/files?${query}`,
     { method: "GET", signal },
-  ).then((payload) => page(payload, normalizeImportFile, "import_file_id"));
+  ).then((payload) => {
+    const result = page(payload, normalizeImportFile, "import_file_id");
+    if (result.items.some((file) => file.importId !== importId))
+      throw new Error(
+        "Los archivos no corresponden a la importación solicitada.",
+      );
+    return result;
+  });
 }

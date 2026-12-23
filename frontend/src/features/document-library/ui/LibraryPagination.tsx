@@ -1,33 +1,35 @@
+import { InlineAlert } from "@/shared/ui/kds/Alert.tsx";
+import { Button } from "@/shared/ui/kds/Button.tsx";
+
+/** Lista acumulativa: añade el siguiente tramo sin sustituir lo ya cargado. */
 export function LibraryPagination({
   page,
   onLoadMore,
-  label = "documentos",
+  label = "documentos cargados",
 }: {
   page: { items: unknown[]; hasMore: boolean; loading: boolean; error: string };
   onLoadMore: () => void;
+  /** Texto tras el número, con su concordancia: «carpetas cargadas». */
   label?: string;
 }) {
   return (
-    <div className="workflow-pagination" aria-live="polite">
-      <span>
-        {page.items.length} {label} cargados
+    <div className="kd-pagination">
+      <span role="status">
+        {page.loading ? "Cargando…" : `${page.items.length} ${label}`}
       </span>
       {(page.hasMore || page.error) && (
-        <button
-          type="button"
-          className="action-button-secondary"
-          disabled={page.loading}
-          onClick={onLoadMore}
+        <Button
+          aria-disabled={page.loading}
+          onClick={page.loading ? undefined : onLoadMore}
         >
-          {page.loading
-            ? "Cargando…"
-            : page.error
-              ? "Reintentar"
-              : "Cargar más"}
-        </button>
+          {page.error && !page.loading ? "Reintentar" : "Cargar más"}
+        </Button>
       )}
-      {page.loading && !page.hasMore && <span> Cargando…</span>}
-      {page.error && <p role="alert">{page.error}</p>}
+      {page.error && (
+        <InlineAlert status="error" urgent>
+          {page.error}
+        </InlineAlert>
+      )}
     </div>
   );
 }

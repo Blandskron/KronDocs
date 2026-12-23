@@ -1,0 +1,46 @@
+/* Spinner y Skeleton. KDS aporta forma, giro y pausa con movimiento reducido. */
+.kron .k-spinner {
+  flex: none;
+  font-size: var(--kron-icon);
+}
+
+.kron .k-spinner[data-size="compact"] {
+  font-size: calc(var(--kron-icon) * 0.7);
+}
+
+.kron .k-spinner[data-size="large"] {
+  font-size: calc(var(--kron-icon) * 1.4);
+}
+
+.kron .kd-skeleton {
+  display: grid;
+  gap: var(--kron-space-2);
+}
+
+/* El tono de superficie de KDS apenas se distingue del lienzo. */
+.kron .kd-skeleton .k-skeleton {
+  background: color-mix(in srgb, var(--kron-text) 12%, var(--kron-bg));
+  animation: kd-skeleton-pulse 1.6s var(--kron-ease) infinite alternate;
+}
+
+.kron .kd-skeleton .k-skeleton:last-child:not(:first-child) {
+  inline-size: 60%;
+}
+
+@keyframes kd-skeleton-pulse {
+  to {
+    opacity: 0.5;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kron .kd-skeleton .k-skeleton {
+    animation: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .kron .kd-skeleton .k-skeleton {
+    border: 1px solid GrayText;
+  }
+}

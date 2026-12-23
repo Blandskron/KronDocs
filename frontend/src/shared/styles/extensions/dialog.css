@@ -1,0 +1,29 @@
+/* Cada consumidor fija su ancho (560 a 1100 px). KDS limita a 32rem; se conserva
+   solo el margen de 12 px con el borde de la pantalla. */
+.kron .k-dialog {
+  max-inline-size: calc(100vw - 24px);
+  max-block-size: calc(100dvh - 24px);
+}
+
+/* ConfirmModal. */
+.kron .k-dialog.confirm-modal {
+  inline-size: min(26.25rem, 100%);
+}
+
+.kron .confirm-modal h3 {
+  margin: 0;
+  font-size: 1.2rem;
+}
+
+.kron .confirm-modal p {
+  margin: var(--kron-space-4) 0 var(--kron-space-6);
+  color: var(--kron-secondary);
+  line-height: 1.5;
+}
+
+.kron .confirm-modal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--kron-space-3);
+}

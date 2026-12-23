@@ -1,0 +1,13 @@
+fastapi==0.162.0
+starlette==1.10.0
+uvicorn[standard]==0.34.2
+pydantic==2.11.4
+pydantic-settings==2.9.1
+SQLAlchemy==2.0.40
+psycopg[binary]==3.2.9
+PyJWT==2.15.1
+cryptography==50.0.2
+python-dotenv==1.2.4
+reportlab==4.2.5
+# GHSA-rr9w-vmjp-9cg9: upstream fix until a patched stable wheel is available.
+Pillow @ https://codeload.github.com/python-pillow/Pillow/tar.gz/f1d7ae17507a9131ee5f7599dd045a6ef4d40e08#sha256=df52016021bf423b62e56a09d5feb303d3ff429c320df4b2dbe7dff6bff25e05

@@ -160,7 +160,7 @@ export function Sidebar({
       className={`sidebar blandskron-sidebar ${collapsed ? "collapsed" : ""}`}
     >
       <div className="sidebar-top">
-        <Brand variant={collapsed ? "isotipo" : "compact"} />
+        <Brand variant={collapsed ? "isotipo" : "compact"} showSignature />
         <IconButton
           onClick={collapsed ? onOpen : onClose}
           aria-label={collapsed ? "Abrir menu" : "Cerrar menu"}
@@ -233,14 +233,14 @@ export function Sidebar({
               <MessageSquare size={16} />
               <span>{conversation.title}</span>
             </button>
-            <button
+            <IconButton
+              variant="ghost"
               className="delete-chat"
-              type="button"
               onClick={() => onDeleteConversation?.(conversation.id)}
               aria-label={`Eliminar chat ${conversation.title}`}
             >
-              <Trash2 size={14} />
-            </button>
+              <Trash2 size={14} aria-hidden="true" />
+            </IconButton>
           </div>
         ))}
         {conversations.length === 0 && (
@@ -327,9 +327,6 @@ export function Sidebar({
               <span>{profile?.email || user?.email || "Sin correo"}</span>
             </div>
           </button>
-        </div>
-        <div className="sidebar-brand-attribution">
-          KronDocs · By BLANDSKRON
         </div>
       </div>
     </aside>

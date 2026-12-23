@@ -1,0 +1,20 @@
+/* FB-02 · Acción destructiva. KDS 0.1.0-alpha.1 no define data-variant="danger". */
+.kron .k-button[data-variant="danger"] {
+  color: var(--kron-error);
+  background: color-mix(in srgb, var(--kron-error) 7%, var(--kron-bg));
+  border-color: color-mix(in srgb, var(--kron-error) 55%, var(--kron-control));
+}
+
+/* FB-02 · Botón cuadrado solo-icono. Conserva el área táctil de --kron-size. */
+.kron .k-button[data-shape="square"] {
+  flex: none;
+  inline-size: var(--kron-size);
+  padding: 0;
+}
+
+/* D-06 / FB-03 · Sin texto que subrayar, el hover cambia fondo y borde. */
+.kron
+  .k-button[data-shape="square"]:not([data-variant="primary"]):enabled:hover {
+  background: color-mix(in srgb, var(--kron-surface) 94%, var(--kron-text));
+  border-color: var(--kron-control);
+}

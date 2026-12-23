@@ -26,6 +26,6 @@ Si cambias frontend, ejecuta `npm ci`, `npm test`, `npm run build` y `npm run te
 
 Mantén README como entrada humana y este archivo como guía breve. `app/`, `tests/` y `scripts/profile/` contienen código; `docs/` conserva únicamente evidencia documental. Mantén el README operativo, sin diagnósticos obsoletos, y conserva el inventario/auditoría con el artefacto al que corresponde. No elimines migraciones, preflight, mantenimiento revisado ni pruebas permanentes por haber cerrado la modernización. La verificación de entrega conserva evidencia fechada y disposición de avisos.
 
-Al cambiar las operaciones, sincroniza las respuestas de OpenAPI, tests/test_profile_http.py y el [registro de ciclos](docs/AUDIT.md). Conserva las sondas sin caché y comprueba la recuperación del editor con teclado.
+Al cambiar las operaciones, sincroniza las respuestas de OpenAPI, tests/test_profile_http.py y el registro de ciclos. Conserva las sondas sin caché y comprueba la recuperación del editor con teclado.
 
 Al cambiar la base Alpine, valida las ruedas musllinux de las dependencias nativas, el lector de paquetes de scripts/release/inspect_runtime.py y las dos comprobaciones de zlib en CI.

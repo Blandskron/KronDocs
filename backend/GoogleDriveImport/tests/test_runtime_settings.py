@@ -61,4 +61,10 @@ def test_startup_failure_closes_engine_and_hides_configuration(settings):
 def test_schema_generation_without_lifespan(settings):
     schema=create_app(settings).openapi()
     assert len(schema["paths"])==10
-    assert "/api/v1/google-drive/sync-delta" in schema["paths"]
+    paths = schema["paths"]
+    assert "/api/v1/google-drive/sync-delta" in paths
+    assert "202" in paths["/api/v1/google-drive/disconnect"]["post"]["responses"]
+    assert "410" in paths["/api/v1/google-drive/auth-url"]["get"]["responses"]
+    response = TestClient(create_app(settings)).post("/api/v1/google-drive/sync-delta", content=b"x" * 65537)
+    assert response.status_code == 413
+    assert response.headers["cache-control"] == "no-store, private"

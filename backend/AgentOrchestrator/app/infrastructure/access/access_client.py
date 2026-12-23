@@ -1,4 +1,4 @@
-"""Read-only HTTP client for DocAccess with JWT propagation (AG-025)."""
+"""Read-only HTTP client for DocsAccess with JWT propagation (AG-025)."""
 
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ from app.application.tools.registry import (
 
 
 class DocumentAccessHttpClient:
-    """Fetches authorized document metadata from DocAccess propagating the user JWT."""
+    """Fetches authorized document metadata from DocsAccess propagating the user JWT."""
 
     def __init__(
         self,
@@ -31,7 +31,7 @@ class DocumentAccessHttpClient:
 
     def get_document_metadata(self, *, document_id: str, user_jwt: str) -> dict[str, Any]:
         if not user_jwt or not user_jwt.strip():
-            raise PermissionError("Missing user JWT for DocAccess propagation.")
+            raise PermissionError("Missing user JWT for DocsAccess propagation.")
         safe_id = quote(document_id.strip(), safe="")
         url = f"{self._base_url}/api/v1/documents/{safe_id}/metadata"
         headers = {
@@ -46,7 +46,7 @@ class DocumentAccessHttpClient:
                 with urllib.request.urlopen(req, timeout=self._timeout) as resp:
                     raw = json.loads(resp.read().decode("utf-8"))
             except Exception as exc:
-                raise RuntimeError(redact_secrets(f"DocAccess call failed: {exc}")) from None
+                raise RuntimeError(redact_secrets(f"DocsAccess call failed: {exc}")) from None
 
         if not isinstance(raw, dict):
             return {"document_id": document_id, "metadata": {}}

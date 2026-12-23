@@ -97,16 +97,23 @@ export async function streamAgentRunEvents({
       buffer += decoder.decode(value, { stream: true });
       const { events, remainder } = parseSseBuffer(buffer);
       buffer = remainder;
+      if (buffer.length > 4 * 1024 * 1024) {
+        throw new Error("El evento del agente excede el límite de lectura.");
+      }
       for (const evt of events) {
         onEvent(evt);
       }
     }
+    buffer += decoder.decode();
     if (buffer.trim()) {
       const { events } = parseSseBuffer(`${buffer}\n\n`);
       for (const evt of events) {
         onEvent(evt);
       }
     }
+  } catch (error) {
+    await reader.cancel().catch(() => {});
+    throw error;
   } finally {
     reader.releaseLock();
   }

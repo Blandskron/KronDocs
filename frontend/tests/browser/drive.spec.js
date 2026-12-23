@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { test, expect } from "@playwright/test";
 
 const sessionId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
@@ -7,7 +8,7 @@ const access = (jti) => `synthetic.${Buffer.from(JSON.stringify({ ...user, jti }
 
 async function prepare(page, { attempt = true, wrongScope = false, refresh = false, importMode = null } = {}) {
   await page.addInitScript(({ user, token, sessionId, attempt, wrongScope }) => {
-    window.__BLANDSKRON_CONFIG__ = Object.fromEntries(["AUTH", "PROFILE", "RAG_CHAT", "RAG_DOCUMENT", "DOCUMENT_SEARCH",
+    window.__BLANDSKRON_CONFIG__ = Object.fromEntries(["AUTH", "WORKSPACE_CONTROL", "PROFILE", "RAG_CHAT", "RAG_DOCUMENT", "DOCUMENT_SEARCH",
       "DOCUMENT_ACCESS", "DOCUMENT_LIBRARY", "DOCUMENT_TRANSFER", "DOCUMENT_EXPORT", "GOOGLE_DRIVE_IMPORT", "CONVERSATION"]
       .map((key) => [`VITE_${key}_BASE_URL`, `${location.origin}/test-api`]));
     if (!localStorage.getItem("blandskron.auth")) localStorage.setItem("blandskron.auth", JSON.stringify({
@@ -122,6 +123,8 @@ for (const path of ["/applications/google-drive", "/documents"]) {
     await page.keyboard.press("Escape");
     await expect(dialog).not.toBeVisible();
     await expect(opener).toBeFocused();
+    // En /documents el historial se abre dentro del modal de importación: Escape solo cierra el historial.
+    if (path === "/documents") await expect(page.getByRole("dialog", { name: "Google Drive", exact: true })).toBeVisible();
     expect(errors).toEqual([]);
   });
   test(`Drive cancellation on ${path} retains the operation and ignores its late response`, async ({ page }) => {
@@ -145,6 +148,32 @@ for (const path of ["/applications/google-drive", "/documents"]) {
     await page.getByRole("button", { name: "Consultar importación pendiente" }).click();
     await expect.poll(() => bodies.length).toBe(2);
     expect(bodies[1]).toEqual(bodies[0]);
+    expect(errors).toEqual([]);
+  });
+}
+
+for (const theme of ["light", "dark"]) {
+  test(`Drive import modal uses Dialog with focus cycle and axe in ${theme}`, async ({ page }) => {
+    const { errors } = await prepare(page, { attempt: false });
+    await page.addInitScript((value) => localStorage.setItem("krondocs:theme", value), theme);
+    await page.goto("/documents");
+    await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+    const opener = page.getByRole("button", { name: "Google Drive", exact: true });
+    await opener.click();
+    const modal = page.getByRole("dialog", { name: "Google Drive", exact: true });
+    await expect(modal).toHaveClass(/k-dialog/);
+    await expect(page.locator(".move-document-backdrop")).toHaveCount(0);
+    // El foco entra en el diálogo y Tab no sale de él.
+    await expect.poll(() => modal.evaluate((element) => element.contains(document.activeElement))).toBe(true);
+    for (let step = 0; step < 15; step += 1) {
+      await page.keyboard.press("Tab");
+      expect(await modal.evaluate((element) => element.contains(document.activeElement))).toBe(true);
+    }
+    const scan = await new AxeBuilder({ page }).include(".google-drive-import-modal").analyze();
+    expect(scan.violations).toEqual([]);
+    await modal.getByRole("button", { name: "Cerrar", exact: true }).click();
+    await expect(modal).not.toBeVisible();
+    await expect(opener).toBeFocused();
     expect(errors).toEqual([]);
   });
 }

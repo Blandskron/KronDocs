@@ -5,18 +5,37 @@ import type { AgentRun } from "../types.ts";
 
 interface AgentHistoryListProps {
   runs: AgentRun[];
+  busy?: boolean;
+  loading?: boolean;
+  failed?: boolean;
+  onRetry?: () => void;
   activeRunId: string | null;
   onSelectRun: (run: AgentRun) => void;
 }
 
 export function AgentHistoryList({
   runs,
+  busy,
+  loading,
+  failed,
+  onRetry,
   activeRunId,
   onSelectRun,
 }: AgentHistoryListProps) {
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
   const [query, setQuery] = useState("");
 
+  if (loading)
+    return <small role="status">Cargando historial del agente…</small>;
+  if (failed)
+    return (
+      <div role="status">
+        No se pudo cargar el historial.{" "}
+        <button type="button" onClick={onRetry} disabled={busy}>
+          Reintentar
+        </button>
+      </div>
+    );
   if (!runs.length) {
     return null;
   }
@@ -59,14 +78,24 @@ export function AgentHistoryList({
           <option value="ALL">Todos</option>
           <option value="WAITING_APPROVAL">Pendiente aprobación</option>
           <option value="SUCCEEDED">Completados</option>
+          <option value="PENDING">En cola</option>
+          <option value="RUNNING">En curso</option>
+          <option value="FAILED">Fallidos</option>
           <option value="CANCELLED">Cancelados</option>
         </select>
       </div>
+      {!filteredRuns.length && (
+        <small role="status">
+          Ninguna ejecución coincide con estos filtros.
+        </small>
+      )}
       <ul className="agent-history-list">
-        {filteredRuns.slice(0, 8).map((item) => (
+        {filteredRuns.map((item) => (
           <li key={item.run_id}>
             <button
               type="button"
+              disabled={busy}
+              aria-current={item.run_id === activeRunId ? "true" : undefined}
               onClick={() => onSelectRun(item)}
               className={`agent-history-item-btn ${item.run_id === activeRunId ? "agent-history-item-btn--active" : ""}`.trim()}
             >

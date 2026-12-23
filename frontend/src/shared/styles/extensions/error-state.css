@@ -1,0 +1,65 @@
+/* Estado de error bloqueante sobre tokens semánticos de Kron Design System. */
+.kron .kd-error-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: var(--kron-space-3);
+  padding: var(--kron-space-6, 2rem) var(--kron-space-4);
+  border: 1px solid
+    color-mix(in srgb, var(--kron-error) 40%, var(--kron-divider));
+  border-radius: var(--kron-radius);
+  background: color-mix(in srgb, var(--kron-error) 5%, var(--kron-surface));
+  color: var(--kron-text);
+}
+
+.kron .kd-error-state[data-compact="true"] {
+  gap: var(--kron-space-2);
+  padding: var(--kron-space-4) var(--kron-space-3);
+}
+
+.kron .kd-error-state__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 3rem;
+  block-size: 3rem;
+  border-radius: var(--kron-radius);
+  border: 1px solid color-mix(in srgb, var(--kron-error) 35%, transparent);
+  background: var(--kron-bg);
+  color: var(--kron-error);
+}
+
+.kron .kd-error-state[data-compact="true"] .kd-error-state__icon {
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+}
+
+.kron .kd-error-state__body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--kron-space-1);
+  max-inline-size: 34rem;
+}
+
+.kron .kd-error-state__title {
+  margin: 0;
+  color: var(--kron-text);
+  font-weight: var(--kron-bold);
+}
+
+.kron .kd-error-state__description {
+  margin: 0;
+  color: var(--kron-secondary);
+}
+
+.kron .kd-error-state__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--kron-space-2);
+  margin-block-start: var(--kron-space-1);
+}

@@ -265,6 +265,15 @@
   overflow-wrap: anywhere;
 }
 
+.document-search-snippet {
+  overflow-wrap: anywhere;
+  white-space: normal;
+  color: var(--foreground-muted);
+  margin: 6px 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
 .document-filename-title span {
   min-width: 0;
 }
@@ -480,18 +489,12 @@
   font-size: 12px;
 }
 
-.workflow-actions,
-.workflow-pagination {
+.workflow-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   margin: 14px 0;
-}
-
-.workflow-pagination {
-  color: var(--foreground-muted);
-  font-size: 12px;
 }
 
 .status-badge {

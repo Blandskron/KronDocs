@@ -14,7 +14,7 @@ def output(*args):
 
 
 def inputs():
-    base = Path("backend/DocExport")
+    base = Path("backend/DocsExport")
     paths = [base / "Dockerfile", base / "requirements.txt"]
     paths += [path for path in (base / "app").rglob("*") if path.is_file() and "__pycache__" not in path.parts and path.suffix != ".pyc"]
     inventory = []
@@ -58,7 +58,7 @@ def main():
     report = {"card": "EXPORT-007", "date_utc": datetime.now(UTC).isoformat(), "scanner": "Trivy 0.76.2", "scanner_image": SCANNER,
               "severity_filter": ["HIGH", "CRITICAL"], "runtime_image_id": image,
               "archive_sha256": archive_hash, "scanned_config_id": scan.get("Metadata", {}).get("ImageID"),
-              "base": Path("backend/DocExport/Dockerfile").read_text().splitlines()[0],
+              "base": Path("backend/DocsExport/Dockerfile").read_text().splitlines()[0],
               "os": scan.get("Metadata", {}).get("OS"), "runtime": runtime,
               "source_hash_normalization": "UTF-8 LF for text, raw bytes for binaries", "build_inputs": build_inputs,
               "build_inputs_sha256": hashlib.sha256(json.dumps(build_inputs, sort_keys=True).encode()).hexdigest(),

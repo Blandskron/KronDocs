@@ -19,9 +19,9 @@ class CredentialMiddleware:
                     (b"cache-control", b"no-store, private"), (b"referrer-policy", b"no-referrer")]
             await send(message)
 
-        if scope["method"] == "POST" and scope["path"].endswith(("/auth-url", "/oauth/callback", "/disconnect", "/imports")):
-            maximum = 65536 if scope["path"].endswith("/imports") else 16384
-            chunks = []
+        if scope["method"] == "POST":
+            maximum = 65536 if scope["path"].endswith(("/imports", "/sync-delta")) else 16384
+            chunks = bytearray()
             size = 0
             try:
                 async with asyncio.timeout(15):
@@ -33,11 +33,11 @@ class CredentialMiddleware:
                         size += len(data)
                         if size > maximum:
                             return await JSONResponse({"detail": "Drive request is too large."}, 413)(scope, receive, private_send)
-                        chunks.append(data)
+                        chunks.extend(data)
                         if not message.get("more_body", False):
                             break
             except TimeoutError:
-                return await JSONResponse({"detail": "OAuth request timed out."}, 408)(scope, receive, private_send)
+                return await JSONResponse({"detail": "Drive request timed out."}, 408)(scope, receive, private_send)
             delivered = False
 
             async def body():
@@ -45,7 +45,7 @@ class CredentialMiddleware:
                 if delivered:
                     return await receive()
                 delivered = True
-                return {"type": "http.request", "body": b"".join(chunks), "more_body": False}
+                return {"type": "http.request", "body": bytes(chunks), "more_body": False}
 
             return await self.app(scope, body, private_send)
         return await self.app(scope, receive, private_send)

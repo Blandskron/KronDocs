@@ -151,7 +151,7 @@ export async function openGoogleDrivePicker({
               files.length > 25 ||
               files.some(
                 (file) =>
-                  !/^[A-Za-z0-9_-]{1,128}$/.test(
+                  !/^[A-Za-z0-9_-]{1,256}$/.test(
                     file[picker.Document.ID] || "",
                   ),
               )

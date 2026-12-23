@@ -22,7 +22,10 @@ export function SourceList({
       cardRefs.current[activeSourceIndex]
     ) {
       cardRefs.current[activeSourceIndex]?.scrollIntoView({
-        behavior: "smooth",
+        behavior: window.matchMedia?.("(prefers-reduced-motion: reduce)")
+          ?.matches
+          ? "auto"
+          : "smooth",
         block: "nearest",
       });
     }
@@ -64,13 +67,18 @@ export function SourceList({
                 {page ? ` · Pág. ${page}` : ""}
                 {source.section ? ` · ${source.section}` : ""}
               </span>
-              <strong>{Number(source.score).toFixed(3)}</strong>
+              <strong
+                title={`Puntuación de recuperación: ${Number(source.score).toFixed(3)}`}
+              >
+                {Number(source.score).toFixed(3)}
+              </strong>
             </summary>
             <p>{source.content}</p>
             {onOpenSource ? (
               <button
                 type="button"
                 className="source-open-button"
+                aria-label={`${page ? `Abrir en página ${page}` : "Ver documento"} · Fuente ${index + 1}`}
                 onClick={() => onOpenSource(source)}
               >
                 {page ? `Abrir en página ${page}` : "Ver documento"}

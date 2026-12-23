@@ -51,40 +51,21 @@
     border-radius: 1rem;
     font-variant-numeric: tabular-nums;
   }
-  .audit-scroll {
-    overflow-x: auto;
-  }
-  .audit-scroll:focus-visible {
-    outline: 2px solid var(--kron-text);
-    outline-offset: -2px;
-  }
-  .audit-scroll table {
+  .audit-table > table {
     min-width: 49rem;
   }
-  .audit-scroll :is(th, td) {
-    padding: 12px 16px;
-    vertical-align: top;
-  }
-  .audit-scroll td:first-child {
+  .audit-table .audit-date {
     width: 9rem;
     font-variant-numeric: tabular-nums;
   }
-  .audit-scroll td {
-    overflow-wrap: anywhere;
-  }
-  .audit-scroll td:nth-child(2) {
+  .audit-table .audit-action {
     width: 25%;
   }
-  .audit-scroll td:last-child {
+  .audit-table .audit-detail {
     width: 28%;
   }
-  .audit-scroll tbody tr:last-child td {
-    border-bottom: 0;
-  }
-  .audit-scroll tbody tr:hover {
-    background: var(--kron-surface);
-  }
   .audit-pagination {
+    margin: 0;
     justify-content: space-between;
     border-top: 1px solid var(--kron-divider);
   }

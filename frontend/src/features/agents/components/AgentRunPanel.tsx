@@ -58,6 +58,10 @@ export function AgentRunPanel({
   onDismiss,
 }: AgentRunPanelProps) {
   const [comment, setComment] = useState("");
+  const sandboxError =
+    run?.status === "FAILED" && run.error_code?.startsWith("SANDBOX_")
+      ? run.error_message || "No se completó la transformación en Code Mode."
+      : null;
 
   if (!run && !error && !busy) {
     return null;
@@ -77,6 +81,7 @@ export function AgentRunPanel({
   return (
     <section
       className="agent-run-panel"
+      aria-busy={busy}
       aria-label="Estado de ejecución del agente"
     >
       <div className="agent-run-header">
@@ -98,6 +103,7 @@ export function AgentRunPanel({
               <Button
                 variant="secondary"
                 className="ui-button--sm"
+                disabled={busy}
                 onClick={() => onExport(run.run_id, "markdown")}
               >
                 <Download size={12} aria-hidden="true" />
@@ -106,6 +112,7 @@ export function AgentRunPanel({
               <Button
                 variant="secondary"
                 className="ui-button--sm"
+                disabled={busy}
                 onClick={() => onExport(run.run_id, "csv")}
               >
                 <Download size={12} aria-hidden="true" />
@@ -115,6 +122,7 @@ export function AgentRunPanel({
                 <Button
                   variant="secondary"
                   className="ui-button--sm"
+                  disabled={busy}
                   onClick={() => onExportPdf(run.run_id)}
                 >
                   <FileText size={12} aria-hidden="true" />
@@ -125,6 +133,7 @@ export function AgentRunPanel({
                 <Button
                   variant="secondary"
                   className="ui-button--sm"
+                  disabled={busy}
                   onClick={() => onAnalyze(run.run_id)}
                 >
                   <CalendarClock size={12} aria-hidden="true" />
@@ -163,6 +172,7 @@ export function AgentRunPanel({
           <Button
             variant="ghost"
             className="ui-button--sm"
+            disabled={busy}
             onClick={onDismiss}
             aria-label="Cerrar panel de agente"
           >
@@ -171,9 +181,9 @@ export function AgentRunPanel({
         </div>
       </div>
 
-      {error && (
+      {(error || sandboxError) && (
         <p role="alert" className="agent-error-alert">
-          {error}
+          {error || sandboxError}
         </p>
       )}
 
@@ -200,9 +210,42 @@ export function AgentRunPanel({
           </summary>
           {run.code_executions.map((exec, idx) => (
             <div key={idx} className="agent-code-block-wrap">
-              <pre className="agent-code-pre">
+              <p>
+                Ejecución {idx + 1} · {exec.duration_ms} ms ·{" "}
+                {exec.evidence_count} fragmentos
+              </p>
+              <pre
+                className="agent-code-pre"
+                tabIndex={0}
+                aria-label="Código de la transformación"
+              >
                 <code>{exec.code}</code>
               </pre>
+              <details>
+                <summary className="agent-collapsible-summary">
+                  Resultado de la transformación
+                </summary>
+                {exec.output === undefined ? (
+                  <p>Sin resultado registrado.</p>
+                ) : (
+                  <pre
+                    className="agent-code-pre"
+                    tabIndex={0}
+                    aria-label="Resultado JSON"
+                  >
+                    <code>{JSON.stringify(exec.output, null, 2)}</code>
+                  </pre>
+                )}
+                {exec.stdout && (
+                  <pre
+                    className="agent-code-pre"
+                    tabIndex={0}
+                    aria-label="Salida de consola"
+                  >
+                    {exec.stdout}
+                  </pre>
+                )}
+              </details>
             </div>
           ))}
         </details>
@@ -293,6 +336,8 @@ export function AgentRunPanel({
           <input
             type="text"
             className="agent-approval-input"
+            maxLength={500}
+            disabled={busy}
             value={comment}
             onChange={(e) => setComment(e.target.value)}
             placeholder="Comentario opcional de auditoría"

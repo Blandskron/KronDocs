@@ -60,11 +60,13 @@
   padding: 4px 6px;
 }
 
-.sidebar-top .icon-button {
-  width: 34px;
-  height: 34px;
+.sidebar-top button[data-shape="square"] {
   border-color: transparent;
   background: transparent;
+}
+
+.sidebar-top button[data-shape="square"]:enabled:hover {
+  background: var(--surface-hover);
 }
 
 .sidebar-quick-search {
@@ -192,11 +194,9 @@
   text-overflow: ellipsis;
 }
 
+/* Acción secundaria dentro de la fila: densidad compacta de KDS (36 px). */
 .delete-chat {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 36px;
+  --kron-size: var(--kron-compact);
   margin-right: 4px;
   background: transparent;
   border: 0;
@@ -318,14 +318,6 @@
   background: var(--surface-hover);
 }
 
-.sidebar-brand-attribution {
-  text-align: center;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.08em;
-  color: var(--foreground-subtle);
-}
-
 /* Collapsed Sidebar State */
 .sidebar.collapsed .brand-wordmark-group,
 .sidebar.collapsed .sidebar-nav-item span,
@@ -334,8 +326,7 @@
 .sidebar.collapsed .history-label,
 .sidebar.collapsed .history-list,
 .sidebar.collapsed .account-copy,
-.sidebar.collapsed .sidebar-theme-toggle span,
-.sidebar.collapsed .sidebar-brand-attribution {
+.sidebar.collapsed .sidebar-theme-toggle span {
   display: none;
 }
 

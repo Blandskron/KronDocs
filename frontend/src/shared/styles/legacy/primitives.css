@@ -1,5 +1,4 @@
 /* Shared Buttons & Icon Controls */
-.ui-button,
 .btn-primary,
 .btn-secondary,
 .btn-danger,
@@ -26,7 +25,6 @@
   text-decoration: none;
 }
 
-.ui-button:hover:not(:disabled),
 .btn-secondary:hover:not(:disabled),
 .action-button-secondary:hover:not(:disabled),
 .logout-button:hover:not(:disabled) {
@@ -34,7 +32,6 @@
   border-color: var(--border-strong);
 }
 
-.ui-button--primary,
 .btn-primary,
 .action-button-primary,
 .assign-document-form footer button[type="submit"] {
@@ -44,39 +41,25 @@
   box-shadow: var(--shadow-sm);
 }
 
-.ui-button--primary:hover:not(:disabled),
 .btn-primary:hover:not(:disabled),
 .action-button-primary:hover:not(:disabled) {
   background: var(--primary-hover);
   transform: translateY(-1px);
 }
 
-.ui-button--ghost {
-  border-color: transparent;
-  background: transparent;
-  color: var(--foreground-muted);
-}
-
-.ui-button--ghost:hover:not(:disabled) {
-  color: var(--foreground);
-  background: var(--surface-hover);
-  border-color: transparent;
-}
-
-.ui-button--danger,
 .btn-danger {
   background: var(--danger-subtle);
   color: var(--danger);
   border-color: color-mix(in srgb, var(--danger) 55%, var(--border));
 }
 
+/* Densidad que pasan los consumidores de Button. Se retira al migrar AgentRunPanel. */
 .ui-button--sm {
   min-height: 32px;
   padding: 5px 11px;
   font-size: 0.78rem;
 }
 
-.icon-button,
 .icon-action-button,
 .icon-action-button-v2 {
   display: inline-grid;
@@ -89,7 +72,6 @@
   color: var(--foreground);
 }
 
-.icon-button:hover:not(:disabled),
 .icon-action-button:hover:not(:disabled),
 .icon-action-button-v2:hover:not(:disabled) {
   background: var(--surface-hover);
@@ -98,75 +80,6 @@
 
 .hidden-file {
   display: none;
-}
-
-/* Badges */
-.ui-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 3px 9px;
-  border-radius: var(--radius-pill);
-  border: 1px solid var(--border);
-  background: var(--surface-subtle);
-  color: var(--foreground-muted);
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 1.35;
-  white-space: nowrap;
-}
-
-.ui-badge-icon {
-  display: inline-flex;
-  align-items: center;
-}
-
-.ui-badge--accent {
-  background: var(--accent-subtle);
-  color: var(--accent);
-  border-color: color-mix(in srgb, var(--accent) 40%, var(--border));
-}
-
-.ui-badge--success {
-  background: var(--success-subtle);
-  color: var(--success);
-  border-color: color-mix(in srgb, var(--success) 40%, var(--border));
-}
-
-.ui-badge--warning {
-  background: var(--warning-subtle);
-  color: var(--warning);
-  border-color: color-mix(in srgb, var(--warning) 40%, var(--border));
-}
-
-.ui-badge--danger {
-  background: var(--danger-subtle);
-  color: var(--danger);
-  border-color: color-mix(in srgb, var(--danger) 45%, var(--border));
-}
-
-.ui-badge--info {
-  background: var(--info-subtle);
-  color: var(--info);
-  border-color: color-mix(in srgb, var(--info) 40%, var(--border));
-}
-
-.ui-badge--ai {
-  background: var(--ai-generated-subtle);
-  color: var(--ai-generated);
-  border-color: color-mix(in srgb, var(--ai-generated) 40%, var(--border));
-}
-
-.ui-badge--verified {
-  background: var(--verified-source-subtle);
-  color: var(--verified-source);
-  border-color: color-mix(in srgb, var(--verified-source) 42%, var(--border));
-}
-
-.ui-badge--pending {
-  background: var(--pending-subtle);
-  color: var(--pending);
-  border-color: color-mix(in srgb, var(--pending) 38%, var(--border));
 }
 
 /* Editorial Eyebrow & PageHeader (BLANDSKRON / KronDocs DNA) */
@@ -348,9 +261,28 @@
 }
 
 .brand-signature {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   margin-top: 4px;
-  font-size: 10.5px;
-  color: var(--foreground-subtle);
+  font-size: 11px;
+  line-height: 1;
+  color: var(--foreground-muted);
+}
+
+.brand-signature-logo {
+  display: block;
+  width: auto;
+  height: 14px;
+}
+
+[data-theme="light"] .brand-signature-logo--dark,
+[data-theme="dark"] .brand-signature-logo--light {
+  display: none;
+}
+
+.login-identity .brand-signature-logo {
+  height: 16px;
 }
 
 @media (forced-colors: active) {
@@ -375,7 +307,6 @@
   color: var(--foreground-muted);
 }
 
-.loading-icon,
 .typing svg {
   animation: spin 1s linear infinite;
 }
@@ -577,8 +508,7 @@
   color: var(--foreground-muted);
 }
 
-.login-error,
-.message-export-status.error {
+.login-error {
   border: 1px solid var(--danger);
   background: var(--danger-subtle);
   color: var(--danger);

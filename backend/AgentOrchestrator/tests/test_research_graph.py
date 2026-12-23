@@ -179,6 +179,12 @@ def test_research_graph_multi_step_contract_comparison_and_retry_recovery() -> N
         idempotency_key="idem-compare-001",
     )
     assert duplicate["run_id"] == run["run_id"]
+
+    import pytest
+    from app.infrastructure.database.runs_repository import RunConflictError
+
+    with pytest.raises(RunConflictError):
+        graph.start_run(user={**user, "user_id": "other"}, goal="Otro objetivo", idempotency_key="idem-compare-001")
     assert mcp_calls["chunks_calls"] == 1
 
 

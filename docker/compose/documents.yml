@@ -31,7 +31,7 @@ services:
 
   rag-document-chat-service:
     build:
-      context: ../../backend/RagDocChat
+      context: ../../backend/RagDocsChat
       dockerfile: Dockerfile
       additional_contexts:
         e5_model: service:e5-model
@@ -43,6 +43,12 @@ services:
       CORS_ORIGINS: '${RAG_CHAT_CORS_ORIGINS:-["http://localhost:3000","http://127.0.0.1:3000"]}'
       DATABASE_URL: postgresql+psycopg://rag_chat_runtime@postgres:5432/documents_db
       PGPASSWORD: ${RAG_CHAT_DB_PASSWORD:-blandskron-local-rag-chat}
+      AUTH_PROVIDER: ${AUTH_PROVIDER:-legacy}
+      KRONIAM_ISSUER: ${KRONIAM_ISSUER:-}
+      KRONIAM_AUDIENCE: ${KRONIAM_AUDIENCE:-}
+      KRONIAM_INTERNAL_URL: ${KRONIAM_INTERNAL_URL:-http://kroniam:8000}
+      KRONIAM_CLIENT_ID: ${KRONIAM_CLIENT_ID:-}
+      KRONIAM_CLIENT_SECRET_FILE: ${KRONIAM_CLIENT_SECRET_FILE:-}
       AUTH_JWT_PUBLIC_KEY_PATH: /app/auth_keys/public.pem
       AUTH_JWT_ALGORITHM: RS256
       AUTH_IDENTITY_URL: http://auth-service:8001/api/users/me/
@@ -79,7 +85,7 @@ services:
   rag-chat-tests:
     profiles: ["test"]
     build:
-      context: ../../backend/RagDocChat
+      context: ../../backend/RagDocsChat
       target: test
     environment:
       DATABASE_URL: postgresql+psycopg://rag_chat_runtime@postgres:5432/documents_db
@@ -105,7 +111,7 @@ services:
 
   rag-document-embedding-service:
     build:
-      context: ../../backend/RagDocEmbedding
+      context: ../../backend/RagDocsEmbedding
       dockerfile: Dockerfile
       additional_contexts:
         e5_model: service:e5-model
@@ -121,6 +127,12 @@ services:
       DOCUMENT_STORAGE_BASE_PATH: /app/documents
       MAX_CHUNK_SIZE: ${MAX_CHUNK_SIZE:-1200}
       CHUNK_OVERLAP: ${CHUNK_OVERLAP:-160}
+      AUTH_PROVIDER: ${AUTH_PROVIDER:-legacy}
+      KRONIAM_ISSUER: ${KRONIAM_ISSUER:-}
+      KRONIAM_AUDIENCE: ${KRONIAM_AUDIENCE:-}
+      KRONIAM_INTERNAL_URL: ${KRONIAM_INTERNAL_URL:-http://kroniam:8000}
+      KRONIAM_CLIENT_ID: ${KRONIAM_CLIENT_ID:-}
+      KRONIAM_CLIENT_SECRET_FILE: ${KRONIAM_CLIENT_SECRET_FILE:-}
       AUTH_JWT_PUBLIC_KEY_PATH: /app/auth_keys/public.pem
       AUTH_JWT_ALGORITHM: RS256
       AUTH_IDENTITY_URL: http://auth-service:8001/api/users/me/
@@ -149,7 +161,7 @@ services:
   embedding-tests:
     profiles: ["test"]
     build:
-      context: ../../backend/RagDocEmbedding
+      context: ../../backend/RagDocsEmbedding
       target: test
     environment:
       DATABASE_URL: postgresql+psycopg://embedding_runtime@postgres:5432/documents_db
@@ -175,7 +187,7 @@ services:
 
   document-search-service:
     build:
-      context: ../../backend/DocSearch
+      context: ../../backend/DocsSearch
       dockerfile: Dockerfile
     container_name: document-search-service
     environment:
@@ -185,6 +197,12 @@ services:
       CORS_ORIGINS: '${SEARCH_CORS_ORIGINS:-["http://localhost:3000","http://127.0.0.1:3000"]}'
       DATABASE_URL: postgresql+psycopg://document_search_runtime@postgres:5432/documents_db
       PGPASSWORD: ${SEARCH_DB_PASSWORD:-blandskron-local-search}
+      AUTH_PROVIDER: ${AUTH_PROVIDER:-legacy}
+      KRONIAM_ISSUER: ${KRONIAM_ISSUER:-}
+      KRONIAM_AUDIENCE: ${KRONIAM_AUDIENCE:-}
+      KRONIAM_INTERNAL_URL: ${KRONIAM_INTERNAL_URL:-http://kroniam:8000}
+      KRONIAM_CLIENT_ID: ${KRONIAM_CLIENT_ID:-}
+      KRONIAM_CLIENT_SECRET_FILE: ${KRONIAM_CLIENT_SECRET_FILE:-}
       AUTH_JWT_PUBLIC_KEY_PATH: /app/auth_keys/public.pem
       AUTH_JWT_ALGORITHM: RS256
       AUTH_IDENTITY_URL: http://auth-service:8001/api/users/me/
@@ -210,7 +228,7 @@ services:
   search-tests:
     profiles: ["test"]
     build:
-      context: ../../backend/DocSearch
+      context: ../../backend/DocsSearch
       target: test
     environment:
       DATABASE_URL: postgresql+psycopg://document_search_runtime@postgres:5432/documents_db
@@ -238,7 +256,7 @@ services:
 
   document-access-service:
     build:
-      context: ../../backend/DocAccess
+      context: ../../backend/DocsAccess
       dockerfile: Dockerfile
     container_name: document-access-service
     user: "${ACCESS_UID:-${EMBEDDING_UID:-10004}}:${ACCESS_GID:-${EMBEDDING_GID:-10004}}"
@@ -252,6 +270,12 @@ services:
       DATABASE_URL: postgresql+psycopg://document_access_runtime@postgres:5432/documents_db
       PGPASSWORD: ${ACCESS_DB_PASSWORD:-blandskron-local-access}
       DOCUMENT_STORAGE_BASE_PATH: /app/documents
+      AUTH_PROVIDER: ${AUTH_PROVIDER:-legacy}
+      KRONIAM_ISSUER: ${KRONIAM_ISSUER:-}
+      KRONIAM_AUDIENCE: ${KRONIAM_AUDIENCE:-}
+      KRONIAM_INTERNAL_URL: ${KRONIAM_INTERNAL_URL:-http://kroniam:8000}
+      KRONIAM_CLIENT_ID: ${KRONIAM_CLIENT_ID:-}
+      KRONIAM_CLIENT_SECRET_FILE: ${KRONIAM_CLIENT_SECRET_FILE:-}
       AUTH_JWT_PUBLIC_KEY_PATH: /app/auth_keys/public.pem
       AUTH_JWT_ALGORITHM: RS256
       AUTH_IDENTITY_URL: http://auth-service:8001/api/users/me/
@@ -280,13 +304,13 @@ services:
   access-audit:
     profiles: ["test"]
     build:
-      context: ../../backend/DocAccess
+      context: ../../backend/DocsAccess
       target: audit
 
   access-tests:
     profiles: ["test"]
     build:
-      context: ../../backend/DocAccess
+      context: ../../backend/DocsAccess
       target: test
     environment:
       DATABASE_URL: postgresql+psycopg://document_access_runtime@postgres:5432/documents_db
@@ -312,7 +336,7 @@ services:
 
   document-library-service:
     build:
-      context: ../../backend/DocLibrary
+      context: ../../backend/DocsLibrary
       dockerfile: Dockerfile
     container_name: document-library-service
     cap_drop: [ALL]
@@ -324,6 +348,12 @@ services:
       CORS_ORIGINS: '${LIBRARY_CORS_ORIGINS:-["http://localhost:3000","http://127.0.0.1:3000"]}'
       DATABASE_URL: postgresql+psycopg://document_library_runtime@postgres:5432/documents_db
       PGPASSWORD: ${LIBRARY_DB_PASSWORD:-blandskron-local-library}
+      AUTH_PROVIDER: ${AUTH_PROVIDER:-legacy}
+      KRONIAM_ISSUER: ${KRONIAM_ISSUER:-}
+      KRONIAM_AUDIENCE: ${KRONIAM_AUDIENCE:-}
+      KRONIAM_INTERNAL_URL: ${KRONIAM_INTERNAL_URL:-http://kroniam:8000}
+      KRONIAM_CLIENT_ID: ${KRONIAM_CLIENT_ID:-}
+      KRONIAM_CLIENT_SECRET_FILE: ${KRONIAM_CLIENT_SECRET_FILE:-}
       AUTH_JWT_PUBLIC_KEY_PATH: /app/auth_keys/public.pem
       AUTH_JWT_ALGORITHM: RS256
       AUTH_IDENTITY_URL: http://auth-service:8001/api/users/me/
@@ -352,13 +382,13 @@ services:
   library-audit:
     profiles: ["test"]
     build:
-      context: ../../backend/DocLibrary
+      context: ../../backend/DocsLibrary
       target: audit
 
   library-tests:
     profiles: ["test"]
     build:
-      context: ../../backend/DocLibrary
+      context: ../../backend/DocsLibrary
       target: test
     environment:
       DATABASE_URL: postgresql+psycopg://document_library_runtime@postgres:5432/documents_db
@@ -386,7 +416,7 @@ services:
 
   document-transfer-service:
     build:
-      context: ../../backend/DocTransfer
+      context: ../../backend/DocsTransfer
       dockerfile: Dockerfile
     container_name: document-transfer-service
     cap_drop: ["ALL"]
@@ -398,6 +428,12 @@ services:
       CORS_ORIGINS: '${TRANSFER_CORS_ORIGINS:-["http://localhost:3000","http://127.0.0.1:3000"]}'
       DATABASE_URL: postgresql+psycopg://document_transfer_runtime@postgres:5432/documents_db
       PGPASSWORD: ${TRANSFER_DB_PASSWORD:-blandskron-local-transfer}
+      AUTH_PROVIDER: ${AUTH_PROVIDER:-legacy}
+      KRONIAM_ISSUER: ${KRONIAM_ISSUER:-}
+      KRONIAM_AUDIENCE: ${KRONIAM_AUDIENCE:-}
+      KRONIAM_INTERNAL_URL: ${KRONIAM_INTERNAL_URL:-http://kroniam:8000}
+      KRONIAM_CLIENT_ID: ${KRONIAM_CLIENT_ID:-}
+      KRONIAM_CLIENT_SECRET_FILE: ${KRONIAM_CLIENT_SECRET_FILE:-}
       AUTH_JWT_PUBLIC_KEY_PATH: /app/auth_keys/public.pem
       AUTH_JWT_ALGORITHM: RS256
       AUTH_IDENTITY_URL: http://auth-service:8001/api/users/me/
@@ -426,13 +462,13 @@ services:
   transfer-audit:
     profiles: ["test"]
     build:
-      context: ../../backend/DocTransfer
+      context: ../../backend/DocsTransfer
       target: audit
 
   transfer-tests:
     profiles: ["test"]
     build:
-      context: ../../backend/DocTransfer
+      context: ../../backend/DocsTransfer
       target: test
     environment:
       DATABASE_URL: postgresql+psycopg://document_transfer_runtime@postgres:5432/documents_db
@@ -495,6 +531,12 @@ services:
       GOOGLE_DRIVE_REDIRECT_URI: ${GOOGLE_DRIVE_REDIRECT_URI:-http://localhost:3000/documents}
       GOOGLE_OAUTH_SCOPES: https://www.googleapis.com/auth/drive.file
       RAG_DOCUMENT_BASE_URL: http://rag-document-embedding-service:8000
+      AUTH_PROVIDER: ${AUTH_PROVIDER:-legacy}
+      KRONIAM_ISSUER: ${KRONIAM_ISSUER:-}
+      KRONIAM_AUDIENCE: ${KRONIAM_AUDIENCE:-}
+      KRONIAM_INTERNAL_URL: ${KRONIAM_INTERNAL_URL:-http://kroniam:8000}
+      KRONIAM_CLIENT_ID: ${KRONIAM_CLIENT_ID:-}
+      KRONIAM_CLIENT_SECRET_FILE: ${KRONIAM_CLIENT_SECRET_FILE:-}
       AUTH_JWT_PUBLIC_KEY_PATH: /app/auth_keys/public.pem
       AUTH_JWT_ALGORITHM: RS256
     ports:

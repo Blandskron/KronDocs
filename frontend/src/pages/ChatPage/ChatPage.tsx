@@ -45,6 +45,9 @@ export function ChatPage({ onNavigate }: PageProps) {
     selectedTemplateId,
     setSelectedTemplateId,
     agentRuns,
+    historyLoading: agentHistoryLoading,
+    historyFailed,
+    reloadHistory,
     agentQuota,
     executionMode,
     setExecutionMode,
@@ -62,9 +65,11 @@ export function ChatPage({ onNavigate }: PageProps) {
     handleAgentRetry,
     selectRun,
     dismissRun,
-  } = useAgentExecution(agentClient);
+  } = useAgentExecution(agentClient, documentExportClient, storageScope);
 
-  const transfers = useTransfers(documentTransferClient);
+  const transfers = useTransfers(documentTransferClient, {
+    visible: transfersOpen,
+  });
   const conversationsState = useConversations(storageScope, conversationClient);
   const {
     activeConversation,
@@ -108,16 +113,6 @@ export function ChatPage({ onNavigate }: PageProps) {
     busy: chat.isBusy,
     enabled: !isStarterState,
   });
-
-  useEffect(() => {
-    function openTransfers() {
-      setTransfersOpen(true);
-    }
-
-    window.addEventListener("blandskron:open-transfers", openTransfers);
-    return () =>
-      window.removeEventListener("blandskron:open-transfers", openTransfers);
-  }, []);
 
   async function handleNewConversation() {
     await createNewConversation();
@@ -274,6 +269,11 @@ export function ChatPage({ onNavigate }: PageProps) {
 
         {agentCapabilities?.agents_enabled && (
           <AgentHistoryList
+            key={storageScope}
+            busy={agentBusy}
+            loading={agentHistoryLoading}
+            failed={historyFailed}
+            onRetry={reloadHistory}
             runs={agentRuns}
             activeRunId={activeAgentRun?.run_id ?? null}
             onSelectRun={selectRun}
@@ -281,6 +281,10 @@ export function ChatPage({ onNavigate }: PageProps) {
         )}
 
         <AgentRunPanel
+          key={
+            activeAgentRun?.pending_approval?.approval_id ??
+            activeAgentRun?.run_id
+          }
           run={activeAgentRun}
           quota={agentQuota}
           analysis={agentAnalysis}
@@ -316,9 +320,11 @@ export function ChatPage({ onNavigate }: PageProps) {
         <TransferWarning
           warning={transfers.warning}
           onDismiss={transfers.dismissWarning}
+          onOpenHistory={() => setTransfersOpen(true)}
         />
         <TransferModal
           error={transfers.error}
+          notice={transfers.notice}
           isClearing={transfers.isClearing}
           hasMore={transfers.hasMore}
           onLoadMore={transfers.loadMore}

@@ -1,5 +1,6 @@
 import { BarChart3, Network } from "lucide-react";
 import type { VerifiedEvidenceRow } from "./studioExport.ts";
+import { Card } from "@/shared/ui/kds/Card.tsx";
 
 export interface ConceptNode {
   id: string;
@@ -47,10 +48,7 @@ export function VerifiedVisualsPanel({
   const maxVal = Math.max(1, ...rows.map((r) => Math.abs(r.value)));
 
   return (
-    <section
-      className="settings-ai-card"
-      aria-labelledby="studio-visuals-heading"
-    >
+    <Card aria-labelledby="studio-visuals-heading">
       <div className="settings-ai-card-title">
         <Network size={18} aria-hidden="true" />
         <h2 id="studio-visuals-heading">Visualizaciones deterministas</h2>
@@ -150,6 +148,6 @@ export function VerifiedVisualsPanel({
           </div>
         </div>
       </div>
-    </section>
+    </Card>
   );
 }

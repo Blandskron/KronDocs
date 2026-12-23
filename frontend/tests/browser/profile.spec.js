@@ -10,7 +10,7 @@ const initial = () => ({ profile_id: "synthetic-profile", user_id: "123", versio
 
 async function prepare(page, respond, beforeReady) {
   await page.addInitScript(({ token, user }) => {
-    window.__BLANDSKRON_CONFIG__ = Object.fromEntries(["AUTH", "PROFILE", "RAG_CHAT", "RAG_DOCUMENT", "DOCUMENT_SEARCH",
+    window.__BLANDSKRON_CONFIG__ = Object.fromEntries(["AUTH", "WORKSPACE_CONTROL", "PROFILE", "RAG_CHAT", "RAG_DOCUMENT", "DOCUMENT_SEARCH",
       "DOCUMENT_ACCESS", "DOCUMENT_LIBRARY", "DOCUMENT_TRANSFER", "DOCUMENT_EXPORT", "GOOGLE_DRIVE_IMPORT", "CONVERSATION"]
       .map((key) => [`VITE_${key}_BASE_URL`, `${location.origin}/test-api`]));
     localStorage.setItem("blandskron.auth", JSON.stringify({ access: token, refresh: "synthetic-refresh", username: "synthetic",
@@ -62,7 +62,7 @@ test("refresh during avatar upload preserves the contact draft and serializes wr
   await expect(page.getByLabel("Nombre Completo")).toHaveValue("Borrador sin guardar");
   expect(readTokens).not.toContain(`Bearer ${access("renewed")}`);
   await page.locator("form.profile-form").evaluate((form) => { form.requestSubmit(); form.requestSubmit(); });
-  await expect(page.getByRole("status")).toContainText("actualizado correctamente");
+  await expect(page.getByRole("status").filter({ hasText: "actualizado correctamente" })).toBeVisible();
   expect(writes).toBe(1);
   expect(errors).toEqual([]);
 });

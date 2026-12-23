@@ -10,7 +10,12 @@ export function readCsrfToken(
     .split(";")
     .map((part) => part.trim())
     .find((part) => part.startsWith(CSRF_COOKIE));
-  return match ? decodeURIComponent(match.slice(CSRF_COOKIE.length)) : null;
+  if (!match) return null;
+  try {
+    return decodeURIComponent(match.slice(CSRF_COOKIE.length));
+  } catch {
+    return null;
+  }
 }
 
 export function isUnsafeMethod(method: string | undefined) {
