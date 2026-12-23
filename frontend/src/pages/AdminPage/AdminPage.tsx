@@ -480,7 +480,7 @@ export function AdminPage() {
 
                 <AdminPanel
                   icon={FolderTree}
-                  title="Areas"
+                  title="Áreas"
                   subtitle="Estructura interna de la empresa."
                 >
                   <form className="admin-form" onSubmit={handleCreateArea}>
