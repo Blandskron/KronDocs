@@ -12,6 +12,17 @@ class ExportRepositoryPg:
     def __init__(self, session: Session, current_user: ExportUser) -> None:
         self._session = session
         self._owner_user_id = current_user.user_id
+        self._organization = current_user.organization
+        self._issuer = current_user.issuer
+
+    def _owned(self):
+        query = self._session.query(DocumentExportModel).filter_by(owner_user_id=self._owner_user_id)
+        if self._organization:
+            query = query.filter(
+                DocumentExportModel.metadata_["_kd_organization"].astext == self._organization,
+                DocumentExportModel.metadata_["_kd_issuer"].astext == self._issuer,
+            )
+        return query
 
     def validate_references(self, conversation_id: str | None, message_id: str | None) -> None:
         if not self._session.scalar(text("SELECT public.export_references_are_owned(:owner,:conversation,:message)"),
@@ -23,7 +34,7 @@ class ExportRepositoryPg:
     def operation(self, key):
         if key is None:
             return None
-        return self._session.query(DocumentExportModel).filter_by(owner_user_id=self._owner_user_id, operation_key=key).first()
+        return self._owned().filter_by(operation_key=key).first()
 
     def check_capacity(self, size):
         from app.config.export_limits import GLOBAL_BYTES, OWNER_BYTES, OWNER_COUNT
@@ -38,7 +49,12 @@ class ExportRepositoryPg:
             raise ExportConflictError("Export quota reached.")
 
     def create_export(self, **values):
-        export = DocumentExportModel(owner_user_id=self._owner_user_id, format="PDF", status="COMPLETED",
+        metadata = dict(values.pop("metadata_", {}) or {})
+        for key in ("_kd_organization", "_kd_issuer"):
+            metadata.pop(key, None)
+        if self._organization:
+            metadata.update(_kd_organization=self._organization, _kd_issuer=self._issuer)
+        export = DocumentExportModel(metadata_=metadata, owner_user_id=self._owner_user_id, format="PDF", status="COMPLETED",
                                      mime_type="application/pdf", storage_path="", **values)
         self._session.add(export)
         self._session.commit()
@@ -56,7 +72,7 @@ class ExportRepositoryPg:
 
     def get_export(self, export_id: str) -> DocumentExportModel | None:
         return (
-            self._session.query(DocumentExportModel)
+            self._owned()
             .filter(
                 DocumentExportModel.export_id == export_id,
                 DocumentExportModel.owner_user_id == self._owner_user_id,
@@ -67,13 +83,13 @@ class ExportRepositoryPg:
     def get_export_for_download(self, export_id):
         if not self._session.scalar(text("SELECT public.export_lock_owned(:id,:owner)"), {"id": export_id, "owner": self._owner_user_id}):
             return None
-        return (self._session.query(DocumentExportModel).options(undefer(DocumentExportModel.pdf_data))
+        return (self._owned().options(undefer(DocumentExportModel.pdf_data))
                 .filter(DocumentExportModel.export_id == export_id, DocumentExportModel.owner_user_id == self._owner_user_id)
                 .first())
 
     def list_exports(self, source_type=None, limit=20, before=None):
         from app.config.export_cursor import decode_cursor, encode_cursor
-        statement = self._session.query(DocumentExportModel).filter(DocumentExportModel.owner_user_id == self._owner_user_id)
+        statement = self._owned()
         if source_type:
             statement = statement.filter(DocumentExportModel.source_type == source_type)
         if before:

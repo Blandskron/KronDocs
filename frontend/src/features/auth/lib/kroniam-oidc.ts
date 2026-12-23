@@ -16,6 +16,7 @@ export interface KronIamDiscoveryDocument {
   issuer: string;
   authorization_endpoint: string;
   token_endpoint: string;
+  jwks_uri?: string;
   userinfo_endpoint?: string;
   end_session_endpoint?: string;
   revocation_endpoint?: string;
@@ -83,7 +84,8 @@ export async function fetchOidcDiscovery(
     !doc.issuer ||
     !doc.authorization_endpoint ||
     !doc.token_endpoint ||
-    doc.issuer.replace(/\/+$/, "") !== base
+    doc.issuer !== base ||
+    !doc.jwks_uri
   ) {
     throw new Error("Documento de descubrimiento OIDC de KronIAM no válido.");
   }
@@ -137,19 +139,18 @@ export function consumePkceCallback(
   storage.removeItem(PKCE_STORAGE_KEY);
 
   const error = searchParams.get("error");
-  if (error) {
-    const desc = searchParams.get("error_description") || error;
-    throw new Error(`Autenticación rechazada por KronIAM: ${desc}`);
-  }
-
   const code = (searchParams.get("code") || "").trim();
   const state = (searchParams.get("state") || "").trim();
-  const iss = (searchParams.get("iss") || "").trim();
+  const iss = searchParams.get("iss");
 
-  if (!code || !state) {
+  if ((!code && !error) || !state) {
     throw new Error("Respuesta OAuth incompleta: falta code o state.");
   }
-  if (iss && iss.replace(/\/+$/, "") !== expectedIssuer.replace(/\/+$/, "")) {
+  if (
+    !iss ||
+    iss !== expectedIssuer ||
+    searchParams.getAll("iss").length !== 1
+  ) {
     throw new Error("El emisor (iss) del callback OAuth no coincide.");
   }
   if (!raw) {
@@ -166,6 +167,11 @@ export function consumePkceCallback(
     throw new Error(
       "Estado PKCE inválido o expirado. Vuelve a iniciar sesión.",
     );
+  }
+
+  if (error) {
+    const desc = searchParams.get("error_description") || error;
+    throw new Error(`Autenticación rechazada por KronIAM: ${desc}`);
   }
 
   return { code, verifier: pkce.verifier, nonce: pkce.nonce };
@@ -212,12 +218,14 @@ export async function exchangeAuthorizationCode(
 export function buildRpInitiatedLogoutUrl(
   discovery: KronIamDiscoveryDocument,
   postLogoutRedirectUri: string,
+  clientId: string,
   idTokenHint?: string,
 ): string | null {
-  if (!discovery.end_session_endpoint) {
+  if (!discovery.end_session_endpoint || !clientId.trim()) {
     return null;
   }
   const params = new URLSearchParams({
+    client_id: clientId,
     post_logout_redirect_uri: postLogoutRedirectUri,
   });
   if (idTokenHint) {
@@ -228,4 +236,61 @@ export function buildRpInitiatedLogoutUrl(
 
 export function buildKronIamAccountUrl(issuer: string): string {
   return `${issuer.replace(/\/+$/, "")}/account/`;
+}
+
+export async function verifyIdToken(
+  discovery: KronIamDiscoveryDocument,
+  clientId: string,
+  nonce: string,
+  token?: string,
+) {
+  if (!token || !discovery.jwks_uri || !nonce)
+    throw new Error("Respuesta OIDC incompleta.");
+  const { jwtVerify, createRemoteJWKSet } = await import("jose");
+  const { payload } = await jwtVerify(
+    token,
+    createRemoteJWKSet(new URL(discovery.jwks_uri)),
+    {
+      algorithms: ["RS256"],
+      issuer: discovery.issuer,
+      audience: clientId,
+      requiredClaims: ["exp", "sub", "nonce", "organization"],
+    },
+  );
+  if (
+    payload.nonce !== nonce ||
+    !payload.sub?.trim() ||
+    typeof payload.organization !== "string" ||
+    !payload.organization.trim() ||
+    ((payload.azp !== undefined ||
+      (Array.isArray(payload.aud) && payload.aud.length > 1)) &&
+      payload.azp !== clientId)
+  )
+    throw new Error("Identidad OIDC inv�lida.");
+  return payload;
+}
+
+export async function renewKronIam(
+  issuer: string,
+  clientId: string,
+  refresh: string,
+) {
+  const doc = await fetchOidcDiscovery(issuer);
+  const response = await fetch(doc.token_endpoint, {
+    method: "POST",
+    body: new URLSearchParams({
+      grant_type: "refresh_token",
+      client_id: clientId,
+      refresh_token: refresh,
+    }),
+  });
+  if (!response.ok) throw new Error("Sesi�n caducada.");
+  const tokens: KronIamTokenResponse = await response.json();
+  if (!tokens.access_token || !tokens.refresh_token)
+    throw new Error("Renovaci�n incompleta.");
+  return {
+    access: tokens.access_token,
+    refresh: tokens.refresh_token,
+    user: undefined,
+  };
 }

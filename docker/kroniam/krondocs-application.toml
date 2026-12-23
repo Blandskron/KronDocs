@@ -21,10 +21,6 @@ name = "Area Leader"
 code = "user"
 name = "Standard User"
 
-[[roles]]
-code = "superadmin"
-name = "Platform Superadmin"
-
 [[clients]]
 name = "KronDocs Web"
 kind = "frontend"

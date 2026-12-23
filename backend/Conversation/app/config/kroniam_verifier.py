@@ -103,7 +103,12 @@ def _aud_matches(aud: object, expected: str) -> bool:
 
 
 def verify_kroniam_bearer(token: str) -> dict[str, Any]:
-    cached = _cache.get(token)
+    issuer = os.environ.get("KRONIAM_ISSUER", "").strip()
+    audience = os.environ.get("KRONIAM_AUDIENCE", "").strip()
+    if not issuer or not audience:
+        raise HTTPException(status_code=503, detail="Missing KronIAM issuer or audience.")
+    cache_key = json.dumps([issuer, audience, token])
+    cached = _cache.get(cache_key)
     if cached is not None:
         return cached
 
@@ -137,57 +142,39 @@ def verify_kroniam_bearer(token: str) -> dict[str, Any]:
     except (urllib.error.HTTPError, OSError, json.JSONDecodeError):
         raise HTTPException(status_code=503, detail="Identity provider unavailable.") from None
 
-    if not isinstance(payload, dict) or not payload.get("active"):
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid authentication token.",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
+    if not isinstance(payload, dict) or payload.get("active") is not True:
+        raise HTTPException(status_code=401, detail="Inactive token.")
+    if (
+        payload.get("iss") != issuer
+        or not _aud_matches(payload.get("aud"), audience)
+        or any(not isinstance(payload.get(k), str) or not payload[k].strip()
+               for k in ("sub", "organization"))
+        or not isinstance(payload.get("exp"), (int, float))
+        or not payload["exp"] > time.time()
+    ):
+        raise HTTPException(status_code=401, detail="Invalid token claims.")
 
-    expected_iss = os.environ.get("KRONIAM_ISSUER", "").strip().rstrip("/")
-    token_iss = str(payload.get("iss") or "").strip().rstrip("/")
-    if expected_iss and token_iss != expected_iss:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Token issuer mismatch.",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-    expected_aud = os.environ.get("KRONIAM_AUDIENCE", "http://localhost:3000").strip()
-    if not _aud_matches(payload.get("aud"), expected_aud):
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Token audience mismatch.",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-
-    sub = str(payload.get("sub") or "").strip()
-    if not sub:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid authentication token.",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-
-    raw_roles = payload.get("roles") if isinstance(payload.get("roles"), list) else []
-    roles = [str(r).strip() for r in raw_roles if str(r).strip()]
-    is_super = any(r.lower() == "superadmin" for r in roles)
-    active_tenant = str(payload.get("organization") or payload.get("org_id") or payload.get("active_tenant_id") or "default").strip()
-
+    # External roles never populate legacy groups or platform privileges.
+    sub = payload["sub"]
+    active_tenant = payload["organization"]
     normalized: dict[str, Any] = {
         "user_id": sub,
+        "iss": issuer,
+        "organization": active_tenant,
+        "exp": payload["exp"],
         "sub": sub,
         "email": str(payload.get("email") or ""),
         "username": str(payload.get("preferred_username") or payload.get("email") or sub),
-        "is_superuser": is_super,
-        "is_superadmin": is_super,
-        "roles": roles,
-        "groups": roles,
-        "grupos": roles,
-        "permissions": ["*"] if is_super else [],
-        "permisos": ["*"] if is_super else [],
+        "is_superuser": False,
+        "is_superadmin": False,
+        "roles": [],
+        "groups": [],
+        "grupos": [],
+        "permissions": [],
+        "permisos": [],
         "active_tenant_id": active_tenant,
         "tenant_memberships": [],
         "auth_provider": "kroniam",
     }
-    _cache.put(token, normalized)
+    _cache.put(cache_key, normalized)
     return normalized

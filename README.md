@@ -69,6 +69,7 @@ Recorrido narrado completo (`04:00 min`, `1280×800 HD`, audio AAC en español +
 | --- | --- |
 | [Marca y Design System](docs/BRAND_GUIDELINES.md) | Identidad KronDocs KDS, isotipo, paleta WCAG 2.2 AA, tipografía, tokens y adaptadores React. |
 | [Roadmap KronDocs](docs/ROADMAP.md) | Trabajo pendiente: adopción de KronDesignSystem y migración gradual hacia KronIAM. |
+| [KronIAM 1.0.0](docs/validacion-kroniam-1.0.0.md) | Validación aislada, configuración OIDC, exportación JSONL y límites de la prueba. El proveedor predeterminado sigue siendo `legacy`. |
 | [Arquitectura](docs/architecture.md) | Topología, límites de confianza, secuencia RAG/PDF y mapa de servicios. |
 | [Operación local](docs/operations.md) | Requisitos mínimos, modos de despliegue, respaldos, restauración, solución de problemas y desinstalación. |
 | [Verificación de entrega](docs/release/README.md) | Suite sintética, evidencias fechadas, auditoría de imágenes y alcance de CI. |

@@ -115,6 +115,10 @@ export const env = {
   ),
   authSessionMode,
   authProvider,
+  kroniamAudience: readEnv(
+    "VITE_KRONIAM_AUDIENCE",
+    "http://localhost:3000",
+  ).trim(),
   kroniamIssuer: trimTrailingSlash(readEnv("VITE_KRONIAM_ISSUER", "")),
   kroniamClientId: readEnv("VITE_KRONIAM_CLIENT_ID", "").trim(),
 };

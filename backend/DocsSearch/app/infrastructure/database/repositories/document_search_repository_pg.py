@@ -158,6 +158,8 @@ class DocumentSearchRepositoryPg:
                 or_(tenant_id.is_(None), tenant_id.in_(member_tenant_ids))
                 & or_(*(DocumentModel.metadata_.contains({"owner_groups": [group]}) for group in groups))
             )
+        if self._current_user.get("auth_provider") == "kroniam":
+            statement = statement.filter(tenant_id == self._current_user["active_tenant_id"])
         return statement.filter(or_(*clauses))
 
     def _sort_clause(self, sort: str):

@@ -29,7 +29,7 @@ class Settings(BaseSettings):
     kroniam_issuer: str = ""
     kroniam_internal_url: str = ""
     kroniam_introspect_url: str = ""
-    kroniam_audience: str = "http://localhost:3000"
+    kroniam_audience: str = ""
     kroniam_client_id: str = ""
     kroniam_client_secret: str = Field(default="", repr=False)
     kroniam_client_secret_file: str = ""

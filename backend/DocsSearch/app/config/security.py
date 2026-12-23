@@ -72,6 +72,8 @@ def user_id(user: dict) -> str:
 
 
 def is_superadmin_user(user: dict) -> bool:
+    if user.get("auth_provider") == "kroniam":
+        return False
     return bool(user.get("is_superadmin") or user.get("is_superuser") or "SUPERADMIN" in (user.get("roles") or []))
 
 

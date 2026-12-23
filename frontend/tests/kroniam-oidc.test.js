@@ -7,6 +7,7 @@ import {
   buildRpInitiatedLogoutUrl,
   consumePkceCallback,
   derivePkceS256Challenge,
+  verifyIdToken,
 } from "../src/features/auth/lib/kroniam-oidc.ts";
 
 function createMemoryStorage() {
@@ -84,9 +85,11 @@ test("RP-Initiated Logout and KronIAM /account/ URL helpers format cleanly", () 
       end_session_endpoint: "http://localhost:8085/oauth/logout",
     },
     "http://localhost:3000/login",
+    "web",
     "id-tok-hint",
   );
   assert.ok(logoutUrl);
+  assert.equal(new URL(logoutUrl).searchParams.get("client_id"), "web");
   const parsed = new URL(logoutUrl);
   assert.equal(
     parsed.searchParams.get("post_logout_redirect_uri"),
@@ -96,5 +99,67 @@ test("RP-Initiated Logout and KronIAM /account/ URL helpers format cleanly", () 
   assert.equal(
     buildKronIamAccountUrl("http://localhost:8085/"),
     "http://localhost:8085/account/",
+  );
+});
+
+test("callbacks require issuer even on denial", () => {
+  for (const result of [{ error: "access_denied" }, { code: "code" }]) {
+    const storage = { getItem: () => null, removeItem: () => {} };
+    assert.throws(
+      () =>
+        consumePkceCallback(
+          new URLSearchParams({ ...result, state: "s" }),
+          "https://iam.example.test",
+          storage,
+        ),
+      /iss/,
+    );
+  }
+});
+
+test("ID Token requires a trusted RS256 signature, issuer, audience, expiry and nonce", async (t) => {
+  const { generateKeyPair, exportJWK, SignJWT } = await import("jose");
+  const { createServer } = await import("node:http");
+  const key = await generateKeyPair("RS256");
+  const jwk = await exportJWK(key.publicKey);
+  const server = createServer((_, response) => {
+    response.setHeader("content-type", "application/json");
+    response.end(
+      JSON.stringify({ keys: [{ ...jwk, kid: "test", alg: "RS256" }] }),
+    );
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  t.after(() => server.close());
+  const doc = {
+    issuer: "https://iam.example.test",
+    jwks_uri: "http://127.0.0.1:" + server.address().port + "/keys",
+  };
+  const valid = {
+    iss: doc.issuer,
+    aud: "web",
+    exp: Math.floor(Date.now() / 1000) + 60,
+    nonce: "expected",
+    organization: "A",
+    sub: "person",
+  };
+  const token = (claims, signer = key.privateKey) =>
+    new SignJWT(claims)
+      .setProtectedHeader({ alg: "RS256", kid: "test" })
+      .sign(signer);
+  const verify = async (value) =>
+    verifyIdToken(doc, "web", "expected", await value);
+  assert.equal((await verify(token(valid))).sub, "person");
+  for (const override of [
+    { iss: "other" },
+    { aud: "other" },
+    { exp: 1 },
+    { exp: undefined },
+    { nonce: "other" },
+    { organization: undefined },
+  ]) {
+    await assert.rejects(verify(token({ ...valid, ...override })));
+  }
+  await assert.rejects(
+    verify(token(valid, (await generateKeyPair("RS256")).privateKey)),
   );
 });

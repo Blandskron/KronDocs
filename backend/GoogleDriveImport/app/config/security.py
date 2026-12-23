@@ -57,7 +57,7 @@ def require_authenticated_user(
     if settings.auth_provider == "kroniam":
         claims = introspect_kroniam_token(credentials.credentials, settings)
         principal_id = str(claims["sub"]).strip()
-        tenant = claims.get("org_id") or claims.get("active_tenant_id")
+        tenant = claims["organization"]
         if tenant is not None and (not isinstance(tenant, str) or not 1 <= len(tenant) <= 128 or not tenant.isprintable()):
             raise HTTPException(status_code=401, detail="Invalid authentication token.")
         user = DriveUser(principal_id, "", tenant, auth_provider="kroniam")

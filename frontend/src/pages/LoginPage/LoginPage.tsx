@@ -6,6 +6,7 @@ import {
 } from "@/features/auth/api/auth.api.ts";
 import {
   buildAuthorizationRedirect,
+  verifyIdToken,
   consumePkceCallback,
   exchangeAuthorizationCode,
   fetchOidcDiscovery,
@@ -88,7 +89,7 @@ export function LoginPage() {
             "Configura VITE_KRONIAM_ISSUER y VITE_KRONIAM_CLIENT_ID.",
           );
         }
-        const { code, verifier } = consumePkceCallback(
+        const { code, verifier, nonce } = consumePkceCallback(
           params,
           env.kroniamIssuer,
         );
@@ -99,24 +100,19 @@ export function LoginPage() {
             clientId: env.kroniamClientId,
             redirectUri: `${window.location.origin}/auth/callback`,
             postLogoutRedirectUri: `${window.location.origin}/login`,
-            resource: window.location.origin,
+            resource: env.kroniamAudience,
           },
           discovery,
           code,
           verifier,
         );
-        let userInfo: Record<string, unknown> = {};
-        if (discovery.userinfo_endpoint) {
-          const resp = await fetch(discovery.userinfo_endpoint, {
-            headers: {
-              Authorization: `Bearer ${tokens.access_token}`,
-              Accept: "application/json",
-            },
-          });
-          if (resp.ok) {
-            userInfo = (await resp.json()) as Record<string, unknown>;
-          }
-        }
+        const identity = await verifyIdToken(
+          discovery,
+          env.kroniamClientId,
+          nonce,
+          tokens.id_token,
+        );
+        const userInfo = identity;
         const normalized = normalizeAuthUser({
           id: String(userInfo.sub || ""),
           email: String(userInfo.email || ""),
@@ -166,7 +162,7 @@ export function LoginPage() {
           clientId: env.kroniamClientId,
           redirectUri: `${window.location.origin}/auth/callback`,
           postLogoutRedirectUri: `${window.location.origin}/login`,
-          resource: window.location.origin,
+          resource: env.kroniamAudience,
         },
         discovery,
       );
