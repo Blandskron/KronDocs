@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
-import { Icon } from "@/shared/ui/kds/Icon.tsx";
+import { Spinner } from "@/shared/ui/kds/Loading.tsx";
 import { EmptyState } from "@/shared/ui/EmptyState.tsx";
 import { ErrorState } from "@/shared/ui/ErrorState.tsx";
-import { LoaderCircle, type LucideIcon } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import { Button } from "./Button/Button.tsx";
 
 export function PageState({
@@ -44,7 +44,7 @@ export function PageState({
     return (
       <main className="page-state" id="main-content" tabIndex={-1}>
         <div role="status">
-          <Icon icon={LoaderCircle} className="loading-icon" size="large" />
+          <Spinner size="large" />
           <h1>{title}</h1>
           {description && <p>{description}</p>}
         </div>

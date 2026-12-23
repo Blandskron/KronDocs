@@ -62,7 +62,7 @@ test("refresh during avatar upload preserves the contact draft and serializes wr
   await expect(page.getByLabel("Nombre Completo")).toHaveValue("Borrador sin guardar");
   expect(readTokens).not.toContain(`Bearer ${access("renewed")}`);
   await page.locator("form.profile-form").evaluate((form) => { form.requestSubmit(); form.requestSubmit(); });
-  await expect(page.getByRole("status")).toContainText("actualizado correctamente");
+  await expect(page.getByRole("status").filter({ hasText: "actualizado correctamente" })).toBeVisible();
   expect(writes).toBe(1);
   expect(errors).toEqual([]);
 });

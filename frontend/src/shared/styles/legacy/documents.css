@@ -489,18 +489,12 @@
   font-size: 12px;
 }
 
-.workflow-actions,
-.workflow-pagination {
+.workflow-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   margin: 14px 0;
-}
-
-.workflow-pagination {
-  color: var(--foreground-muted);
-  font-size: 12px;
 }
 
 .status-badge {

@@ -332,3 +332,111 @@ import { ErrorState } from "@/shared/ui/ErrorState.tsx";
   onRetry={() => window.location.reload()}
 />;
 ```
+
+## Spinner y Skeleton
+
+[Spinner y Skeleton](Loading.tsx) usan `.k-spinner` y `.k-skeleton` con [loading.css](../../styles/extensions/loading.css). Se detienen con `prefers-reduced-motion`.
+
+```tsx
+import { Skeleton, Spinner } from "@/shared/ui/kds/Loading.tsx";
+
+<p role="status">
+  <Spinner size="compact" /> Cargando historial…
+</p>
+<div aria-busy="true"><Skeleton lines={3} /></div>
+```
+
+- El texto anuncia la espera y el Spinner queda decorativo. Usa `label` solo si no hay texto visible.
+- Skeleton siempre es decorativo. Úsalo cuando conozcas la forma del contenido que va a llegar.
+- `PageState` con `loading` ya incluye el Spinner y el texto en `role="status"`.
+
+## Progress
+
+[Progress](Progress.tsx) es un `<progress>` nativo (extensión FB-16 en [progress.css](../../styles/extensions/progress.css)).
+
+```tsx
+import { Progress } from "@/shared/ui/kds/Progress.tsx";
+
+<Progress label={`Progreso de ${file.name}`} value={percent} />
+<Progress label="Preparando la descarga" />
+```
+
+- `label` es obligatorio e incluye el objeto. Sin un `value` numérico la barra es indeterminada: no inventes un porcentaje.
+- Es para tareas que avanzan. Las métricas y los gráficos de Studio no son progreso.
+
+## Pagination
+
+[Pagination](Pagination.tsx) recorre páginas dentro de un `nav` con `.k-nav`. Para listas acumulativas usa [LibraryPagination](../../../features/document-library/ui/LibraryPagination.tsx), que añade el siguiente tramo con «Cargar más» y ofrece reintentar. Comparten [pagination.css](../../styles/extensions/pagination.css).
+
+```tsx
+import { Pagination } from "@/shared/ui/kds/Pagination.tsx";
+
+<Pagination
+  label="Paginación de auditoría"
+  status={`${offset + 1}–${offset + items.length} de ${total}`}
+  busy={loading}
+  hasPrevious={offset > 0}
+  hasNext={offset + limit < total}
+  onPrevious={() => goTo(offset - limit)}
+  onNext={() => goTo(offset + limit)}
+/>;
+```
+
+- `status` se anuncia al cambiar. Con una sola página solo se muestra el resumen.
+- Los botones no disponibles usan `aria-disabled` y no ejecutan la acción, así el foco no se pierde. Mantén montado el componente y conserva el total mientras llega la página.
+
+## Toast
+
+[ToastProvider y useToast](../Toast.tsx) muestran avisos globales (extensión FB-01 en [toast.css](../../styles/extensions/toast.css)). El proveedor está en `app/main.tsx`.
+
+```tsx
+import { useToast } from "@/shared/ui/Toast.tsx";
+
+const notify = useToast();
+notify({ message: "Parámetros actualizados.", status: "success" });
+```
+
+- La región `role="status"` está siempre montada y nunca toma el foco. Un mensaje repetido se renueva y se ven tres como máximo.
+- `info` y `success` se cierran a los 6 segundos y esperan mientras tengan el puntero o el foco. `warning` y `error` permanecen hasta cerrarlos.
+- Confirma acciones terminadas. Un error que bloquea una tarea va junto a ella con `InlineAlert` o `Field`.
+- Un `Dialog` abierto vuelve inerte el resto de la página: dentro de él usa `InlineAlert`.
+
+## FormSection
+
+[FormSection](FormSection.tsx) agrupa campos relacionados con título, ayuda y acciones ([form-section.css](../../styles/extensions/form-section.css)).
+
+```tsx
+import { FormSection } from "@/shared/ui/kds/FormSection.tsx";
+
+<form onSubmit={save}>
+  <FormSection
+    title="Contacto"
+    description="Usamos estos datos para avisarte."
+    actions={<Button type="submit">Guardar</Button>}
+  >
+    <Field label="Correo">
+      <TextInput type="email" autoComplete="email" />
+    </Field>
+  </FormSection>
+</form>;
+```
+
+- No crea un `form`. Ajusta `headingLevel` a la jerarquía de la página. Para opciones excluyentes usa `RadioGroup`, que aporta `fieldset` y `legend`.
+
+## Tooltip
+
+[Tooltip](../Tooltip.tsx) añade una descripción breve a un control (extensión FB-12 en [tooltip.css](../../styles/extensions/tooltip.css)) sin cargar `interactions.js`.
+
+```tsx
+import { Tooltip } from "@/shared/ui/Tooltip.tsx";
+
+<Tooltip content="Descarga una copia en PDF">
+  <IconButton aria-label="Descargar">
+    <Icon icon={Download} />
+  </IconButton>
+</Tooltip>;
+```
+
+- Aparece con el puntero o el foco de teclado y Escape lo cierra sin cerrar el diálogo que lo contiene (WCAG 1.4.13).
+- Complementa el nombre accesible, no lo sustituye. En pantallas táctiles no aparece: no pongas ahí información imprescindible.
+- No lo combines con `title`. Un control con `disabled` no recibe foco y no puede mostrarlo.

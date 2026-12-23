@@ -65,6 +65,7 @@
     width: 28%;
   }
   .audit-pagination {
+    margin: 0;
     justify-content: space-between;
     border-top: 1px solid var(--kron-divider);
   }

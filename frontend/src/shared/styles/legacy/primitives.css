@@ -307,7 +307,6 @@
   color: var(--foreground-muted);
 }
 
-.loading-icon,
 .typing svg {
   animation: spin 1s linear infinite;
 }

@@ -1,0 +1,21 @@
+/* Paginación por páginas y por «Cargar más». */
+:where(.kron) .kd-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--kron-space-2);
+  align-items: center;
+  margin-block: 14px;
+  color: var(--foreground-muted);
+  font-size: 12px;
+}
+
+.kron .kd-pagination .k-alert {
+  flex: 1 1 100%;
+}
+
+/* KDS solo atenúa :disabled. Aquí el botón conserva el foco y no actúa. */
+.kron .kd-pagination .k-button[aria-disabled="true"] {
+  opacity: var(--kron-disabled);
+  cursor: not-allowed;
+  text-decoration: none;
+}

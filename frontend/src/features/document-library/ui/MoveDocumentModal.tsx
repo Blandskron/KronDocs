@@ -75,7 +75,7 @@ export function MoveDocumentModal({
           )}
           <LibraryPagination
             page={page}
-            label="carpetas raíz"
+            label="carpetas raíz cargadas"
             onLoadMore={onLoadMore}
           />
         </div>

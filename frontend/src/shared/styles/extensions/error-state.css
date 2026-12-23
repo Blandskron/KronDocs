@@ -8,7 +8,7 @@
   gap: var(--kron-space-3);
   padding: var(--kron-space-6, 2rem) var(--kron-space-4);
   border: 1px solid
-    color-mix(in srgb, var(--kron-error) 40%, var(--kron-border));
+    color-mix(in srgb, var(--kron-error) 40%, var(--kron-divider));
   border-radius: var(--kron-radius);
   background: color-mix(in srgb, var(--kron-error) 5%, var(--kron-surface));
   color: var(--kron-text);
@@ -52,7 +52,7 @@
 
 .kron .kd-error-state__description {
   margin: 0;
-  color: var(--kron-muted);
+  color: var(--kron-secondary);
 }
 
 .kron .kd-error-state__actions {

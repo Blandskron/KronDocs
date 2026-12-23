@@ -39,8 +39,8 @@ test("transfer modal renders more than six rows, zero bytes and pagination contr
       { transferId: "b", filename: "b.txt", sizeBytes: null, status: "FAILED", progress: 40, direction: "DOWNLOAD", createdAt: "", metadata: { error: "Sin conexión sintética" } },
     ] }));
     assert.match(rows, /512 B/); assert.match(rows, /<time[^>]*dateTime="2026-12-17T10:00:00Z"/i);
-    assert.match(rows, /role="progressbar"/); assert.match(rows, /aria-valuenow="15"/); assert.match(rows, /aria-label="Progreso de a.txt"/);
-    assert.equal((rows.match(/role="progressbar"/g) || []).length, 1, "los terminales no muestran barra");
+    assert.match(rows, /<progress[^>]*aria-label="Progreso de a.txt"[^>]*max="100"[^>]*value="15"/);
+    assert.equal((rows.match(/<progress/g) || []).length, 1, "los terminales no muestran barra");
     assert.match(rows, /data-status="error"[^>]*>[\s\S]*?Fallido/); assert.match(rows, /Sin conexión sintética/); assert.match(rows, /Descarga/);
     const { TransferWarning } = await server.ssrLoadModule("/src/shared/components/TransferModal/TransferWarning.tsx");
     const warning = renderToStaticMarkup(React.createElement(TransferWarning, { warning: "No se pudo actualizar el historial" }));
