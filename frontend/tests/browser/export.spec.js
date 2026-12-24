@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { mockKronIam } from "./fixtures/kroniam.js";
 
 const identity = { id: 123, username: "synthetic", email: "identity@example.com", display_name: "Persona sintética",
   active_tenant_id: "tenant-one", active_role: "USER", active_permissions: ["use_chat"],
@@ -9,20 +10,20 @@ const row = (id, status = "COMPLETED") => ({ export_id: id, title: "Documento " 
 
 async function prepare(page, respond) {
   await page.addInitScript(({ token, user }) => {
-    window.__BLANDSKRON_CONFIG__ = Object.fromEntries(["AUTH", "WORKSPACE_CONTROL", "PROFILE", "RAG_CHAT", "RAG_DOCUMENT", "DOCUMENT_SEARCH",
+    window.__BLANDSKRON_CONFIG__ = Object.fromEntries(["WORKSPACE_CONTROL", "PROFILE", "RAG_CHAT", "RAG_DOCUMENT", "DOCUMENT_SEARCH",
       "DOCUMENT_ACCESS", "DOCUMENT_LIBRARY", "DOCUMENT_TRANSFER", "DOCUMENT_EXPORT", "GOOGLE_DRIVE_IMPORT", "CONVERSATION"]
       .map((key) => [`VITE_${key}_BASE_URL`, `${location.origin}/test-api`]));
-    localStorage.setItem("blandskron.auth", JSON.stringify({ access: token, refresh: "synthetic-refresh", username: "synthetic",
+    localStorage.setItem("blandskron.auth", JSON.stringify({ access: token, refresh: "synthetic-refresh",
       user: { id: user.id, username: user.username, displayName: user.display_name, activeTenantId: "tenant-one",
         activeTenantRole: "USER", permissions: ["use_chat"], tenantMemberships: user.tenant_memberships } }));
   }, { token: access("first"), user: identity });
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
+  await mockKronIam(page, () => ({ access: access("renewed") }));
   await page.route("**/test-api/**", async (route) => {
     const url = new URL(route.request().url()), path = url.pathname;
     const json = (body, status = 200) => route.fulfill({ status, json: body });
-    if (path.endsWith("/api/users/me/")) return json(identity);
-    if (path.endsWith("/api/users/token/refresh/")) return json({ access: access("renewed") });
+    if (path.endsWith("/api/workspace/me/")) return json(identity);
     if (path.endsWith("/api/v1/profile")) return json({ user_id: "123", profile_id: null, version: 0, additional_info: {} });
     if (path.endsWith("/api/v1/transfers")) return json({ items: [], limit: 50, offset: 0, has_more: false });
     if (path.endsWith("/api/v1/conversations")) return json([{ conversation_id: "remote-chat", title: "Chat sintético" }]);

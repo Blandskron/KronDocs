@@ -17,8 +17,6 @@ services:
     depends_on:
       database-schema:
         condition: service_completed_successfully
-      auth-service:
-        condition: service_healthy
 
   profile-service:
     build:
@@ -35,18 +33,9 @@ services:
       DB_POOL_MIN_SIZE: ${PROFILE_DB_POOL_MIN_SIZE:-1}
       DB_POOL_MAX_SIZE: ${PROFILE_DB_POOL_MAX_SIZE:-10}
       DB_TIMEOUT_SECONDS: ${PROFILE_DB_TIMEOUT_SECONDS:-30}
-      AUTH_PROVIDER: ${AUTH_PROVIDER:-legacy}
-      KRONIAM_ISSUER: ${KRONIAM_ISSUER:-}
-      KRONIAM_AUDIENCE: ${KRONIAM_AUDIENCE:-}
-      KRONIAM_INTERNAL_URL: ${KRONIAM_INTERNAL_URL:-http://kroniam:8000}
-      KRONIAM_CLIENT_ID: ${KRONIAM_CLIENT_ID:-}
-      KRONIAM_CLIENT_SECRET_FILE: ${KRONIAM_CLIENT_SECRET_FILE:-}
-      AUTH_JWT_PUBLIC_KEY_PATH: /app/auth_keys/public.pem
-      AUTH_JWT_ALGORITHM: RS256
+      AUTH_IDENTITY_URL: http://workspace-control-service:8000/api/workspace/me/
     ports:
       - "127.0.0.1:8015:8000"
-    volumes:
-      - auth_verification_keys:/app/auth_keys:ro
     read_only: true
     mem_limit: 768m
     cpus: 2.0
@@ -68,7 +57,7 @@ services:
     depends_on:
       profile-db-role:
         condition: service_completed_successfully
-      auth-service:
+      workspace-control-service:
         condition: service_healthy
 
   profile-tests:
@@ -81,7 +70,6 @@ services:
       PROFILE_TEST_RUNTIME_PASSWORD: ${PROFILE_DB_PASSWORD:-blandskron-local-profile}
       PGPASSWORD: ${POSTGRES_PASSWORD:-}
     volumes:
-      - ../../scripts/profile:/profile-checks:ro
       - ../../scripts/database/profile:/profile-db:ro
     depends_on:
       profile-db-role:

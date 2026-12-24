@@ -43,7 +43,7 @@ class DocumentDeleteResponse(BaseModel):
 class DocumentAssignmentCreateRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    assigned_to_user_id: str = Field(min_length=1, max_length=19, pattern=r"^[1-9][0-9]*$")
+    assigned_to_user_id: str = Field(min_length=1, max_length=128, pattern=r"^[\x21-\x7e]+$")
     allow_download: bool = True
     due_at: datetime | None = None
     metadata: dict[str, Any] = Field(default_factory=dict)

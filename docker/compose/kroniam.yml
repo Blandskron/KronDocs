@@ -1,66 +1,78 @@
-# Optional Docker Compose overlay for isolated KronIAM preview (ADR-008, KIAM-F0-T02).
-# Base `docker compose up -d --build` remains 100% unaffected unless `--profile kroniam-preview` is enabled.
-# Usage:
-#   docker compose -f compose.yaml -f docker/compose/kroniam.yml --profile kroniam-preview up -d
-# Bootstrap owner + application (first run):
-#   docker compose -f compose.yaml -f docker/compose/kroniam.yml --profile kroniam-preview exec kroniam kroniam create-owner --email admin@krondocs.local --name "KronDocs Admin" --password-file <file> --exists-ok
-#   docker compose -f compose.yaml -f docker/compose/kroniam.yml --profile kroniam-preview exec kroniam sh -c 'cp /etc/kroniam/krondocs-application.toml /data/krondocs-application.toml && kroniam register-application /data/krondocs-application.toml'
+# KronIAM is the only identity provider (ADR-008). It runs with its own database, role and secrets.
+x-kroniam: &kroniam
+  image: blandskron/kroniam:1.0.0@sha256:ed891092c202f29339f5c445661fee2bd3cf5195a5e9b549771a83d5cca75c7e
+  read_only: true
+  cap_drop: ["ALL"]
+  security_opt: ["no-new-privileges:true"]
+  tmpfs:
+    - /tmp:rw,noexec,nosuid,nodev,size=16777216,uid=10001,gid=10001,mode=0700
+  mem_limit: 512m
+  cpus: 1.0
+  pids_limit: 128
+
+x-kroniam-environment: &kroniam-environment
+  KRONIAM_PROFILE: local
+  KRONIAM_PUBLIC_URL: ${KRONIAM_PUBLIC_URL:-http://localhost:${KRONIAM_HOST_PORT:-8085}}
+  KRONIAM_INTERNAL_URL: http://kroniam:8000
+  KRONIAM_DATABASE_URL_FILE: /run/kroniam-secrets/database_url
+  KRONIAM_MASTER_KEY_FILE: /run/kroniam-secrets/master_key
+  KRONIAM_SECRET_KEY_FILE: /run/kroniam-secrets/secret_key
+  KRONIAM_DATA_DIR: /data
+  KRONIAM_PORT: "8000"
+  KRONIAM_AUTO_MIGRATE: "true"
+  KRONIAM_LOG_LEVEL: ${LOG_LEVEL:-INFO}
 
 services:
   kroniam-db-init:
     image: ${COMPOSE_PROJECT_NAME}-postgres
     pull_policy: never
-    profiles: ["kroniam-preview"]
     environment:
       PGPASSWORD: ${POSTGRES_PASSWORD:-}
-      KRONIAM_DB_PASSWORD: ${KRONIAM_DB_PASSWORD:-}
     volumes:
-      - ./scripts/database/kroniam:/kroniam-db:ro
+      - ../../scripts/database/kroniam:/kroniam-db:ro
       - runtime_secrets:/run/blandskron-secrets:ro
+      - kroniam_secrets:/run/kroniam-secrets:ro
     command:
       [
         "sh",
         "-c",
-        "export PGPASSWORD=\"$${PGPASSWORD:-$$(cat /run/blandskron-secrets/postgres_password)}\" && export KRONIAM_DB_PASSWORD=\"$${KRONIAM_DB_PASSWORD:-$$(cat /run/blandskron-secrets/kroniam_db_password)}\" && exec psql -h postgres -U postgres -d documents_db -v ON_ERROR_STOP=1 -f /kroniam-db/init_db.sql",
+        "export PGPASSWORD=\"$${PGPASSWORD:-$$(cat /run/blandskron-secrets/postgres_password)}\" && export KRONIAM_DB_PASSWORD=\"$$(cat /run/kroniam-secrets/db_password)\" && exec psql -h postgres -U postgres -d documents_db -v ON_ERROR_STOP=1 -f /kroniam-db/init_db.sql",
       ]
     depends_on:
-      postgres:
-        condition: service_healthy
-      secrets-init:
+      database-schema:
         condition: service_completed_successfully
 
   kroniam:
-    image: blandskron/kroniam:1.0.0@sha256:ed891092c202f29339f5c445661fee2bd3cf5195a5e9b549771a83d5cca75c7e
-    profiles: ["kroniam-preview"]
-    container_name: kroniam-preview
-    read_only: true
-    cap_drop: ["ALL"]
-    security_opt: ["no-new-privileges:true"]
-    tmpfs:
-      - /tmp:rw,noexec,nosuid,nodev,size=16777216,uid=10001,gid=10001,mode=0700
-    environment:
-      KRONIAM_PROFILE: local
-      KRONIAM_PUBLIC_URL: ${KRONIAM_PUBLIC_URL:-http://localhost:${KRONIAM_HOST_PORT:-8085}}
-      KRONIAM_INTERNAL_URL: ${KRONIAM_INTERNAL_URL:-http://kroniam:8000}
-      KRONIAM_DATABASE_URL_FILE: /run/blandskron-secrets/kroniam_database_url
-      KRONIAM_MASTER_KEY_FILE: /run/blandskron-secrets/kroniam_master_key
-      KRONIAM_SECRET_KEY_FILE: /run/blandskron-secrets/kroniam_secret_key
-      KRONIAM_DATA_DIR: /data
-      KRONIAM_PORT: "8000"
-      KRONIAM_AUTO_MIGRATE: "true"
-      KRONIAM_LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    <<: *kroniam
+    container_name: krondocs-kroniam
+    environment: *kroniam-environment
     ports:
       - "127.0.0.1:${KRONIAM_HOST_PORT:-8085}:8000"
     volumes:
       - kroniam_data:/data
-      - runtime_secrets:/run/blandskron-secrets:ro
-      - ./docker/kroniam:/etc/kroniam:ro
-    mem_limit: 512m
-    cpus: 1.0
-    pids_limit: 128
+      - kroniam_secrets:/run/kroniam-secrets:ro
     depends_on:
       kroniam-db-init:
         condition: service_completed_successfully
+
+  # Creates the owner and registers KronDocs; safe to repeat on every start.
+  kroniam-bootstrap:
+    <<: *kroniam
+    environment:
+      <<: *kroniam-environment
+      KRONIAM_BOOTSTRAP_OWNER_EMAIL: ${INITIAL_ADMIN_EMAIL:-admin@krondocs.local}
+      KRONIAM_BOOTSTRAP_OWNER_NAME: ${INITIAL_ADMIN_NAME:-Administrador KronDocs}
+    entrypoint: ["sh", "/etc/kroniam/bootstrap_kroniam.sh"]
+    command: []
+    volumes:
+      - kroniam_data:/data
+      - kroniam_secrets:/run/kroniam-secrets:ro
+      - identity_credentials:/run/krondocs-identity
+      - identity_web:/run/krondocs-web
+      - ../kroniam:/etc/kroniam:ro
+    depends_on:
+      kroniam:
+        condition: service_healthy
 
 volumes:
   kroniam_data:

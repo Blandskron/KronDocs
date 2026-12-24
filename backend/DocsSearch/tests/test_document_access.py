@@ -1,24 +1,19 @@
 from os import environ
 from uuid import uuid4
 
-import jwt
 import pytest
-from cryptography.hazmat.primitives import serialization
-from cryptography.hazmat.primitives.asymmetric import rsa
-from fastapi import HTTPException
-from fastapi.security import HTTPAuthorizationCredentials
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 from sqlalchemy import create_engine, event, text
 from sqlalchemy.exc import ProgrammingError
 from sqlalchemy.orm import Session
 
+from identity_support import bearer, identity
 from app.application.documents.use_cases.build_chat_context import BuildChatContext
 from app.application.documents.use_cases.get_document_chunks import GetDocumentChunks
 from app.application.documents.use_cases.get_document_detail import GetDocumentDetail
 from app.config.database import get_session
-from app.config.security import require_authenticated_user
-from app.config.settings import Settings, get_settings
+from app.config.settings import get_settings
 from app.domain.documents import DocumentNotFoundError, InvalidDocumentSelectionError
 from app.infrastructure.database.repositories.document_search_repository_pg import DocumentSearchRepositoryPg
 from app.interfaces.api.v1.schemas.document_search_schema import ChatSelectionRequest
@@ -29,7 +24,7 @@ from app.main import app
     "SELECT storage_path FROM documents LIMIT 0",
     "SELECT processing_error FROM documents LIMIT 0",
     "SELECT embedding FROM document_embeddings LIMIT 0",
-    "SELECT * FROM auth_user LIMIT 0",
+    "SELECT * FROM workspace_principals LIMIT 0",
     "UPDATE documents SET filename = filename WHERE false",
     "DELETE FROM document_embeddings WHERE false",
     "CREATE TABLE public.synthetic_search_probe (id integer)",
@@ -44,36 +39,6 @@ def test_runtime_connection_rejects_unauthorized_operations(statement):
             assert error.value.orig.sqlstate == "42501"
     finally:
         engine.dispose()
-
-
-@pytest.fixture(scope="module")
-def signing_key():
-    return rsa.generate_private_key(public_exponent=65537, key_size=2048)
-
-
-@pytest.mark.parametrize("claims", [
-    {"exp": 4102444800},
-    {"user_id": 42},
-    {"user_id": True, "exp": 4102444800},
-    {"user_id": "42", "exp": 4102444800},
-    {"user_id": 0, "exp": 4102444800},
-    {"user_id": 42, "exp": 0},
-    {"user_id": 42, "exp": []},
-    {"user_id": 42, "exp": 4102444800, "token_type": "refresh"},
-])
-def test_rejects_invalid_jwt(signing_key, tmp_path, claims):
-    public_key = tmp_path / "public.pem"
-    public_key.write_bytes(signing_key.public_key().public_bytes(
-        serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo,
-    ))
-    token = jwt.encode({"token_type": "access", "sub": "42", "username": "42", **claims}, signing_key, algorithm="RS256")
-    with pytest.raises(HTTPException) as error:
-        require_authenticated_user(
-            HTTPAuthorizationCredentials(scheme="Bearer", credentials=token),
-            Settings(auth_jwt_public_key_path=str(public_key)),
-        )
-    assert error.value.status_code == 401
-    assert error.value.headers == {"WWW-Authenticate": "Bearer"}
 
 
 @pytest.fixture
@@ -120,7 +85,7 @@ def records():
 def test_permissions_apply_to_all_search_surfaces(records):
     session, ids, tenant, marker = records
     session.execute(text("SET LOCAL ROLE document_search_runtime"))
-    actor = {"user_id": 42, "groups": ["readers"], "tenant_memberships": [{"tenant_id": tenant}]}
+    actor = identity(42, groups=["readers"], tenant_memberships=[{"tenant_id": tenant, "role": "USER"}])
     repository = DocumentSearchRepositoryPg(session, actor)
     page = repository.search(query=marker)
     allowed = {ids[kind] for kind in ("owned", "legacy", "group", "assigned", "managed")}
@@ -140,17 +105,15 @@ def test_permissions_apply_to_all_search_surfaces(records):
         with pytest.raises(InvalidDocumentSelectionError):
             BuildChatContext(repository).execute([ids["owned"], document_id])
 
-    assert DocumentSearchRepositoryPg(session, {"user_id": 43}).get_by_id(ids["owned"]) is None
-    tenant_admin = DocumentSearchRepositoryPg(session, {
-        "user_id": 44, "tenant_memberships": [{"tenant_id": tenant, "role": "TENANT_ADMIN"}],
-    })
+    assert DocumentSearchRepositoryPg(session, identity(43, active_tenant_id=tenant)).get_by_id(ids["owned"]) is None
+    tenant_admin = DocumentSearchRepositoryPg(session, identity(44, tenant_memberships=[{"tenant_id": tenant, "role": "TENANT_ADMIN"}]))
     assert tenant_admin.get_by_id(ids["group"]) is not None
     assert tenant_admin.get_by_id(ids["foreign"]) is None
 
 
 def test_revocation_removes_assignment_access_for_sender_and_recipient(records):
-    session, ids, _, marker = records
-    repository = DocumentSearchRepositoryPg(session, {"user_id": 42})
+    session, ids, tenant, marker = records
+    repository = DocumentSearchRepositoryPg(session, identity(42, active_tenant_id=tenant))
     session.execute(text("UPDATE document_assignments SET status = 'CANCELLED' WHERE document_id = :id"), {"id": ids["assigned"]})
     session.execute(text("UPDATE document_assignments SET status = 'EXPIRED' WHERE document_id = :id"), {"id": ids["managed"]})
     session.execute(text("SET LOCAL ROLE document_search_runtime"))
@@ -164,9 +127,9 @@ def test_revocation_removes_assignment_access_for_sender_and_recipient(records):
 
 
 def test_search_paginates_ties_without_queries_per_document(records):
-    session, ids, _, marker = records
+    session, ids, tenant, marker = records
     session.execute(text("SET LOCAL ROLE document_search_runtime"))
-    repository = DocumentSearchRepositoryPg(session, {"user_id": 42})
+    repository = DocumentSearchRepositoryPg(session, identity(42, active_tenant_id=tenant))
     expected = sorted(ids[kind] for kind in ("owned", "legacy", "assigned", "managed"))
     queries = []
     connection = session.connection()
@@ -212,8 +175,8 @@ def test_chat_selection_accepts_maximum_size():
     assert selection.document_ids == documents
 
 
-def test_http_document_contract(records, signing_key, tmp_path, monkeypatch):
-    session, ids, _, marker = records
+def test_http_document_contract(records, monkeypatch):
+    session, ids, tenant, marker = records
     owned = ids["owned"]
     private_value = "synthetic-internal-diagnostic"
     content = f"{marker} " + "x" * 400
@@ -226,17 +189,10 @@ def test_http_document_contract(records, signing_key, tmp_path, monkeypatch):
         WHERE document_id = :id
     """), {"id": owned, "value": private_value, "content": f"\t{content}\n"})
     session.execute(text("SET LOCAL ROLE document_search_runtime"))
-    public_key = tmp_path / "public.pem"
-    public_key.write_bytes(signing_key.public_key().public_bytes(
-        serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo,
-    ))
-    settings = get_settings().model_copy(update={"auth_jwt_public_key_path": str(public_key)})
-    token = jwt.encode({"user_id": 42, "exp": 4102444800, "token_type": "access"}, signing_key, algorithm="RS256")
-    monkeypatch.setitem(app.dependency_overrides, get_settings, lambda: settings)
     monkeypatch.setitem(app.dependency_overrides, get_session, lambda: session)
     base = "/api/v1/documents"
 
-    with TestClient(app, headers={"Authorization": f"Bearer {token}"}) as client:
+    with TestClient(app, headers=bearer(42, active_tenant_id=tenant)) as client:
         for route in ("/api/v1/health", "/api/v1/health/db"):
             assert client.get(route).json() == {"status": "ok"}
         search = client.get(f"{base}/search", params={"q": marker})

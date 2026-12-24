@@ -6,15 +6,15 @@ Lee el [README](README.md), las [reglas raíz](../../AGENTS.md) y la [verificaci
 
 ## Límites del componente
 
-- Perfil/contacto/avatar pertenecen a este servicio; identidad, credenciales y membresías pertenecen a Auth. No escribir identidad de Auth desde el repositorio de perfiles.
+- Perfil/contacto/avatar pertenecen a este servicio; la [identidad](../../docs/identidad.md) y las credenciales pertenecen a KronIAM, y las membresías a WorkspaceControl. No escribir identidad desde el repositorio de perfiles.
 - La API y el repositorio solo permiten el perfil propio; ningún rol administrativo amplía el dueño. No reintroducir listados globales ni IDs de destino. `/static` está retirado. Avatar privado JPEG en PostgreSQL (máximo 1 MiB); lectura propia autenticada y consumidor blob con limpieza.
-- Conserva el contrato JWT de Auth y comprueba cuenta activa y huella de contraseña en cada petición; no devuelvas ni registres esa huella. La consulta solo debe devolver un booleano. El contrato HTTP real se prueba con `scripts/profile/verify_auth_contract.py`, además de los JWT sintéticos de la suite.
-- Usa `profile_identity_is_current` con el rol `profile_runtime`, sin SELECT directo sobre Auth. Su propietario NOLOGIN conserva el lock de identidad; no ampliar EXECUTE a PUBLIC ni herencia/membresías. Provisiona tras migrar Auth, con el SQL transaccional/verificador. Prueba SET ROLE desde una conexión runtime real: una sesión superusuaria con SET LOCAL ROLE no demuestra su denegación. Mantén la disposición de los avisos de imagen en la verificación de entrega; no ocultar el vendorizado de pip por no ser una distribución instalada.
+- Comprueba en cada petición que la persona siga activa. La consulta solo debe devolver un booleano.
+- Usa la función privada de vigencia con el rol `profile_runtime`, sin SELECT directo sobre identidad. Su propietario NOLOGIN conserva el lock de identidad; no ampliar EXECUTE a PUBLIC ni herencia/membresías. Provisiona con el SQL transaccional/verificador. Prueba SET ROLE desde una conexión runtime real: una sesión superusuaria con SET LOCAL ROLE no demuestra su denegación. Mantén la disposición de los avisos de imagen en la verificación de entrega; no ocultar el vendorizado de pip por no ser una distribución instalada.
 - GET devuelve la versión y PUT exige `expected_version`: no introducir escrituras ciegas, reintentos automáticos de conflictos ni timestamps como sustituto de la versión. Conserva FOR SHARE de identidad hasta commit/cierre y prueba ambos órdenes frente a revocaciones. Cualquier cambio de campos debe respetar omisión/null/vaciado y los límites documentados.
 - Aplica cambios de esquema por `scripts/database/run_all.sql`; ejecuta el preflight agregado antes de migrar. Preserva las filas heredadas y prueba actualización/repetición en esquema anterior. Los tests entre conexiones usan datos sintéticos confirmados mediante commit con limpieza verificada; los demás pueden usar rollback.
 - Revisa juntos rutas, esquemas, caso de uso, repositorio, SQL y consumidores (`features/profile`, `ProfilePage`, `AuthProvider`, `Sidebar`). Una URL de avatar privada requiere adaptar `<img>` mediante el cliente autorizado.
 - Antes de cambiar almacenamiento o relaciones, inventaría referencias y huérfanos. No borres uploads ni datos antiguos indiscriminadamente. Conserva rollback, recuperación y compatibilidad explícita.
-- JWT de prueba con clave temporal; archivos e identidades sintéticos. No montes uploads reales para ensayar fallos o límites, ni imprimas tokens, `.env`, cuerpos de perfil o claves.
+- Usa archivos e identidades sintéticos. No montes uploads reales para ensayar fallos o límites, ni imprimas tokens, `.env`, cuerpos de perfil o claves.
 
 ## Verificación
 

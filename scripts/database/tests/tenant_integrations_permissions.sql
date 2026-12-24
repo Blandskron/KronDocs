@@ -1,5 +1,5 @@
 -- Verificación SQL sintética de tenant_integrations: columnas aditivas, unicidad por tenant,
--- borrado en cascada, permisos de auth_runtime y lectura mínima de rag_chat_runtime (R1-01).
+-- borrado en cascada, permisos de workspace_control_runtime y lectura mínima de rag_chat_runtime (R1-01).
 \set ON_ERROR_STOP on
 
 BEGIN;
@@ -26,8 +26,8 @@ INSERT INTO public.tenants (tenant_id, name)
 VALUES ('r1-tenant-a', 'Synthetic Tenant A'),
        ('r1-tenant-b', 'Synthetic Tenant B');
 
--- 3. Verificar que auth_runtime puede crear, leer y actualizar filas de tenant_integrations.
-SET LOCAL ROLE auth_runtime;
+-- 3. Verificar que workspace_control_runtime puede crear, leer y actualizar filas de tenant_integrations.
+SET LOCAL ROLE workspace_control_runtime;
 
 INSERT INTO public.tenant_integrations (
     tenant_id, provider, status, config, secrets_encrypted, updated_by_user_id

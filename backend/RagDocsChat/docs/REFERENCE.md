@@ -3,14 +3,14 @@
 > Evidencia transversal fechada: [verificación de entrega](../../../docs/release/README.md). Runtime Python sin pip/ensurepip; comprobación del grafo durante el build, herramientas en test/audit. Los escaneos fechados anteriores conservan su valor histórico y no describen esta imagen.
 
 ## Overview
-RagDocsChat es un microservicio basado en FastAPI que permite realizar chat conversacional con contexto recuperado de documentos mediante técnicas RAG (Retrieval-Augmented Generation). Integra búsqueda semántica de fragmentos relevantes y generación de respuestas con LLM, soportando autenticación JWT y persistencia en PostgreSQL.
+RagDocsChat es un microservicio basado en FastAPI que permite realizar chat conversacional con contexto recuperado de documentos mediante técnicas RAG (Retrieval-Augmented Generation). Integra búsqueda semántica de fragmentos relevantes y generación de respuestas con LLM, soportando autenticación de KronIAM y persistencia en PostgreSQL.
 
 ## Features
 - Endpoint de chat con contexto documental (RAG)
 - Recuperación semántica de fragmentos relevantes (vector search)
 - Generación de respuestas con LLM
 - Soporte para múltiples documentos y sesiones
-- Endpoints autenticados vía JWT
+- Endpoints autenticados con KronIAM
 - Health checks (servicio, base de datos, AI)
 - CORS para integración frontend
 
@@ -36,7 +36,7 @@ Chat usa JSON con la sesión activa. Studio genera borradores sin sesión compar
 
 Con `?stream=true` el servidor devuelve `text/event-stream`. Se reciben `meta` (estado y fuentes), eventos `delta` y finalmente `done` (respuesta completa). Si la generación falla después de anunciar el contexto o falla PostgreSQL durante el flujo, el evento terminal `error` incluye `provider_status` y `detail`. Descarta los deltas sin `done`. Una interrupción del proveedor no guarda un turno parcial. Si la recuperación falla antes de generar, `meta` indica el estado de contingencia y la respuesta de ayuda termina con `done`.
 
-Autenticación inválida devuelve 401 y la falta de permiso devuelve 403. Antes de iniciar la respuesta, la indisponibilidad de Auth o una configuración inválida del proveedor seleccionado devuelve 503. Una integración seleccionada de Ollama o compatible deshabilitada no redirige el contexto a Groq.
+Autenticación inválida devuelve 401 y la falta de permiso devuelve 403. Antes de iniciar la respuesta, la indisponibilidad de la identidad o una configuración inválida del proveedor seleccionado devuelve 503. Una integración seleccionada de Ollama o compatible deshabilitada no redirige el contexto a Groq.
 
 La pregunta admite hasta 4096 caracteres. La sesión y cada ID documental admiten hasta 128 caracteres, con un máximo de 12 IDs por consulta. Los valores fuera de esos límites devuelven `422`.
 
@@ -65,7 +65,7 @@ El modelo recibe hasta 24 fragmentos de 1200 caracteres cada uno y las ocho preg
 - `filename`: str | None
 
 ## Authentication
-El endpoint de chat requiere un token de acceso de Auth en `Authorization: Bearer <token>`, con firma RSA válida, `user_id` entero positivo y `exp` entero vigente. El usuario también debe tener el permiso activo `use_chat`, acceso global o el rol de superadministrador.
+El endpoint de chat requiere un token de acceso de KronIAM en `Authorization: Bearer <token>`. El usuario también debe tener el permiso activo `use_chat`, acceso global o el rol de superadministrador.
 
 La búsqueda semántica y los resúmenes aplican el mismo filtro documental antes de enviar fragmentos a Groq. Las asignaciones canceladas o expiradas dejan de conceder acceso. El contexto de historial incluye las preguntas previas del mismo usuario y sesión. Las respuestas anteriores se conservan en la base, pero se excluyen del contexto porque pueden contener datos de documentos cuyo acceso cambió.
 
@@ -107,9 +107,9 @@ curl http://localhost:8002/api/v1/health/db
 curl http://localhost:8002/api/v1/health/ai
 ```
 
-Compose pasa las variables de Groq y búsqueda de forma explícita. CORS admite `http://localhost:3000` y `http://127.0.0.1:3000` por defecto. Para otro origen de desarrollo, configura `RAG_CHAT_CORS_ORIGINS` como arreglo JSON. En ejecución directa, instala `requirements.txt` desde este directorio, configura `DATABASE_URL` y `AUTH_JWT_PUBLIC_KEY_PATH` y ejecuta `python -m uvicorn app.main:app --port 8002`. La aplicación lee el entorno del proceso y el `.env` de este directorio.
+Compose pasa las variables de Groq y búsqueda de forma explícita. CORS admite `http://localhost:3000` y `http://127.0.0.1:3000` por defecto. Para otro origen de desarrollo, configura `RAG_CHAT_CORS_ORIGINS` como arreglo JSON. En ejecución directa, instala `requirements.txt` desde este directorio, configura `DATABASE_URL` y `AUTH_IDENTITY_URL` y ejecuta `python -m uvicorn app.main:app --port 8002`. La aplicación lee el entorno del proceso y el `.env` de este directorio.
 
-Compose provisiona `rag_chat_runtime` después de preparar el esquema. El rol puede leer los mensajes de usuario propios desde `conversation_messages` (fuente principal de contexto conversacional) con compatibilidad de lectura/inserción en `chat_messages` para sesiones legadas, además de las columnas necesarias para recuperar fragmentos y comprobar permisos. Para cambiar la contraseña local, configura `RAG_CHAT_DB_PASSWORD` y vuelve a ejecutar el comando de arranque. Fuera de Compose, usa ese rol en `DATABASE_URL`. El contenedor corre como UID 10003 y su sonda de arranque comprueba PostgreSQL y la clave pública.
+Compose provisiona `rag_chat_runtime` después de preparar el esquema. El rol puede leer los mensajes de usuario propios desde `conversation_messages` (fuente principal de contexto conversacional) con compatibilidad de lectura/inserción en `chat_messages` para sesiones legadas, además de las columnas necesarias para recuperar fragmentos y comprobar permisos. Para cambiar la contraseña local, configura `RAG_CHAT_DB_PASSWORD` y vuelve a ejecutar el comando de arranque. Fuera de Compose, usa ese rol en `DATABASE_URL`. El contenedor corre como UID 10003 y su sonda de arranque comprueba PostgreSQL.
 
 Ejecuta las pruebas con el stack local. La imagen de pruebas prepara registros sintéticos con una conexión separada, cambia al rol de ejecución para las consultas del servicio y revierte los datos al terminar. Los proveedores se simulan.
 
@@ -149,4 +149,4 @@ Trivy también reportó CVE-2025-47273 para `setuptools 70.3.0`, versión declar
 
 ## Identidad vigente
 
-Antes de autorizar, el servicio valida el JWT y consulta el perfil actual de Auth en `AUTH_IDENTITY_URL` (Compose: `http://auth-service:8001/api/users/me/`; ejecución directa: loopback 8001). Usa grupos, membresías y privilegios actuales, incluidos sus alias heredados. Auth rechaza cuentas inactivas, eliminadas o con contraseña cambiada. Error de autenticación: 401; Auth indisponible o respuesta inválida: 503. No hay caché, proxies de entorno ni redirecciones del Bearer. El timeout de socket es de cinco segundos. Las pruebas unitarias simulan Auth; la verificación transversal comprueba revocación con Auth/PostgreSQL reales.
+La identidad viene de KronIAM a través de WorkspaceControl. El contrato común, sus respuestas 401, 403 y 503 y `AUTH_IDENTITY_URL` están en [Identidad y acceso](../../../docs/identidad.md).

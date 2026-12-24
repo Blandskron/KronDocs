@@ -1,8 +1,4 @@
-from pathlib import Path
-
 import pytest
-from cryptography.hazmat.primitives import serialization
-from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
@@ -23,16 +19,6 @@ class _DummySession:
         return None
 
 
-def _write_rsa_public_key(path: Path) -> Path:
-    private_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
-    pem = private_key.public_key().public_bytes(
-        encoding=serialization.Encoding.PEM,
-        format=serialization.PublicFormat.SubjectPublicKeyInfo,
-    )
-    path.write_bytes(pem)
-    return path
-
-
 def test_health_endpoint_returns_ok():
     client = TestClient(app)
     response = client.get("/api/v1/health")
@@ -40,14 +26,10 @@ def test_health_endpoint_returns_ok():
     assert response.json() == {"status": "ok"}
 
 
-def test_health_db_succeeds_with_valid_key_and_tables(tmp_path: Path):
-    key_path = _write_rsa_public_key(tmp_path / "public.pem")
+def test_health_db_succeeds_with_kroniam_client_and_tables(settings):
     dummy_session = _DummySession()
     app.dependency_overrides[get_session] = lambda: dummy_session
-    app.dependency_overrides[get_settings] = lambda: Settings(
-        auth_provider="legacy",
-        auth_jwt_public_key_path=str(key_path),
-    )
+    app.dependency_overrides[get_settings] = lambda: settings
     try:
         client = TestClient(app)
         response = client.get("/api/v1/health/db")
@@ -60,13 +42,10 @@ def test_health_db_succeeds_with_valid_key_and_tables(tmp_path: Path):
         app.dependency_overrides.clear()
 
 
-def test_health_db_returns_503_when_public_key_missing(tmp_path: Path):
+def test_health_db_returns_503_without_kroniam_client():
     dummy_session = _DummySession()
     app.dependency_overrides[get_session] = lambda: dummy_session
-    app.dependency_overrides[get_settings] = lambda: Settings(
-        auth_provider="legacy",
-        auth_jwt_public_key_path=str(tmp_path / "missing.pem"),
-    )
+    app.dependency_overrides[get_settings] = lambda: Settings(kroniam_issuer="http://kroniam.test")
     try:
         client = TestClient(app)
         response = client.get("/api/v1/health/db")
@@ -76,8 +55,6 @@ def test_health_db_returns_503_when_public_key_missing(tmp_path: Path):
         app.dependency_overrides.clear()
 
 
-def test_settings_rejects_invalid_auth_provider_and_pool_bounds():
-    with pytest.raises(ValidationError):
-        Settings(auth_provider="dual")  # type: ignore[arg-type]
+def test_settings_rejects_invalid_pool_bounds():
     with pytest.raises(ValidationError):
         Settings(db_pool_min_size=10, db_pool_max_size=2)

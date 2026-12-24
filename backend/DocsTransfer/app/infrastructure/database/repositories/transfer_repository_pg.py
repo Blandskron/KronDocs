@@ -110,6 +110,8 @@ class TransferRepositoryPg:
 
     def _accessible_documents(self):
         statement = self._session.query(DocumentModel.document_id)
+        tenant = func.coalesce(DocumentModel.tenant_id, DocumentModel.metadata_["tenant_id"].astext)
+        statement = statement.filter(tenant == self._current_user.get("active_tenant_id"))
         if is_superadmin_user(self._current_user):
             return statement
         assignment = DocumentAssignmentModel
@@ -120,7 +122,6 @@ class TransferRepositoryPg:
                 assignment.assigned_by_user_id == self._owner_user_id),
         ).exists()
         owner = func.coalesce(DocumentModel.owner_user_id, DocumentModel.metadata_["owner_user_id"].astext)
-        tenant = func.coalesce(DocumentModel.tenant_id, DocumentModel.metadata_["tenant_id"].astext)
         clauses = [owner == self._owner_user_id, active_assignment]
         admin_tenants = tenant_ids_for_role(self._current_user, "TENANT_ADMIN")
         if admin_tenants:
@@ -131,6 +132,4 @@ class TransferRepositoryPg:
                               if membership.get("tenant_id")]
             clauses.append(or_(tenant.is_(None), tenant.in_(member_tenants))
                            & or_(*(DocumentModel.metadata_.contains({"owner_groups": [group]}) for group in groups)))
-        if self._current_user.get("auth_provider") == "kroniam":
-            statement = statement.filter(tenant == self._current_user["active_tenant_id"])
         return statement.filter(or_(*clauses))

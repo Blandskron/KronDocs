@@ -1,12 +1,10 @@
-"""Migration, real auth_runtime logins and HTTP conflicts in a disposable DB."""
+"""Migration and real workspace_control_runtime logins in a disposable DB."""
 
 import os
-import sys
 import time
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from unittest.mock import patch
 
 import psycopg
 
@@ -24,22 +22,14 @@ class AreaRelations(unittest.TestCase):
             password=os.environ["PLAT_TEST_ADMIN_PASSWORD"],
             autocommit=True,
         )
-        cls.assignment_sql = Path("/tmp/tenant-assignments.sql").read_text()
-        cls.area_sql = Path("/tmp/tenant-areas.sql").read_text()
+        cls.assignment_sql = Path("/database-scripts/constraints/002_tenant_assignments.sql").read_text()
+        cls.area_sql = Path("/database-scripts/constraints/003_tenant_area_relations.sql").read_text()
         cls.admin.execute(
-            "GRANT SELECT,INSERT,UPDATE,DELETE ON tenants,tenant_areas,tenant_memberships,tenant_groups,tenant_group_permissions,tenant_user_groups TO auth_runtime"
+            "GRANT SELECT,INSERT,UPDATE,DELETE ON tenants,tenant_areas,tenant_memberships,tenant_groups,tenant_group_permissions,tenant_user_groups TO workspace_control_runtime"
         )
-        sys.path.insert(0, "/app")
-        os.environ.setdefault("DJANGO_SETTINGS_MODULE", "core.settings")
-        import django
-
-        django.setup()
 
     @classmethod
     def tearDownClass(cls):
-        from django.db import connections
-
-        connections.close_all()
         cls.admin.close()
 
     def apply(self):
@@ -73,11 +63,11 @@ class AreaRelations(unittest.TestCase):
     def runtime(self):
         c = psycopg.connect(
             **self.options,
-            user="auth_runtime",
-            password=os.environ["POSTGRES_PASSWORD"],
+            user="workspace_control_runtime",
+            password=os.environ["PGPASSWORD"],
         )
         c.execute("SET statement_timeout='5s'")
-        self.assertEqual(c.execute("SELECT current_user").fetchone()[0], "auth_runtime")
+        self.assertEqual(c.execute("SELECT current_user").fetchone()[0], "workspace_control_runtime")
         return c
 
     def test_rejects_foreign_parent_and_membership(self):
@@ -299,53 +289,6 @@ class AreaRelations(unittest.TestCase):
             )
         finally:
             self.admin.execute("ROLLBACK")
-
-    def test_http_tenant_delete_preserves_document(self):
-        from django.contrib.auth.models import User
-        from rest_framework.test import APIRequestFactory, force_authenticate
-        from users.views import TenantViewSet
-
-        request = APIRequestFactory().delete("/api/tenants/a/")
-        force_authenticate(request, User(id=1, username="synthetic", is_superuser=True))
-        response = TenantViewSet.as_view({"delete": "destroy"}, basename="tenant")(
-            request, pk="a"
-        )
-        self.assertEqual(response.status_code, 204)
-        self.assertEqual(
-            self.admin.execute(
-                "SELECT tenant_id,owner_area_id,owner_user_id,storage_path FROM documents"
-            ).fetchone(),
-            (None, None, "owner", "synthetic"),
-        )
-
-    def test_http_conflict_after_parent_disappears(self):
-        from django.contrib.auth.models import User
-        from rest_framework.test import APIRequestFactory, force_authenticate
-        from users.models import TenantArea
-        from users.serializers import TenantAreaSerializer
-        from users.views import TenantAreaViewSet
-
-        create = TenantAreaSerializer.create
-
-        def disappear(serializer, data):
-            self.admin.execute("DELETE FROM tenant_areas WHERE area_id='root'")
-            return create(serializer, data)
-
-        request = APIRequestFactory().post(
-            "/api/tenant-areas/",
-            {"tenant": "a", "name": "new", "parent_area": "root"},
-            format="json",
-        )
-        force_authenticate(request, User(id=1, username="synthetic", is_superuser=True))
-        with patch.object(TenantAreaSerializer, "create", disappear):
-            response = TenantAreaViewSet.as_view(
-                {"post": "create"}, basename="tenant-area"
-            )(request)
-        self.assertEqual(response.status_code, 409)
-        self.assertNotIn("root", str(response.data))
-        self.assertFalse(TenantArea.objects.filter(name="new").exists())
-        # The failed transaction/connection must be reusable on the next request.
-        self.assertEqual(TenantArea.objects.filter(tenant_id="b").count(), 1)
 
 
 if __name__ == "__main__":

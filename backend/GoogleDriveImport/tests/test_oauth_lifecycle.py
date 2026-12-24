@@ -58,12 +58,12 @@ class Provider:
 
 
 @pytest.fixture
-def lifecycle(runtime_url, signing_keys, identities):
-    settings = Settings(database_url=runtime_url, auth_jwt_public_key_path=signing_keys[1],
+def lifecycle(runtime_url, identities):
+    settings = Settings(database_url=runtime_url,
                         google_drive_enabled=True, google_oauth_client_id="synthetic-client",
                         google_oauth_client_secret="synthetic-secret", google_token_encryption_key="a" * 48)
     database = Database(runtime_url)
-    user = DriveUser(str(identities["owner"]), identities["fingerprint"], identities["tenant"])
+    user = DriveUser(identities["owner"], identities["tenant"])
     repo = GoogleDriveRepository(database, user)
     provider = Provider()
     use_case = ManageGoogleDriveImports(repo, provider, None, TokenCipher.from_settings(settings), settings)
@@ -89,12 +89,12 @@ def test_invalid_attempt_does_not_contact_provider(lifecycle, engine, identities
     if mutation == "wrong_verifier":
         verifier = "x" * 43
     if mutation in {"other_owner", "tenant"}:
-        context.repo._user = DriveUser(str(identities["other"]) if mutation == "other_owner" else context.user.user_id,
-                                      context.user.fingerprint, None if mutation == "tenant" else context.user.tenant_id)
+        context.repo._user = DriveUser(identities["other"] if mutation == "other_owner" else context.user.user_id,
+                                      None if mutation == "tenant" else context.user.tenant_id)
         if mutation == "tenant":
             # Keep the alternate identity authorized but prove the attempt binding is different.
             with engine.begin() as c:
-                c.execute(text("UPDATE auth_user SET is_superuser=true WHERE id=:id"), {"id": identities["owner"]})
+                c.execute(text("UPDATE workspace_principals SET is_platform_admin=true WHERE principal_id=:id"), {"id": identities["owner"]})
     if mutation == "expired":
         with engine.begin() as c:
             c.execute(text("UPDATE google_drive_oauth_attempts SET expires_at=now()-interval '1 second' WHERE owner_user_id=:u"), {"u": context.user.user_id})

@@ -1,10 +1,6 @@
 import logging
-from pathlib import Path
 from typing import Literal
 
-from cryptography.exceptions import UnsupportedAlgorithm
-from cryptography.hazmat.primitives.asymmetric.rsa import RSAPublicKey
-from cryptography.hazmat.primitives.serialization import load_pem_public_key
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from sqlalchemy import text
@@ -12,6 +8,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.config.database import get_session
+from app.config.kroniam import client_credentials
 from app.config.settings import Settings, get_settings
 
 router = APIRouter()
@@ -43,7 +40,7 @@ def health() -> dict[str, str]:
     "/health/db",
     response_model=HealthResponse,
     responses={
-        503: {"description": "Auth public key, schema, permissions or database unavailable."},
+        503: {"description": "KronIAM client, schema, permissions or database unavailable."},
     },
 )
 def health_db(
@@ -51,13 +48,10 @@ def health_db(
     settings: Settings = Depends(get_settings),
 ) -> dict[str, str]:
     try:
-        if settings.auth_provider == "legacy":
-            key = load_pem_public_key(Path(settings.auth_jwt_public_key_path).read_bytes())
-            if not isinstance(key, RSAPublicKey):
-                raise ValueError("RSA public key required.")
+        client_credentials(settings)
         for table in REQUIRED_TABLES:
             session.execute(text(f"SELECT 1 FROM public.{table} LIMIT 0"))
-    except (OSError, ValueError, UnsupportedAlgorithm, SQLAlchemyError) as exc:
+    except (HTTPException, SQLAlchemyError) as exc:
         logger.warning(
             "Readiness failed: %s sqlstate=%s",
             type(exc).__name__,

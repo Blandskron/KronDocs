@@ -1,10 +1,10 @@
 from uuid import uuid4
 
-import jwt
 import pytest
 from sqlalchemy import event, text
 from sqlalchemy.orm import Session
 
+from identity_support import bearer
 from app.config.database import get_session
 from app.main import app
 
@@ -14,10 +14,10 @@ TERMINAL = {"COMPLETED", "FAILED", "CANCELLED"}
 
 
 @pytest.fixture
-def records(configured_client, signing_key, engine):
+def records(configured_client, engine):
     client, _ = configured_client
     owner = int(uuid4().hex[:12], 16)
-    headers = {"Authorization": "Bearer " + jwt.encode({"user_id": owner, "exp": 4102444800, "token_type": "access"}, signing_key, algorithm="RS256")}
+    headers = bearer(owner)
     with engine.connect() as connection:
         transaction = connection.begin()
         try:

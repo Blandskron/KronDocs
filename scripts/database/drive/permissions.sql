@@ -12,7 +12,6 @@ GRANT UPDATE (version,lease_token,lease_until,processed_files,failed_files,statu
 GRANT SELECT ON public.google_drive_import_files TO drive_runtime;
 GRANT INSERT (import_id,google_file_id,filename,mime_type,export_mime_type,size_bytes,status,document_id,metadata,error_message) ON public.google_drive_import_files TO drive_runtime;
 GRANT UPDATE (filename,mime_type,export_mime_type,size_bytes,status,document_id,metadata,error_message,updated_at) ON public.google_drive_import_files TO drive_runtime;
-GRANT SELECT (id,is_active,password,is_superuser) ON public.auth_user TO drive_helper_owner;
 GRANT SELECT (principal_id,status,is_platform_admin) ON public.workspace_principals TO drive_helper_owner;
 GRANT SELECT (tenant_id,status) ON public.tenants TO drive_helper_owner;
 GRANT SELECT (tenant_id,user_id,status) ON public.tenant_memberships TO drive_helper_owner;
@@ -22,17 +21,18 @@ GRANT SELECT (group_id,permission_code) ON public.tenant_group_permissions TO dr
 GRANT SELECT (document_id,owner_user_id) ON public.documents TO drive_helper_owner;
 GRANT SELECT (folder_id,parent_folder_id,owner_user_id) ON public.document_folders TO drive_helper_owner;
 GRANT SELECT (folder_id,document_id) ON public.document_folder_items TO drive_helper_owner;
-GRANT UPDATE (id) ON public.auth_user TO drive_helper_owner;
 GRANT UPDATE (principal_id) ON public.workspace_principals TO drive_helper_owner;
 GRANT UPDATE (document_id) ON public.documents TO drive_helper_owner;
 GRANT UPDATE (folder_id) ON public.document_folders TO drive_helper_owner;
 GRANT INSERT (folder_id,document_id,owner_user_id) ON public.document_folder_items TO drive_helper_owner;
 
-CREATE OR REPLACE FUNCTION public.drive_identity_is_current(identifier bigint,fingerprint text)
-RETURNS boolean LANGUAGE plpgsql VOLATILE STRICT SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $$
+DROP FUNCTION IF EXISTS public.drive_identity_is_current(bigint,text), public.drive_access_is_allowed(bigint,text);
+-- Installations created before KronIAM keep public.auth_user as history: no service role may read it.
+DO $$
 BEGIN
-    RETURN EXISTS(SELECT 1 FROM public.auth_user u WHERE u.id=identifier AND u.is_active IS TRUE
-                  AND upper(md5(u.password))=fingerprint FOR SHARE OF u);
+    IF to_regclass('public.auth_user') IS NOT NULL THEN
+        REVOKE ALL ON public.auth_user FROM drive_runtime, drive_helper_owner;
+    END IF;
 END $$;
 
 CREATE OR REPLACE FUNCTION public.drive_principal_is_active(principal_identifier text)
@@ -41,18 +41,6 @@ BEGIN
     RETURN EXISTS(SELECT 1 FROM public.workspace_principals wp WHERE wp.principal_id=principal_identifier
                   AND wp.status='ACTIVE' FOR SHARE OF wp);
 END $$;
-
-CREATE OR REPLACE FUNCTION public.drive_access_is_allowed(identifier bigint,requested_tenant text)
-RETURNS boolean LANGUAGE sql VOLATILE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $$
-    SELECT EXISTS(SELECT 1 FROM public.auth_user u WHERE u.id=identifier AND u.is_active IS TRUE AND
-      (u.is_superuser IS TRUE OR EXISTS(
-        SELECT 1 FROM public.tenant_memberships m JOIN public.tenants t ON t.tenant_id=m.tenant_id
-        JOIN public.tenant_user_groups ug ON ug.user_id=m.user_id AND ug.tenant_id=m.tenant_id
-        JOIN public.tenant_groups g ON g.group_id=ug.group_id AND g.tenant_id=ug.tenant_id
-        JOIN public.tenant_group_permissions p ON p.group_id=g.group_id
-        WHERE m.user_id=identifier::text AND m.tenant_id=requested_tenant AND m.status='ACTIVE' AND t.status='ACTIVE'
-          AND p.permission_code IN ('use_google_drive','*'))));
-$$;
 
 CREATE OR REPLACE FUNCTION public.drive_principal_access_is_allowed(principal_identifier text,requested_tenant text)
 RETURNS boolean LANGUAGE sql VOLATILE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $$
@@ -94,15 +82,9 @@ BEGIN
     RETURN TRUE;
 EXCEPTION WHEN foreign_key_violation THEN RETURN FALSE;
 END $$;
-ALTER FUNCTION public.drive_identity_is_current(bigint,text) OWNER TO drive_helper_owner;
-REVOKE ALL ON FUNCTION public.drive_identity_is_current(bigint,text) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION public.drive_identity_is_current(bigint,text) TO drive_runtime;
 ALTER FUNCTION public.drive_principal_is_active(text) OWNER TO drive_helper_owner;
 REVOKE ALL ON FUNCTION public.drive_principal_is_active(text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.drive_principal_is_active(text) TO drive_runtime;
-ALTER FUNCTION public.drive_access_is_allowed(bigint,text) OWNER TO drive_helper_owner;
-REVOKE ALL ON FUNCTION public.drive_access_is_allowed(bigint,text) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION public.drive_access_is_allowed(bigint,text) TO drive_runtime;
 ALTER FUNCTION public.drive_principal_access_is_allowed(text,text) OWNER TO drive_helper_owner;
 REVOKE ALL ON FUNCTION public.drive_principal_access_is_allowed(text,text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.drive_principal_access_is_allowed(text,text) TO drive_runtime;

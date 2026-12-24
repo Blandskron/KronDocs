@@ -18,103 +18,61 @@ function requiredUrl(key: string, fallback: string) {
   return trimTrailingSlash(value);
 }
 
-const authSessionMode =
-  readEnv("VITE_AUTH_SESSION_MODE", "bearer").trim().toLowerCase() === "cookie"
-    ? ("cookie" as const)
-    : ("bearer" as const);
-
-const authProvider =
-  readEnv("VITE_AUTH_PROVIDER", "legacy").trim().toLowerCase() === "kroniam"
-    ? ("kroniam" as const)
-    : ("legacy" as const);
-
-// En modo cookie la web llama a todo por el gateway del mismo origen
-// (frontend/nginx.conf), para que el navegador envíe las cookies HttpOnly.
-// Las URL directas de cada puerto solo aplican al modo Bearer.
-function serviceUrl(key: string, fallback: string, gatewayService: string) {
-  return authSessionMode === "cookie"
-    ? `/gateway/${gatewayService}`
-    : requiredUrl(key, fallback);
-}
-
 export const env = {
   googleClientId: readEnv("VITE_GOOGLE_CLIENT_ID", ""),
   googlePickerApiKey: readEnv("VITE_GOOGLE_PICKER_API_KEY", ""),
   googlePickerAppId:
     readEnv("VITE_GOOGLE_PICKER_APP_ID", "") ||
     readEnv("VITE_GOOGLE_CLIENT_ID", "").split("-")[0],
-  authBaseUrl: serviceUrl(
-    "VITE_AUTH_BASE_URL",
-    "http://localhost:8001",
-    "auth",
-  ),
-  ragChatBaseUrl: serviceUrl(
+  ragChatBaseUrl: requiredUrl(
     "VITE_RAG_CHAT_BASE_URL",
     "http://localhost:8002",
-    "rag-chat",
   ),
-  ragDocumentBaseUrl: serviceUrl(
+  ragDocumentBaseUrl: requiredUrl(
     "VITE_RAG_DOCUMENT_BASE_URL",
     "http://localhost:8003",
-    "rag-documents",
   ),
-  documentSearchBaseUrl: serviceUrl(
+  documentSearchBaseUrl: requiredUrl(
     "VITE_DOCUMENT_SEARCH_BASE_URL",
     "http://localhost:8004",
-    "search",
   ),
-  documentAccessBaseUrl: serviceUrl(
+  documentAccessBaseUrl: requiredUrl(
     "VITE_DOCUMENT_ACCESS_BASE_URL",
     "http://localhost:8005",
-    "access",
   ),
-  documentLibraryBaseUrl: serviceUrl(
+  documentLibraryBaseUrl: requiredUrl(
     "VITE_DOCUMENT_LIBRARY_BASE_URL",
     "http://localhost:8006",
-    "library",
   ),
-  documentTransferBaseUrl: serviceUrl(
+  documentTransferBaseUrl: requiredUrl(
     "VITE_DOCUMENT_TRANSFER_BASE_URL",
     "http://localhost:8007",
-    "transfer",
   ),
-  documentExportBaseUrl: serviceUrl(
+  documentExportBaseUrl: requiredUrl(
     "VITE_DOCUMENT_EXPORT_BASE_URL",
     "http://localhost:8016",
-    "export",
   ),
-  googleDriveImportBaseUrl: serviceUrl(
+  googleDriveImportBaseUrl: requiredUrl(
     "VITE_GOOGLE_DRIVE_IMPORT_BASE_URL",
     "http://localhost:8017",
-    "drive-import",
   ),
-  conversationBaseUrl: serviceUrl(
+  conversationBaseUrl: requiredUrl(
     "VITE_CONVERSATION_BASE_URL",
     "http://localhost:8008",
-    "conversation",
   ),
-  profileBaseUrl: serviceUrl(
-    "VITE_PROFILE_BASE_URL",
-    "http://localhost:8015",
-    "profile",
-  ),
-  knowledgeStudioBaseUrl: serviceUrl(
+  profileBaseUrl: requiredUrl("VITE_PROFILE_BASE_URL", "http://localhost:8015"),
+  knowledgeStudioBaseUrl: requiredUrl(
     "VITE_KNOWLEDGE_STUDIO_BASE_URL",
     "http://localhost:8018",
-    "studio",
   ),
-  agentOrchestratorBaseUrl: serviceUrl(
+  agentOrchestratorBaseUrl: requiredUrl(
     "VITE_AGENT_ORCHESTRATOR_BASE_URL",
     "http://localhost:8019",
-    "agents",
   ),
-  workspaceControlBaseUrl: serviceUrl(
+  workspaceControlBaseUrl: requiredUrl(
     "VITE_WORKSPACE_CONTROL_BASE_URL",
     "http://localhost:8020",
-    "workspace",
   ),
-  authSessionMode,
-  authProvider,
   kroniamAudience: readEnv(
     "VITE_KRONIAM_AUDIENCE",
     "http://localhost:3000",

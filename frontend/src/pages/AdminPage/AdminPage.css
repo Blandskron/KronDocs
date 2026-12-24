@@ -286,6 +286,48 @@
   font-size: 12px;
 }
 
+.admin-members {
+  display: grid;
+  gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.admin-members li {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-subtle);
+  padding: 10px 12px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 160px 160px 160px;
+  align-items: center;
+  gap: 12px;
+}
+
+.admin-members li > div {
+  display: grid;
+  gap: 3px;
+  overflow-wrap: anywhere;
+}
+
+.admin-members span {
+  color: var(--foreground-muted);
+  font-size: 12px;
+}
+
+.admin-members select {
+  width: 100%;
+  font: inherit;
+  font-size: 13px;
+  min-height: 40px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--foreground);
+  padding: 0 10px;
+}
+
 .admin-empty {
   border: 1px dashed var(--border);
   border-radius: var(--radius-sm);
@@ -297,6 +339,7 @@
   .admin-grid,
   .admin-tenant-bar,
   .admin-two-cols,
+  .admin-members li,
   .admin-panel.featured .admin-form {
     grid-template-columns: 1fr;
   }

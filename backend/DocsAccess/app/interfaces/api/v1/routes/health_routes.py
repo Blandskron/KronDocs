@@ -11,7 +11,7 @@ router = APIRouter()
 
 @router.get("/health")
 def health(response: Response) -> dict[str, str]:
-    """Process liveness, independent of Auth, storage and PostgreSQL."""
+    """Process liveness, independent of identity, storage and PostgreSQL."""
     response.headers["Cache-Control"] = "no-store"
     return {"status": "ok"}
 
@@ -22,7 +22,7 @@ def health_db(response: Response, session: Session = Depends(get_session)) -> di
     try:
         session.scalar(select(DocumentModel.document_id).limit(1))
         session.scalar(select(DocumentDeletionModel.document_id).limit(1))
-        session.execute(text("SELECT * FROM public.access_active_user(NULL::bigint)"))
+        session.execute(text("SELECT * FROM public.access_active_principal(NULL::text)"))
         session.execute(text("SELECT * FROM public.access_active_tenant(NULL::text)"))
         session.execute(text("SELECT * FROM public.access_active_membership(NULL::text, NULL::text)"))
     except SQLAlchemyError as exc:

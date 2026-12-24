@@ -39,7 +39,7 @@ def reviewed(tmp_path, profile_id):
     content = image_bytes()
     source = "a" * 32 + ".png"
     (tmp_path / source).write_bytes(content)
-    return ImportEntry(user_id=int(profile_id), expected_version=1, source=source,
+    return ImportEntry(user_id=profile_id, expected_version=1, source=source,
                        sha256=hashlib.sha256(content).hexdigest(), legacy_url="/static/" + source)
 
 
@@ -49,7 +49,7 @@ def test_manifest_requires_distinct_reviewed_owners_and_sources(tmp_path, profil
     path.write_text(json.dumps([entry.model_dump()]))
     assert manifest(path, True) == [entry]
     for entries in ([entry.model_dump()] * 2, [], [{**entry.model_dump(), "source": "../source"}],
-                    [entry.model_dump(), {**entry.model_dump(), "user_id": int(profile_id) + 1}]):
+                    [entry.model_dump(), {**entry.model_dump(), "user_id": profile_id + "-other"}]):
         path.write_text(json.dumps(entries))
         with pytest.raises(ValueError):
             manifest(path, True)
@@ -70,11 +70,11 @@ def test_import_is_explicit_versioned_and_dry_by_default(db_session, profile_id,
 
 def test_changed_source_rejects_entire_import_before_writes(db_session, profile_id, other_id, tmp_path):
     first = reviewed(tmp_path, profile_id)
-    second = first.model_copy(update={"user_id": int(other_id), "source": "b" * 32 + ".png"})
+    second = first.model_copy(update={"user_id": other_id, "source": "b" * 32 + ".png"})
     (tmp_path / second.source).write_bytes(b"changed")
     for entry in (first, second):
         db_session.execute(text("INSERT INTO user_profiles(user_id,profile_picture_url) VALUES (:id,:url)"),
-                           {"id": str(entry.user_id), "url": entry.legacy_url})
+                           {"id": entry.user_id, "url": entry.legacy_url})
     with pytest.raises(ValueError, match="checksum"):
         import_avatars(db_session, tmp_path, [first, second], apply=True)
     assert db_session.scalar(text("SELECT count(*) FROM user_profiles WHERE user_id IN (:a,:b) AND avatar_ready"),
@@ -87,7 +87,7 @@ def test_import_does_not_guess_ownership_or_overwrite(db_session, profile_id, tm
     db_session.execute(text("INSERT INTO user_profiles(user_id,profile_picture_url) VALUES (:id,:url)"),
                        {"id": profile_id, "url": entry.legacy_url})
     if condition == "inactive":
-        db_session.execute(text("UPDATE auth_user SET is_active=FALSE WHERE id=:id"), {"id": int(profile_id)})
+        db_session.execute(text("UPDATE workspace_principals SET status='SUSPENDED' WHERE principal_id=:id"), {"id": profile_id})
     elif condition == "version":
         entry = entry.model_copy(update={"expected_version": 2})
     else:
@@ -96,12 +96,12 @@ def test_import_does_not_guess_ownership_or_overwrite(db_session, profile_id, tm
 
 
 def test_prune_only_reviewed_orphans_keeps_metadata_and_inactive_accounts(db_session, profile_id):
-    entry = PruneEntry(user_id=int(profile_id), expected_version=1)
+    entry = PruneEntry(user_id=profile_id, expected_version=1)
     db_session.execute(text("INSERT INTO user_profiles(user_id,avatar_ready,avatar_data,additional_info) VALUES (:id,TRUE,:data,'{\"bio\":\"synthetic\"}')"),
                        {"id": profile_id, "data": image_bytes()})
-    db_session.execute(text("UPDATE auth_user SET is_active=FALSE WHERE id=:id"), {"id": int(profile_id)})
+    db_session.execute(text("UPDATE workspace_principals SET status='SUSPENDED' WHERE principal_id=:id"), {"id": profile_id})
     assert prune_avatars(db_session, [entry], apply=True)["cleared"] == 0
-    db_session.execute(text("DELETE FROM auth_user WHERE id=:id"), {"id": int(profile_id)})
+    db_session.execute(text("DELETE FROM workspace_principals WHERE principal_id=:id"), {"id": profile_id})
     assert prune_avatars(db_session, [entry])["eligible"] == 1
     assert prune_avatars(db_session, [entry])["cleared"] == 0
     assert prune_avatars(db_session, [entry.model_copy(update={"expected_version": 2})], apply=True)["cleared"] == 0

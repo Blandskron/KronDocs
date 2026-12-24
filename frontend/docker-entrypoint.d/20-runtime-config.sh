@@ -12,12 +12,13 @@ js_string() {
   printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g'
 }
 
-auth_session_mode=$(js_string "${VITE_AUTH_SESSION_MODE:-bearer}")
-auth_provider=$(js_string "${VITE_AUTH_PROVIDER:-legacy}")
 kroniam_issuer=$(js_string "${VITE_KRONIAM_ISSUER:-}")
 kroniam_audience=$(js_string "${VITE_KRONIAM_AUDIENCE:-http://localhost:3000}")
+# KronIAM entrega el identificador del cliente web al registrarlo; no es secreto.
+if [ -z "${VITE_KRONIAM_CLIENT_ID:-}" ] && [ -n "${KRONIAM_WEB_CLIENT_ID_FILE:-}" ]; then
+  VITE_KRONIAM_CLIENT_ID=$(cat "$KRONIAM_WEB_CLIENT_ID_FILE")
+fi
 kroniam_client_id=$(js_string "${VITE_KRONIAM_CLIENT_ID:-}")
-auth_base_url=$(js_string "${VITE_AUTH_BASE_URL:-http://localhost:8001}")
 google_client_id=$(js_string "${VITE_GOOGLE_CLIENT_ID:-}")
 google_picker_api_key=$(js_string "${VITE_GOOGLE_PICKER_API_KEY:-}")
 google_picker_app_id=$(js_string "${VITE_GOOGLE_PICKER_APP_ID:-}")
@@ -40,12 +41,9 @@ window.__BLANDSKRON_CONFIG__ = {
   VITE_GOOGLE_CLIENT_ID: "${google_client_id}",
   VITE_GOOGLE_PICKER_API_KEY: "${google_picker_api_key}",
   VITE_GOOGLE_PICKER_APP_ID: "${google_picker_app_id}",
-  VITE_AUTH_SESSION_MODE: "${auth_session_mode}",
-  VITE_AUTH_PROVIDER: "${auth_provider}",
   VITE_KRONIAM_ISSUER: "${kroniam_issuer}",
   VITE_KRONIAM_AUDIENCE: "${kroniam_audience}",
   VITE_KRONIAM_CLIENT_ID: "${kroniam_client_id}",
-  VITE_AUTH_BASE_URL: "${auth_base_url}",
   VITE_RAG_CHAT_BASE_URL: "${rag_chat_base_url}",
   VITE_RAG_DOCUMENT_BASE_URL: "${rag_document_base_url}",
   VITE_DOCUMENT_SEARCH_BASE_URL: "${document_search_base_url}",

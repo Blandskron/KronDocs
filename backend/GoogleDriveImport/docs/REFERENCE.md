@@ -139,7 +139,7 @@ Docs se exporta a DOCX por defecto y admite PDF explícito. Sheets, Slides y Dra
 
 ## Seguridad
 
-- Requiere JWT de Blandskron Documental en todos los endpoints de usuario.
+- Requiere un token de KronIAM en todos los endpoints de usuario.
 - Usa `drive.file` como scope recomendado.
 - Cifra access token y refresh token antes de persistirlos.
 - No expone archivos públicamente; todo entra al pipeline documental interno.
@@ -203,7 +203,7 @@ La suite mantenida incluye state ausente/ajeno/vencido/replay, PKCE, tenant/conf
 
 ## Operación DRIVE-002/003
 
-`uvicorn app.main:create_app --factory --port 8017` construye la aplicación sin dotenv ni acceso DB/clave al importar. Son obligatorios DATABASE_URL PostgreSQL/psycopg y AUTH_JWT_PUBLIC_KEY_PATH absoluto; la clave RSA de al menos2048bits se lee sin caché al arrancar/verificar. PGPASSWORD mantiene la contraseña separada de la URL. Pool base1, máximo10 y timeout30s por conexión/pool/sentencia son efectivos; el pool crea conexiones bajo demanda. Fallar startup cierra la DB. Health público distingue liveness de /health/db (esquema/clave/helpers); respuestas de error no reflejan inputs, SQL ni excepciones de proveedores.
+`uvicorn app.main:create_app --factory --port 8017` construye la aplicación sin dotenv ni acceso DB/clave al importar. Son obligatorios DATABASE_URL PostgreSQL/psycopg y AUTH_IDENTITY_URL. PGPASSWORD mantiene la contraseña separada de la URL. Pool base1, máximo10 y timeout30s por conexión/pool/sentencia son efectivos; el pool crea conexiones bajo demanda. Fallar startup cierra la DB. Health público distingue liveness de /health/db (esquema/helpers); respuestas de error no reflejan inputs, SQL ni excepciones de proveedores.
 
 Drive está deshabilitado por defecto. Sin secretos Google puede arrancar, verificar readiness y consultar conexión/historial con identidad y permiso válidos. auth-url, callback e importaciones devuelven503 después de autenticar/autorizar; no construyen el cifrador ni llaman al proveedor. Para habilitarlo se exige GOOGLE_DRIVE_ENABLED=true, cliente/secreto y clave de cifrado independiente de al menos32caracteres, sin valores vacíos/de ejemplo. Los alias anteriores siguen admitidos, pero el proceso no lee archivos .env: Compose inyecta solo variables explícitas. CORS admite orígenes locales explícitos por defecto, [] lo desactiva y * se rechaza. Los endpoints Google son los HTTPS soportados y el scope es drive.file; ingesta admite su URL local de desarrollo o HTTPS.
 
@@ -211,9 +211,9 @@ Drive está deshabilitado por defecto. Sin secretos Google puede arrancar, verif
 
 ### Identidad y permiso vigente
 
-Se exige el contrato RS256 de Auth: user_id entero positivo canónico, exp/iat/jti/access y hash_password válidos. No se acepta dueño por sub/username/unknown. Un helper booleano privado comprueba cuenta activa y huella actual; otro evalúa el permiso actual desde PostgreSQL. Contraseña modificada o cuenta inactiva/eliminada:401; identidad válida sin acceso:403; dependencia SQL no disponible:503. Firma/claims inválidos se rechazan sin llamar al proveedor.
+La identidad viene de KronIAM a través de WorkspaceControl. El contrato común, sus respuestas 401, 403 y 503 y `AUTH_IDENTITY_URL` están en [Identidad y acceso](../../../docs/identidad.md). Además, una función privada comprueba en la transacción que la persona siga activa y otra evalúa el permiso actual en PostgreSQL. Un token inválido o un permiso ausente se rechazan sin llamar al proveedor.
 
-La conexión y el historial continúan siendo **globales del usuario**, sin convertirlos en recursos de tenant ni ampliar acceso a otros dueños. Para usarlos, un miembro activo de un tenant activo debe pertenecer en ese mismo tenant a un grupo con use_google_drive o *. Un administrador de tenant también necesita esa concesión explícita, coherente con la guarda UI existente; no basta un rol/permiso obsoleto del JWT. El superusuario se comprueba en auth_user actual, no en flags del cliente; una degradación pierde el bypass. Ingesta conserva por separado su autorización de upload y el estampado de tenant/propiedad.
+La conexión y el historial continúan siendo **globales del usuario**, sin convertirlos en recursos de tenant ni ampliar acceso a otros dueños. Para usarlos, un miembro activo de un tenant activo debe pertenecer en ese mismo tenant a un grupo con use_google_drive o *. Un administrador de tenant también necesita esa concesión explícita, coherente con la guarda UI existente; no basta un rol/permiso obsoleto. El superusuario se comprueba en workspace_principals, no en flags del cliente; una degradación pierde el bypass. Ingesta conserva por separado su autorización de upload y el estampado de tenant/propiedad.
 
 Las comprobaciones usan transacciones cortas, terminadas antes de Google. El repositorio revalida al consultar/persistir y el caso de uso antes de exchange/userinfo/refresh/download/upload; la revocación durante una llamada impide el siguiente paso cuando vuelve a comprobarse. No se promete cancelar una petición de red ya enviada ni rollback de efectos del proveedor. Una revocación/fallo a mitad de importación se registra y se recupera según el diario; las cargas ambiguas requieren revisión.
 
@@ -229,7 +229,7 @@ Para instalación nueva, desde raíz con configuración explícita:
 docker compose --env-file .env.example -f docker/docker-compose.yml up -d --build --wait google-drive-import-service
 ```
 
-En una instalación existente, respaldar DB/configuración y detener el runtime antiguo. Mantener GOOGLE_DRIVE_ENABLED=false durante la actualización. Con esquema y Auth actualizados, ejecutar drive-db-role y reconstruir; no hay migración destructiva de conexiones/historial:
+En una instalación existente, respaldar DB/configuración y detener el runtime antiguo. Mantener GOOGLE_DRIVE_ENABLED=false durante la actualización. Con el esquema actualizado, ejecutar drive-db-role y reconstruir; no hay migración destructiva de conexiones/historial:
 
 ```powershell
 docker compose -f docker/docker-compose.yml stop google-drive-import-service
@@ -239,7 +239,7 @@ docker compose -f docker/docker-compose.yml up -d --build --wait google-drive-im
 
 ### Validación del paquete
 
-Evidencia histórica de DRIVE-002/003 sobre proyecto/DB/claves sintéticos separados: 72 pruebas PostgreSQL/Linux, Ruff, provisión repetida, reinicio, login real del rol y SQLSTATE42501 para operaciones prohibidas. Incluyen modo deshabilitado, provider simulado habilitado, revocación durante red sin locks de Auth retenidos, aislamiento, privilegios inesperados, pool/rollback y pérdida de clave. La sonda [verify_auth_contract.py](../../../scripts/drive/verify_auth_contract.py) corre dentro de Auth de desarrollo con marcador explícito: login/refresh de tres roles, permisos retirados, contraseña/inactividad/eliminación y limpieza de usuarios/tenant/budgets; no llama Google.
+Evidencia histórica de DRIVE-002/003 sobre proyecto/DB/claves sintéticos separados: 72 pruebas PostgreSQL/Linux, Ruff, provisión repetida, reinicio, login real del rol y SQLSTATE42501 para operaciones prohibidas. Incluyen modo deshabilitado, provider simulado habilitado, revocación durante red sin locks de Auth retenidos, aislamiento, privilegios inesperados, pool/rollback y pérdida de clave. La sonda verify_auth_contract.py (retirada junto con Auth) corría dentro de Auth de desarrollo con marcador explícito: login/refresh de tres roles, permisos retirados, contraseña/inactividad/eliminación y limpieza de usuarios/tenant/budgets; no llama Google.
 
 ```powershell
 docker compose -f docker/docker-compose.yml run --build --rm --no-deps drive-tests
@@ -277,7 +277,7 @@ CI repite auditoría y grafo sobre su imagen y conserva JSON siete días. Falla 
 
 ## Copia y restauración
 
-Detener nuevos escritores Drive antes de una copia consistente: conservar backup PostgreSQL completo (tablas de Drive y Auth/Library/documentos relacionados), archivos documentales de ingesta y configuración privada de despliegue. Respaldar por separado keyring Google vigente/anterior con sus IDs, secreto OAuth y claves de Auth. Cifrar copias con acceso restringido y probar restauración fuera de producción. Un backup SQL sin la clave de cifrado no recupera grants; no generar otra clave con el mismo ID.
+Detener nuevos escritores Drive antes de una copia consistente: conservar backup PostgreSQL completo (tablas de Drive, identidad, Library/documentos relacionados), archivos documentales de ingesta y configuración privada de despliegue. Respaldar por separado keyring Google vigente/anterior con sus IDs, secreto OAuth y secretos de KronIAM. Cifrar copias con acceso restringido y probar restauración fuera de producción. Un backup SQL sin la clave de cifrado no recupera grants; no generar otra clave con el mismo ID.
 
 Restaurar primero en un entorno aislado con Google deshabilitado y sin escrituras a proveedores; restaurar DB/documentos/keyring de la misma copia, aplicar esquema/roles repetibles y comprobar readiness, permisos, propiedad y diario antes de habilitar acceso. Conservar marcadores de operaciones/fuentes y REVOKE_PENDING; una restauración no deshace uploads o revocaciones externos. Recuperar leases vencidos con el procedimiento de mantenimiento revisado; no convertir incertidumbre en FAILED ni reintentar cargas a ciegas. Para rollback parar nuevos escritores y restaurar la imagen compatible con el esquema aditivo; no ejecutar un escritor previo al diario sobre sus filas. Si se perdió una clave/grant, revisar y reautorizar explícitamente según la sección de rotación.
 

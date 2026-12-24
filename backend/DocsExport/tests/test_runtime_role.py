@@ -13,14 +13,17 @@ pytestmark = pytest.mark.postgres
 
 
 @pytest.mark.parametrize("query", [
-    "SELECT password FROM auth_user", "SELECT storage_path FROM document_exports", "SELECT error_message FROM document_exports",
-    "SELECT content FROM conversation_messages", "SELECT * FROM documents", "UPDATE auth_user SET is_active=FALSE WHERE FALSE",
+    "SELECT email FROM workspace_principals", "SELECT storage_path FROM document_exports", "SELECT error_message FROM document_exports",
+    "SELECT content FROM conversation_messages", "SELECT * FROM documents", "UPDATE workspace_principals SET status='DISABLED' WHERE FALSE",
     "UPDATE document_exports SET status='FAILED' WHERE FALSE", "DELETE FROM conversations WHERE FALSE",
     "TRUNCATE document_exports", "CREATE TABLE public.export_forbidden(id int)",
-    "SELECT public.profile_identity_is_current(1,'A')",
+    "SELECT public.export_foreign_probe()",
 ])
 def test_role_cannot_read_or_change_unrelated_resources(db_session, query):
     transaction = db_session.begin_nested()
+    # Stands for a function of another service, which this database may not have installed.
+    db_session.execute(text("CREATE FUNCTION public.export_foreign_probe() RETURNS boolean LANGUAGE sql AS 'SELECT TRUE'"))
+    db_session.execute(text("REVOKE ALL ON FUNCTION public.export_foreign_probe() FROM PUBLIC"))
     db_session.execute(text("SET LOCAL ROLE export_runtime"))
     with pytest.raises(DBAPIError) as caught:
         db_session.execute(text(query))

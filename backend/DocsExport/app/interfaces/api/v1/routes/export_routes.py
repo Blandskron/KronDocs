@@ -77,7 +77,7 @@ def _export_response(export) -> ExportResponse:
         filename=download_filename(export),
         mime_type="application/pdf",
         file_size_bytes=export.file_size_bytes,
-        metadata=export.metadata_ or {},
+        metadata={key: value for key, value in (export.metadata_ or {}).items() if key != "_kd_tenant"},
         download_url=f"/api/v1/exports/{export.export_id}/download",
         created_at=export.created_at,
         updated_at=export.updated_at,

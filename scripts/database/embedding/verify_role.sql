@@ -7,7 +7,7 @@ DECLARE
     fixture_id text;
 BEGIN
     IF has_schema_privilege(current_user, 'public', 'CREATE')
-       OR has_table_privilege(current_user, 'public.auth_user', 'SELECT')
+       OR has_table_privilege(current_user, to_regclass('public.auth_user'), 'SELECT')
        OR has_table_privilege(current_user, 'public.chat_messages', 'SELECT')
        OR has_table_privilege(current_user, 'public.documents', 'DELETE')
        OR has_column_privilege(current_user, 'public.documents', 'owner_user_id', 'UPDATE')

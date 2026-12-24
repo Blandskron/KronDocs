@@ -1,79 +1,50 @@
 #!/bin/sh
 set -eu
 
-SECRETS_DIR="/run/blandskron-secrets"
-mkdir -p "$SECRETS_DIR"
+SHARED=/run/blandskron-secrets
+KRONIAM=/run/kroniam-secrets
+IDENTITY=/run/krondocs-identity
+WEB=/run/krondocs-web
 umask 022
 
-gen_hex() {
-    bytes="$1"
-    od -An -tx1 -N "$bytes" /dev/urandom | tr -d ' \n'
-}
-
-gen_b64() {
-    bytes="$1"
-    head -c "$bytes" /dev/urandom | base64 | tr -d '\r\n'
-}
-
+# write_secret <file> <value from the environment> <hex|b64> <bytes>
+# An explicit value wins; otherwise the stored one is kept and a new one is generated only once.
 write_secret() {
-    name="$1"
-    env_value="$2"
-    bytes="$3"
-    target="$SECRETS_DIR/$name"
-
-    if [ -n "$env_value" ]; then
-        printf '%s' "$env_value" > "$target.tmp"
-        chmod 0444 "$target.tmp"
-        mv -f "$target.tmp" "$target"
-        return 0
-    fi
-
-    if [ -s "$target" ]; then
+    target="$1"
+    if [ -n "$2" ]; then
+        printf '%s' "$2" > "$target.tmp"
+    elif [ -s "$target" ]; then
         chmod 0444 "$target"
         return 0
+    elif [ "$3" = b64 ]; then
+        head -c "$4" /dev/urandom | base64 | tr -d '\r\n' > "$target.tmp"
+    else
+        od -An -tx1 -N "$4" /dev/urandom | tr -d ' \n' > "$target.tmp"
     fi
-
-    gen_hex "$bytes" > "$target.tmp"
     chmod 0444 "$target.tmp"
     mv -f "$target.tmp" "$target"
 }
 
-write_b64_secret() {
-    name="$1"
-    env_value="$2"
-    bytes="$3"
-    target="$SECRETS_DIR/$name"
+write_secret "$SHARED/postgres_password" "${POSTGRES_PASSWORD:-}" hex 24
+write_secret "$SHARED/secrets_encryption_key" "${SECRETS_ENCRYPTION_KEY:-}" hex 24
 
-    if [ -n "$env_value" ]; then
-        printf '%s' "$env_value" > "$target.tmp"
-        chmod 0444 "$target.tmp"
-        mv -f "$target.tmp" "$target"
-        return 0
+# The preview kept KronIAM's keys in the shared volume: keep their values, out of reach of other services.
+for name in db_password master_key secret_key; do
+    if [ -s "$SHARED/kroniam_$name" ] && [ ! -s "$KRONIAM/$name" ]; then
+        cp "$SHARED/kroniam_$name" "$KRONIAM/$name"
     fi
+done
+rm -f "$SHARED"/kroniam_* "$SHARED/django_secret_key" "$SHARED/krondocs-api.secret"
 
-    if [ -s "$target" ]; then
-        chmod 0444 "$target"
-        return 0
-    fi
+write_secret "$KRONIAM/db_password" "" hex 24
+write_secret "$KRONIAM/master_key" "" b64 32
+write_secret "$KRONIAM/secret_key" "" hex 32
+write_secret "$KRONIAM/owner_password" "${INITIAL_ADMIN_PASSWORD:-}" hex 16
+write_secret "$KRONIAM/database_url" \
+    "postgresql://kroniam_runtime:$(cat "$KRONIAM/db_password")@postgres:5432/kroniam_db" hex 0
 
-    gen_b64 "$bytes" > "$target.tmp"
-    chmod 0444 "$target.tmp"
-    mv -f "$target.tmp" "$target"
-}
-
-write_secret "postgres_password" "${POSTGRES_PASSWORD:-}" 24
-write_secret "django_secret_key" "${DJANGO_SECRET_KEY:-}" 32
-write_secret "secrets_encryption_key" "${SECRETS_ENCRYPTION_KEY:-}" 24
-
-# Isolated secrets for optional KronIAM preview / migration (ADR-008, KIAM-F0-T02).
-write_secret "kroniam_db_password" "${KRONIAM_DB_PASSWORD:-}" 24
-write_b64_secret "kroniam_master_key" "${KRONIAM_MASTER_KEY:-}" 32
-write_secret "kroniam_secret_key" "${KRONIAM_SECRET_KEY:-}" 32
-
-kroniam_db_pw="$(cat "$SECRETS_DIR/kroniam_db_password")"
-printf 'postgresql://kroniam_runtime:%s@postgres:5432/kroniam_db' "$kroniam_db_pw" > "$SECRETS_DIR/kroniam_database_url.tmp"
-chmod 0444 "$SECRETS_DIR/kroniam_database_url.tmp"
-mv -f "$SECRETS_DIR/kroniam_database_url.tmp" "$SECRETS_DIR/kroniam_database_url"
+write_secret "$IDENTITY/client_secret" "" hex 32
+# The KronIAM setup job (uid 10001) stores the generated client ids here.
+chown 10001:10001 "$IDENTITY" "$WEB"
 
 echo "Blandskron runtime secrets initialized."
-

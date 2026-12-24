@@ -3,13 +3,13 @@
 > Evidencia transversal fechada: [verificación de entrega](../../../docs/release/README.md). Runtime Python sin pip/ensurepip; comprobación del grafo durante el build, herramientas en test/audit. Los escaneos fechados anteriores conservan su valor histórico y no describen esta imagen.
 
 ## Overview
-Conversation is a FastAPI microservice for chat conversations, messages, and document associations. It authenticates requests with Auth access tokens and stores data in PostgreSQL.
+Conversation is a FastAPI microservice for chat conversations, messages, and document associations. It authenticates requests with KronIAM access tokens, resolved by WorkspaceControl, and stores data in PostgreSQL.
 
 ## Features
 - Create, list, update, and delete conversations
 - Add, list, and manage messages within conversations
 - Associate and disassociate documents with conversations
-- JWT-based authentication (access token required)
+- KronIAM authentication (access token required)
 - Health check endpoints
 - CORS support for frontend integration
 
@@ -71,9 +71,9 @@ Document access follows ownership, tenant administration, group membership, assi
 - `created_at`: datetime
 
 ## Authentication
-The conversation API requires an Auth access token in the `Authorization: Bearer <token>` header. The service verifies the signature with the configured RSA public key and requires `token_type: access`, a future integer `exp` and a positive integer `user_id`. It uses that ID for conversation ownership, message ownership and user-specific document access. Health checks are public.
+The conversation API requires a KronIAM access token in the `Authorization: Bearer <token>` header. WorkspaceControl resolves it to a person, whose text identifier defines conversation ownership, message ownership and document access. Health checks are public.
 
-Existing rows owned by the numeric Auth ID retain the same owner. Rows recorded under a legacy username or placeholder require an explicit ownership review before reassignment.
+Rows created with accounts of the retired Auth service keep their owner. Rows recorded under a username or placeholder require an explicit ownership review before reassignment.
 
 ## Architecture
 - **FastAPI** for API layer
@@ -94,7 +94,7 @@ Existing rows owned by the numeric Auth ID retain the same owner. Rows recorded 
 
 ## Running the Service
 
-From the repository root, follow the [local setup](../../../README.md) and start the service with PostgreSQL and Auth:
+From the repository root, follow the [local setup](../../../README.md) and start the service with PostgreSQL, KronIAM and WorkspaceControl:
 
 ```sh
 docker compose -f docker/docker-compose.yml config --quiet
@@ -107,13 +107,13 @@ Compose passes only the service settings and mounts the public verification key 
 
 Compose provisions `conversation_runtime` on new and existing databases after schema setup. The role writes conversation data and reads only the columns needed to check document access. The image runs as UID 10002 and its readiness check verifies both the database connection and access to the public key.
 
-To change the local password, set `CONVERSATION_DB_PASSWORD` in the root `.env` and rerun the Compose startup command. Compose passes the password separately from the connection URL. The fallback is for local development. To run outside Compose, install `requirements.txt` from this directory, set `DATABASE_URL` to the provisioned role's connection URL, and set `AUTH_JWT_PUBLIC_KEY_PATH` to the public key issued by Auth. Set `CORS_ORIGINS` as a JSON array to override the defaults. Uvicorn reads settings from the process environment or the service-local `.env`.
+To change the local password, set `CONVERSATION_DB_PASSWORD` in the root `.env` and rerun the Compose startup command. Compose passes the password separately from the connection URL. The fallback is for local development. To run outside Compose, install `requirements.txt` from this directory, set `DATABASE_URL` to the provisioned role's connection URL, and set `AUTH_IDENTITY_URL` to WorkspaceControl. Set `CORS_ORIGINS` as a JSON array to override the defaults. Uvicorn reads settings from the process environment or the service-local `.env`.
 
 ```sh
 python -m uvicorn app.main:app --reload --port 8008
 ```
 
-Run the JWT, ownership, history and document-link tests against a local Compose database. A separate test image uses an ephemeral RSA key and fixture credentials to seed and clean up synthetic records. Application requests in the tests connect as `conversation_runtime`.
+Run the identity, ownership, history and document-link tests against a local Compose database. A separate test image replaces WorkspaceControl with synthetic identities to seed and clean up synthetic records. Application requests in the tests connect as `conversation_runtime`.
 
 ```sh
 docker compose -f docker/docker-compose.yml run --build --rm conversation-tests
@@ -152,4 +152,4 @@ This project is licensed under the terms of the repository's LICENSE file.
 
 ## Identidad vigente
 
-Antes de autorizar, el servicio valida el JWT y consulta el perfil actual de Auth en `AUTH_IDENTITY_URL` (Compose: `http://auth-service:8001/api/users/me/`; ejecución directa: loopback 8001). Usa grupos, membresías y privilegios actuales, incluidos sus alias heredados. Auth rechaza cuentas inactivas, eliminadas o con contraseña cambiada. Error de autenticación: 401; Auth indisponible o respuesta inválida: 503. No hay caché, proxies de entorno ni redirecciones del Bearer. El timeout de socket es de cinco segundos. Las pruebas unitarias simulan Auth; la verificación transversal comprueba revocación con Auth/PostgreSQL reales.
+La identidad viene de KronIAM a través de WorkspaceControl. El contrato común, sus respuestas 401, 403 y 503 y `AUTH_IDENTITY_URL` están en [Identidad y acceso](../../../docs/identidad.md).

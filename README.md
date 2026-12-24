@@ -6,7 +6,7 @@
 
 Plataforma de código abierto para inteligencia y gestión documental, desarrollada por **BLANDSKRON** (anteriormente denominada *AgenteIADocumental* / *Blandskron Documental*). Permite cargar y organizar documentos, buscar por contenido (vectorial + texto completo) y hacer preguntas con respuestas que citan sus fuentes verificables. Desde la interfaz puedes revisar fragmentos recuperados, activar el modo de lectura editorial (`Source Serif 4`), guardar conversaciones, exportar respuestas a PDF y elegir entre **Groq** (nube) u **Ollama local** sin editar código ni reiniciar contenedores.
 
-La web usa React y TypeScript. Django administra la identidad (`Auth`, en transición gradual hacia KronIAM) y doce servicios de aplicación cubren el espacio de trabajo y el recorrido documental (más los módulos opcionales `KnowledgeStudio`, `AgentOrchestrator`, `CodeSandboxRunner` y `KronIAM preview`). La ingesta y el chat calculan embeddings en CPU (`intfloat/multilingual-e5-small`). PostgreSQL 16 con `pgvector` almacena los vectores y el control de acceso se aplica en el servidor antes de construir el contexto.
+La web usa React y TypeScript. [KronIAM](docs/identidad.md) administra la identidad y once servicios de aplicación cubren el espacio de trabajo y el recorrido documental (más los módulos opcionales `KnowledgeStudio`, `AgentOrchestrator` y `CodeSandboxRunner`). La ingesta y el chat calculan embeddings en CPU (`intfloat/multilingual-e5-small`). PostgreSQL 16 con `pgvector` almacena los vectores y el control de acceso se aplica en el servidor antes de construir el contexto.
 
 ## Video demostrativo End-to-End (con locución en español)
 
@@ -68,8 +68,8 @@ Recorrido narrado completo (`04:00 min`, `1280×800 HD`, audio AAC en español +
 | Guía | Contenido |
 | --- | --- |
 | [Marca y Design System](docs/BRAND_GUIDELINES.md) | Identidad KronDocs KDS, isotipo, paleta WCAG 2.2 AA, tipografía, tokens y adaptadores React. |
-| [Roadmap KronDocs](docs/ROADMAP.md) | Trabajo pendiente: adopción de KronDesignSystem y migración gradual hacia KronIAM. |
-| [KronIAM 1.0.0](docs/validacion-kroniam-1.0.0.md) | Validación aislada, configuración OIDC, exportación JSONL y límites de la prueba. El proveedor predeterminado sigue siendo `legacy`. |
+| [Roadmap KronDocs](docs/ROADMAP.md) | Trabajo pendiente: adopción de KronDesignSystem y calidad de la interfaz. |
+| [Identidad y acceso](docs/identidad.md) | KronIAM como único acceso: primer administrador, alta de personas, permisos y actualización desde Auth. |
 | [Arquitectura](docs/architecture.md) | Topología, límites de confianza, secuencia RAG/PDF y mapa de servicios. |
 | [Operación local](docs/operations.md) | Requisitos mínimos, modos de despliegue, respaldos, restauración, solución de problemas y desinstalación. |
 | [Verificación de entrega](docs/release/README.md) | Suite sintética, evidencias fechadas, auditoría de imágenes y alcance de CI. |
@@ -107,7 +107,7 @@ docker compose up -d --build
 No necesitas crear `.env` manualmente para empezar: `secrets-init` genera secretos aleatorios fuertes en un volumen persistente (`runtime_secrets`) conservándolos entre reinicios, sin incrustar contraseñas estáticas en las imágenes. Si ya tienes un `.env` personalizado, sus valores se respetan.
 
 1. Abre [http://localhost:3000](http://localhost:3000).
-2. **Primer registro:** en una instalación nueva, la pantalla de acceso abre automáticamente **Configuración inicial** para crear la primera cuenta administradora y el espacio principal (protegido transaccionalmente; las cuentas posteriores se crean como usuarios estándar sin privilegios administrativos).
+2. **Primer acceso:** pulsa **Continuar con KronIAM** y entra con `admin@krondocs.local`. La contraseña se genera al instalar; léela con `docker compose exec kroniam cat /run/kroniam-secrets/owner_password` y cámbiala en KronIAM. Esa cuenta recibe la administración y el primer espacio. Para dar acceso a más personas, consulta [Identidad y acceso](docs/identidad.md#dar-acceso-a-una-persona).
 3. **Configura la IA en `/settings/ai`:**
    - **Alternativa A — Groq (nube):** selecciona *Groq (Nube)*, introduce tu API key (se guarda cifrada con `secrets1.`), valida la conexión y elige el modelo. Nota: los planes y límites de cuota dependen de las condiciones vigentes de Groq.
    - **Alternativa B — Ollama (local, sin API key):** levanta el perfil opcional de Ollama (ver abajo), selecciona *Ollama (Local)* en `/settings/ai`, descarga un modelo del catálogo CPU autorizado viendo su progreso y prueba la consulta.
@@ -115,7 +115,7 @@ No necesitas crear `.env` manualmente para empezar: `secrets-init` genera secret
 
 ## Modos de ejecución
 
-- **Modo básico (por defecto):** `docker compose up -d --build` (embeddings locales, registro tradicional, Groq opcional desde la web).
+- **Modo básico (por defecto):** `docker compose up -d --build` (embeddings locales, KronIAM, Groq opcional desde la web).
 - **Modo local con Ollama (sin enviar documentos a terceros para generación):**
   ```bash
   docker compose -f compose.yaml -f docker/compose/ollama.yml --profile local-llm up -d
@@ -133,9 +133,9 @@ No necesitas crear `.env` manualmente para empezar: `secrets-init` genera secret
   # Modo 3 — Agente + Code Mode en sandbox Deno con denegaciones explícitas sin red externa
   AGENTS_ENABLED=true CODE_MODE_ENABLED=true STUDIO_ENABLED=true docker compose -f compose.yaml -f docker/compose/studio.yml -f docker/compose/agents.yml -f docker/compose/code-mode.yml --profile studio --profile agents --profile code-mode up -d --build
   ```
-- **Integraciones opcionales.** Consulta [.env.example](.env.example) y [operación de Auth](backend/Auth/docs/OPERATIONS.md) para configurar inicio con Google y recuperación por correo. Sin SMTP, el formulario deriva al administrador del espacio. Drive se activa por separado con `GOOGLE_DRIVE_ENABLED=true`.
+- **Integraciones opcionales.** Consulta [.env.example](.env.example). Drive se activa por separado con `GOOGLE_DRIVE_ENABLED=true`. El segundo factor, la recuperación de cuentas y los proveedores externos se gestionan en KronIAM.
 
-> **Alcance y notas de seguridad:** Compose publica los puertos solo en loopback (`127.0.0.1`) para desarrollo y uso local; exponerlo a internet requiere TLS/proxy inverso y `AUTH_ENV=production`. La captura de firma incluida en los flujos documentales es un registro interno de aceptación y **no** constituye firma electrónica criptográfica ni legalmente certificada.
+> **Alcance y notas de seguridad:** Compose publica los puertos solo en loopback (`127.0.0.1`) para desarrollo y uso local; exponerlo a internet requiere TLS/proxy inverso, y una dirección pública de KronIAM con HTTPS (`KRONIAM_PUBLIC_URL`). La captura de firma incluida en los flujos documentales es un registro interno de aceptación y **no** constituye firma electrónica criptográfica ni legalmente certificada.
 
 ## Respaldos, actualización y desinstalación segura
 

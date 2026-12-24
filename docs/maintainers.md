@@ -9,11 +9,11 @@ Codex descubre las skills versionadas en .agents/skills. Los AGENTS.md locales e
 | Documentación y arquitectura | [docs/maintainers.md](maintainers.md) | [ui-ux-pro-max](../.agents/skills/ui-ux-pro-max/SKILL.md) |
 | Marca y Design System | [BRAND_GUIDELINES](BRAND_GUIDELINES.md) · [KDS](../frontend/src/shared/ui/kds/README.md) | [ui-ux-pro-max](../.agents/skills/ui-ux-pro-max/SKILL.md) |
 | Roadmap KronDocs | [ROADMAP](ROADMAP.md) | [documental-project](../.agents/skills/documental-project/SKILL.md) |
-| Roadmap único (KDS + KronIAM) | [ROADMAP.md](ROADMAP.md) · [KDS](roadmaps/KDS_REFERENCE.md) · [KronIAM](roadmaps/KRONIAM_GATES.md) | [documental-project](../.agents/skills/documental-project/SKILL.md) |
+| Roadmap único | [ROADMAP.md](ROADMAP.md) · [KDS](roadmaps/KDS_REFERENCE.md) | [documental-project](../.agents/skills/documental-project/SKILL.md) |
 | Backend | [README](../backend/README.md) | [documental-backend](../.agents/skills/documental-backend/SKILL.md) |
 | Frontend | [README](../frontend/README.md) | [documental-frontend](../.agents/skills/documental-frontend/SKILL.md) |
 | Base de datos | [README](../scripts/database/README.md) | [documental-database](../.agents/skills/documental-database/SKILL.md) |
-| Auth | [README](../backend/Auth/README.md) | [documental-auth](../.agents/skills/documental-auth/SKILL.md) |
+| Identidad (KronIAM) | [Identidad y acceso](identidad.md) | [documental-backend](../.agents/skills/documental-backend/SKILL.md) |
 | RagDocsEmbedding | [README](../backend/RagDocsEmbedding/README.md) | [documental-ingest](../.agents/skills/documental-ingest/SKILL.md) |
 | RagDocsChat | [README](../backend/RagDocsChat/README.md) | [documental-rag](../.agents/skills/documental-rag/SKILL.md) |
 | DocsSearch | [README](../backend/DocsSearch/README.md) | [documental-search](../.agents/skills/documental-search/SKILL.md) |

@@ -27,7 +27,7 @@ async function setupKronDocsMocks(page, { theme = null } = {}) {
   await page.addInitScript(
     ({ user, raw, initialTheme }) => {
       const names = [
-        "AUTH", "WORKSPACE_CONTROL",
+        "WORKSPACE_CONTROL",
         "PROFILE",
         "RAG_CHAT",
         "RAG_DOCUMENT",

@@ -85,7 +85,7 @@ Estos límites son parte del contrato, sin variables nuevas de entorno ni migrac
 | HTTP | Significado |
 | --- | --- |
 | 400 | Fallo de decodificación del cuerpo o validación de una operación de aplicación; mensajes constantes. |
-| 401 | JWT ausente o inválido, con `WWW-Authenticate: Bearer`. |
+| 401 | Token ausente o inválido, con `WWW-Authenticate: Bearer`. |
 | 404 | Recurso ajeno o inexistente en las operaciones que usan 404. Se conservan los booleanos y contadores de las otras operaciones. |
 | 409 | Nombre de carpeta repetido al mismo nivel; rollback antes de responder. |
 | 413 | Cuerpo mayor a 65536 bytes, incluso sin autenticación: se comprueba antes del router. CORS se conserva para orígenes permitidos. |
@@ -102,7 +102,7 @@ Recientes, favoritos, contenido de carpeta, conteos y comprobaciones de alta o m
 | --- | --- |
 | Propietario | La columna `owner_user_id` prevalece. Los metadatos sirven de respaldo únicamente si falta la columna. |
 | Asignación | Destinatario o asignador pueden leer mientras el estado no sea `CANCELLED` ni `EXPIRED`. Varias asignaciones no duplican filas ni conteos. |
-| Administrador de tenant | Lee documentos del tenant declarado en sus membresías del JWT. La columna `tenant_id` prevalece sobre metadatos históricos. |
+| Administrador de tenant | Lee documentos del tenant activo que administra. La columna `tenant_id` prevalece sobre metadatos históricos. |
 | Grupo | Requiere coincidencia de grupo y membresía en el tenant efectivo del documento. Los documentos sin tenant conservan acceso por grupo para compatibilidad. |
 | Superadministrador | Puede leer documentos, pero conserva únicamente su propia organización de carpetas y favoritos. |
 
@@ -127,7 +127,7 @@ Library y Google Drive usan el mismo protocolo bajo el aislamiento PostgreSQL pr
 
 Los [bloqueos transaccionales de PostgreSQL](https://www.postgresql.org/docs/16/explicit-locking.html) se liberan al hacer commit o rollback. No se mantiene una transacción abierta durante descargas, carga documental o llamadas al proveedor. Usuarios o documentos distintos pueden organizarse en paralelo; el bloqueo de referencia solo coordina el borrado del documento compartido. Una escritura que espera un borrado vuelve a comprobar la existencia antes de modificar marcadores.
 
-El protocolo es cooperativo: cualquier nuevo escritor directo de asociaciones debe respetar la misma clave y orden. Las claves foráneas siguen protegiendo la integridad SQL. No cambia la vigencia de claims del JWT ni convierte un marcador en permiso. Al desplegar LIB-005, actualiza Library y Google Drive juntos y evita mantener escritores antiguos en paralelo. No requiere migración adicional sobre LIB-004.
+El protocolo es cooperativo: cualquier nuevo escritor directo de asociaciones debe respetar la misma clave y orden. Las claves foráneas siguen protegiendo la integridad SQL. No convierte un marcador en permiso. Al desplegar LIB-005, actualiza Library y Google Drive juntos y evita mantener escritores antiguos en paralelo. No requiere migración adicional sobre LIB-004.
 
 El bloqueo documental se adquiere mediante `public.library_lock_document_reference(text)`, una función SECURITY DEFINER de un propietario sin login. El runtime conserva solo lectura sobre documentos: no recibe UPDATE para bloquear filas. La comprobación de permiso documental sigue en la aplicación después de adquirir la referencia.
 
@@ -167,7 +167,7 @@ curl http://localhost:8006/api/v1/health
 curl http://localhost:8006/api/v1/health/db
 ```
 
-Compose pasa once variables explícitas y monta únicamente la clave pública JWT en modo de solo lectura. No incorpora el entorno global al contenedor. `library-db-role` provisiona permisos después de `database-schema`; el servicio espera ese trabajo y Auth antes de arrancar. Cambia la contraseña local con `LIBRARY_DB_PASSWORD` en `.env`. Compose entrega `PGPASSWORD` por separado de la URL para admitir caracteres especiales sin interpolarlos en ella.
+Compose pasa las variables de forma explícita y no monta claves. No incorpora el entorno global al contenedor. `library-db-role` provisiona permisos después de `database-schema`; el servicio espera ese trabajo y WorkspaceControl antes de arrancar. Cambia la contraseña local con `LIBRARY_DB_PASSWORD` en `.env`. Compose entrega `PGPASSWORD` por separado de la URL para admitir caracteres especiales sin interpolarlos en ella.
 
 | Rol | Permisos |
 | --- | --- |
@@ -192,9 +192,9 @@ CORS permite por defecto `http://localhost:3000` y `http://127.0.0.1:3000`. Conf
 
 Los tamaños admiten 1 a 100 y el mínimo no puede superar al máximo. El timeout admite 1 a 300 segundos. El mínimo configura `pool_size`; el exceso permitido es máximo menos mínimo. Las conexiones se abren bajo demanda, sin preasignación, según el [contrato de QueuePool](https://docs.sqlalchemy.org/en/20/core/pooling.html). El timeout de conexión no limita la duración de una consulta SQL. En el proceso, estos parámetros se llaman `DB_POOL_MIN_SIZE`, `DB_POOL_MAX_SIZE` y `DB_TIMEOUT_SECONDS`.
 
-`health/db` comprueba una clave pública RSA válida y las columnas usadas de `documents`, `document_assignments`, `document_embeddings`, `document_folders`, `document_folder_items` y `document_favorites`, mediante consultas sin filas. También verifica explícitamente el permiso EXECUTE de la función de referencia y la consulta con NULL, sin bloquear documentos. La comprobación explícita evita que la optimización de una llamada STRICT con NULL oculte un permiso ausente. Los errores de archivo, clave, esquema o permisos producen HTTP 503 con detalle genérico. `health` sigue disponible como comprobación de vida. El healthcheck de Compose usa `health/db` y lifespan libera el motor incluso si se interrumpe con una excepción.
+`health/db` comprueba las columnas usadas de `documents`, `document_assignments`, `document_embeddings`, `document_folders`, `document_folder_items` y `document_favorites`, mediante consultas sin filas. También verifica explícitamente el permiso EXECUTE de la función de referencia y la consulta con NULL, sin bloquear documentos. La comprobación explícita evita que la optimización de una llamada STRICT con NULL oculte un permiso ausente. Los errores de esquema o permisos producen HTTP 503 con detalle genérico. `health` sigue disponible como comprobación de vida. El healthcheck de Compose usa `health/db` y lifespan libera el motor incluso si se interrumpe con una excepción.
 
-Fuera de Compose, provisiona el esquema y el rol, instala `requirements.txt` y configura `DATABASE_URL` con `document_library_runtime`, `PGPASSWORD`, `AUTH_JWT_PUBLIC_KEY_PATH` y `AUTH_JWT_ALGORITHM`. Ejecuta `python -m uvicorn app.main:app --port 8006`. `CORS_ORIGINS` recibe un arreglo JSON. Settings solo lee el `.env` del directorio de trabajo y las variables del proceso, sin buscar `../../.env`; el proceso tiene prioridad. El valor por defecto de conexión también usa el rol de Library. Configura el pool con sus nombres `DB_POOL_*` y `DB_TIMEOUT_SECONDS` fuera de Compose.
+Fuera de Compose, provisiona el esquema y el rol, instala `requirements.txt` y configura `DATABASE_URL` con `document_library_runtime`, `PGPASSWORD` y `AUTH_IDENTITY_URL`. Ejecuta `python -m uvicorn app.main:app --port 8006`. `CORS_ORIGINS` recibe un arreglo JSON. Settings solo lee el `.env` del directorio de trabajo y las variables del proceso, sin buscar `../../.env`; el proceso tiene prioridad. El valor por defecto de conexión también usa el rol de Library. Configura el pool con sus nombres `DB_POOL_*` y `DB_TIMEOUT_SECONDS` fuera de Compose.
 
 ## Pruebas
 
@@ -245,4 +245,4 @@ Aplican los términos del [LICENSE del repositorio](../../../LICENSE).
 
 ## Identidad vigente
 
-Antes de autorizar, el servicio valida el JWT y consulta el perfil actual de Auth en `AUTH_IDENTITY_URL` (Compose: `http://auth-service:8001/api/users/me/`; ejecución directa: loopback 8001). Usa grupos, membresías y privilegios actuales, incluidos sus alias heredados. Auth rechaza cuentas inactivas, eliminadas o con contraseña cambiada. Error de autenticación: 401; Auth indisponible o respuesta inválida: 503. No hay caché, proxies de entorno ni redirecciones del Bearer. El timeout de socket es de cinco segundos. Las pruebas unitarias simulan Auth; la verificación transversal comprueba revocación con Auth/PostgreSQL reales.
+La identidad viene de KronIAM a través de WorkspaceControl. El contrato común, sus respuestas 401, 403 y 503 y `AUTH_IDENTITY_URL` están en [Identidad y acceso](../../../docs/identidad.md).

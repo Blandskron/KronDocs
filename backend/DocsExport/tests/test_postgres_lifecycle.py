@@ -10,19 +10,17 @@ from app.main import create_app
 pytestmark = pytest.mark.postgres
 
 
-@pytest.mark.parametrize("dependency", ["key", "db"])
-def test_readiness_loss_is_sanitized(settings, dependency, monkeypatch):
+def test_readiness_loss_is_sanitized(settings):
     app = create_app(settings)
     unavailable = Database("postgresql+psycopg://synthetic:private@127.0.0.1:1/db", timeout_seconds=1)
+
+    def failed_session():
+        with unavailable.session() as session:
+            yield session
+
     try:
         with TestClient(app) as client:
-            if dependency == "key":
-                settings.auth_jwt_public_key_path.write_bytes(b"private-value")
-            elif dependency == "db":
-                def failed_session():
-                    with unavailable.session() as session:
-                        yield session
-                app.dependency_overrides[get_session] = failed_session
+            app.dependency_overrides[get_session] = failed_session
             response = client.get("/api/v1/health/db")
             assert response.status_code == 503
             assert response.json() == {"detail": "Export dependencies are unavailable."}

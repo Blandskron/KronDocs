@@ -24,12 +24,12 @@ Consulta [AGENTS.md](../AGENTS.md) para colaborar y la [verificación de entrega
 
 ## Contrato HTTP
 
-Todas las operaciones de negocio exigen firma RS256, token_type access, user_id entero positivo y exp entero vigente. Booleanos, floats, cadenas y claims ausentes se rechazan con 401 y WWW-Authenticate: Bearer. No hay identidad alternativa por sub, username o unknown. El propietario siempre procede del JWT, incluso para administradores.
+Todas las operaciones de negocio exigen un token de KronIAM. El propietario siempre es la persona autenticada, incluso para administradores; no hay identidad alternativa por correo ni nombre.
 
 | Método bajo /api/v1 | Resultado |
 | --- | --- |
 | GET /health | Vida pública, sin consultar dependencias. Responde `HealthResponse` (`{"status":"ok"}`). |
-| GET /health/db | Clave pública RSA legible, proyecciones necesarias de tres tablas con LIMIT 0 y función de referencia ejecutable. Una sonda no nula comprueba también permisos de su propietario. Dependencia indisponible: 503 genérico, documentado en OpenAPI; el log `app.health` registra el tipo de fallo y el SQLSTATE, sin rutas, credenciales ni SQL. |
+| GET /health/db | Proyecciones necesarias de tres tablas con LIMIT 0 y función de referencia ejecutable. Una sonda no nula comprueba también permisos de su propietario. Dependencia indisponible: 503 genérico, documentado en OpenAPI; el log `app.health` registra el tipo de fallo y el SQLSTATE, sin rutas, credenciales ni SQL. |
 | GET /transfers?limit=50&offset=0 | Página privada: items, limit, offset y has_more. Limit 1..200; offset 0..10000. Orden created_at e ID descendentes, con una fila extra para determinar has_more. |
 | POST /transfers | Crea un evento propio; 200. Cada POST es una operación nueva, sin deduplicación por nombre ni reintento automático tras perder una respuesta. |
 | PATCH /transfers/{transfer_id} | Cambia solo campos enviados de un evento propio; 200. Evento ajeno o inexistente: 404 Transfer not found. Conflicto de estado/progreso: 409. |
@@ -63,7 +63,7 @@ Crear con document_id o enviarlo no nulo en PATCH exige lectura vigente según l
 - Dueño: columna owner_user_id; fallback metadata.owner_user_id solo si es SQL NULL. Una columna vacía o distinta tiene precedencia.
 - Asignación como destinatario/remitente, con estado distinto de CANCELLED/EXPIRED.
 - Administración del tenant resuelto, con columna tenant_id y fallback JSON solo si es NULL.
-- Grupo presente en el JWT, limitado a los tenants de membresía o a un documento sin tenant.
+- Grupo vigente de la persona, limitado al tenant activo.
 - Superadmin puede referenciar documentos globalmente, conservando su historial privado.
 
 No exige PROCESSED, embeddings ni allow_download para registrar: Transfer no ejecuta ni autoriza la descarga. Documento ajeno o inexistente: el mismo 404 Document not found. PATCH comprueba primero la propiedad del evento. Cada referencia enviada se revalida, aunque sea la anterior; omitirla permite corregir el diario tras revocación y null la retira.
@@ -86,7 +86,7 @@ Todas las escrituras toman un advisory lock transaccional por propietario. PATCH
 
 Alta/PATCH cargan y separan la respuesta del ORM antes de commit, manteniendo bloqueos. Una limpieza inmediata no convierte un éxito en fallo por refresh de una fila retirada. Si commit falla, se revierte y no se devuelve éxito. DELETE usa un único SQL con subconsulta limitada a 1000, ordenada por created_at e ID; no materializa eventos en Python ni cuenta dos veces una limpieza concurrente.
 
-El protocolo coordina escritores de Transfer; no impone reglas a SQL externo ni serializa todos los cambios simultáneos de permisos. La autorización consulta el estado visible en la comprobación y mantiene los claims del JWT hasta renovación/expiración, como los demás servicios.
+El protocolo coordina escritores de Transfer; no impone reglas a SQL externo ni serializa todos los cambios simultáneos de permisos. La autorización consulta el estado visible en la comprobación.
 
 ## Consumidores y límites del diario
 
@@ -100,7 +100,7 @@ Las advertencias se muestran fuera del modal, sobreviven al refresh y pueden cer
 
 ## Operación
 
-Prepara .env según el [README raíz](../../../README.md). Para Transfer solo se necesitan PostgreSQL y Auth; no IA, embeddings, OAuth, documentos montados ni claves privadas. El servicio no carga .env automáticamente: Compose interpola once variables explícitas, con CORS local para localhost:3000/127.0.0.1:3000 y sin credenciales de navegador. CORS solo admite GET, POST, PATCH y DELETE con las cabeceras Authorization, Content-Type y X-CSRFToken, y no expone cabeceras propias. Si el puerto 5432 del host está ocupado, levanta el stack con `POSTGRES_HOST_PORT` (por ejemplo 55432) sin editar .env.
+Prepara .env según el [README raíz](../../../README.md). Para Transfer solo se necesitan PostgreSQL, KronIAM y WorkspaceControl; no IA, embeddings, OAuth, documentos montados ni claves privadas. El servicio no carga .env automáticamente: Compose interpola variables explícitas, con CORS local para localhost:3000/127.0.0.1:3000 y sin credenciales de navegador. CORS solo admite GET, POST, PATCH y DELETE con las cabeceras Authorization, Content-Type y X-CSRFToken, y no expone cabeceras propias. Si el puerto 5432 del host está ocupado, levanta el stack con `POSTGRES_HOST_PORT` (por ejemplo 55432) sin editar .env.
 
 | Ajuste Compose | Predeterminado / semántica |
 | --- | --- |
@@ -110,7 +110,7 @@ Prepara .env según el [README raíz](../../../README.md). Para Transfer solo se
 | TRANSFER_DB_POOL_MAX_SIZE | 10; capacidad total 1..100 y al menos el tamaño retenido. |
 | TRANSFER_DB_TIMEOUT_SECONDS | 30; 1..300 segundos para espera del pool y connect_timeout, no para duración de consultas. |
 
-Las demás variables son APP_ENV, APP_NAME, LOG_LEVEL, DATABASE_URL, AUTH_JWT_PUBLIC_KEY_PATH y AUTH_JWT_ALGORITHM=RS256. La configuración inválida detiene el arranque. El pool usa pre_ping; la sesión cierra/revierte trabajo no confirmado y el lifespan libera conexiones con finally, incluso tras fallos.
+Las demás variables son APP_ENV, APP_NAME, LOG_LEVEL, DATABASE_URL y AUTH_IDENTITY_URL. La configuración inválida detiene el arranque. El pool usa pre_ping; la sesión cierra/revierte trabajo no confirmado y el lifespan libera conexiones con finally, incluso tras fallos.
 
 Para actualizar una instalación, respalda la base y detén Transfer antiguo antes de levantar la nueva versión; evita escritores antiguos/nuevos en paralelo. Desde la raíz:
 
@@ -124,14 +124,14 @@ curl http://localhost:8007/api/v1/health/db
 docker compose -f docker/docker-compose.yml run --rm --no-deps transfer-db-role
 ```
 
-Compose espera al esquema y a los roles antes de arrancar Transfer. Ejecuta UID/GID 10007 con capacidades retiradas y no-new-privileges; solo monta la clave pública de Auth en lectura. Reinicia Transfer al rotar claves: autenticación mantiene caché por ruta, mientras readiness relee el archivo. Liveness no depende de la base; readiness comprueba sus dependencias, no todos los índices/restricciones.
+Compose espera al esquema y a los roles antes de arrancar Transfer. Ejecuta UID/GID 10007 con capacidades retiradas y no-new-privileges; no monta claves. Liveness no depende de la base; readiness comprueba sus dependencias, no todos los índices/restricciones.
 
 ## Permisos de PostgreSQL
 
 | Rol / objeto | Alcance |
 | --- | --- |
 | document_transfer_runtime | SELECT del historial; INSERT en dueño/referencia/nombre/dirección/estado/progreso/tamaño/JSON; UPDATE solo referencia/estado/progreso/tamaño/JSON/updated_at; DELETE del historial. Sin modificar dueño, nombre, dirección, ID o created_at. |
-| Lectura de referencias | documents: document_id, tenant_id, owner_user_id, metadata. document_assignments: assignment_id, document_id, assigned_to_user_id, assigned_by_user_id, status. Sin acceso a otras columnas documentales ni a embeddings, Auth o tablas de empresas. |
+| Lectura de referencias | documents: document_id, tenant_id, owner_user_id, metadata. document_assignments: assignment_id, document_id, assigned_to_user_id, assigned_by_user_id, status. Sin acceso a otras columnas documentales ni a embeddings, identidad o tablas de empresas. |
 | document_transfer_reference_owner | Sin login; SELECT/UPDATE solo de documents.document_id para tomar KEY SHARE mediante public.transfer_lock_document_reference(text). Runtime no recibe UPDATE documental. |
 | Función de referencia | SECURITY DEFINER, STRICT, search_path pg_catalog/pg_temp, tabla public.documents cualificada, sin SQL dinámico. Solo propietario/runtime pueden ejecutar; sin PUBLIC, otros ejecutores o delegación por runtime. |
 
@@ -154,11 +154,9 @@ docker compose -f docker/docker-compose.yml run --build --rm --no-deps transfer-
 docker compose -f docker/docker-compose.yml run --rm --no-deps transfer-tests ruff check --no-cache app tests
 docker compose -f docker/docker-compose.yml exec -T document-transfer-service python -m pip --no-cache-dir check
 docker compose -f docker/docker-compose.yml run --build --rm --no-deps transfer-audit
-# Recorrido E2E con login real de Auth, rol runtime y limpieza comprobada (14 comprobaciones).
-docker compose -f docker/docker-compose.yml run --rm --no-deps transfer-tests python tests/e2e_flow.py
 ```
 
-`transfer-tests` y `e2e_flow.py` necesitan `POSTGRES_PASSWORD` para la URL administrativa; en una instalación con secreto generado léelo de `/run/blandskron-secrets/postgres_password` en el contenedor postgres y pásalo solo al comando, sin guardarlo. Desde frontend: npm ci, npm test, npm run build y `npx playwright test transfers`. La suite backend tiene 334 casos PostgreSQL/HTTP; frontend cubre contratos, controlador (incluida la carga perezosa), flujos, render SSR del modal y el recorrido de navegador del historial (acceso, axe en ambos temas, móvil y confirmación de limpieza). Cubren identidad, permisos, referencias/revocación, metadatos y nulos, límites/errores privados, estados, lotes, 207 eventos empatados y páginas 100/100/7, recuperación y carreras con esperas Lock observadas. Los escritores concurrentes usan login real document_transfer_runtime; preparar datos o simular borrado documental corresponde a conexiones administrativas distintas.
+`transfer-tests` necesita `POSTGRES_PASSWORD` para la URL administrativa; en una instalación con secreto generado léelo de `/run/blandskron-secrets/postgres_password` en el contenedor postgres y pásalo solo al comando, sin guardarlo. Desde frontend: npm ci, npm test, npm run build y `npx playwright test transfers`. La suite backend tiene 334 casos PostgreSQL/HTTP; frontend cubre contratos, controlador (incluida la carga perezosa), flujos, render SSR del modal y el recorrido de navegador del historial (acceso, axe en ambos temas, móvil y confirmación de limpieza). Cubren identidad, permisos, referencias/revocación, metadatos y nulos, límites/errores privados, estados, lotes, 207 eventos empatados y páginas 100/100/7, recuperación y carreras con esperas Lock observadas. Los escritores concurrentes usan login real document_transfer_runtime; preparar datos o simular borrado documental corresponde a conexiones administrativas distintas.
 
 Las pruebas usan claves/datos sintéticos, rollback o limpieza por IDs/propietarios sintéticos. Drift y readiness se prueban en bases aisladas que se retiran por nombre comprobado. Requieren TRANSFER_TEST_DATABASE_URL administrativa explícita y DATABASE_URL/PGPASSWORD runtime; Compose configura ambas. No usan create_all ni migran tablas compartidas; no ejecutar en producción. La suite conserva una deprecación del adaptador de pruebas httpx de Starlette, fuera de runtime.
 
@@ -166,7 +164,7 @@ CI valida Compose/UID/herramientas, arranque limpio, roles repetidos, auditoría
 
 ## Verificación de dependencias e imagen
 
-El runtime usa FastAPI 0.162.0, Starlette 1.10.0, PyJWT 2.15.1, cryptography 50.0.2 y python-dotenv 1.2.4. pip solo se usa durante la construcción y se desinstala del runtime junto con ensurepip. pytest 9.0.3 y ruff quedan solo en la etapa test. pip-audit 2.10.1 auditó el inventario congelado **antes** de instalar sus propias dependencias: sin avisos en las 29 distribuciones del runtime (2026-12-17). Esto no equivale a ausencia general de vulnerabilidades.
+El runtime usa FastAPI 0.162.0, Starlette 1.10.0 y python-dotenv 1.2.4. pip solo se usa durante la construcción y se desinstala del runtime junto con ensurepip. pytest 9.0.3 y ruff quedan solo en la etapa test. pip-audit 2.10.1 auditó el inventario congelado **antes** de instalar sus propias dependencias: sin avisos en las 29 distribuciones del runtime (2026-12-17). Esto no equivale a ausencia general de vulnerabilidades.
 
 El 17 de diciembre de 2026 se reconstruyó el runtime con `--pull --no-cache` y se escaneó el artefacto exportado con Trivy 0.74.0 (`aquasec/trivy@sha256:62b1e65e8869bc4b4c6aa4fa2b21595256c7c2f6018a9d9ad61caf87187c1969`), solo HIGH/CRITICAL. Base: `python:3.12-slim@sha256:5e2bdb1b0d542d5039cffb8181c65930093949194a65c365dfb1b0fe13a4fa5b`, Debian 13.8. ImageID del informe: `sha256:df786d931a23ad9e28119f0eb34a2ac0b695a47258ad56f96b40dc56c9207a0d`. SHA-256 del informe JSON: `39c3bb075fc286a220558ff10a2efb0dff400a1600fd7f7a2110c784c6206aca`.
 
@@ -196,4 +194,4 @@ Aplican los términos del [LICENSE del repositorio](../../../LICENSE).
 
 ## Identidad vigente
 
-Antes de autorizar, el servicio valida el JWT y consulta el perfil actual de Auth en `AUTH_IDENTITY_URL` (Compose: `http://auth-service:8001/api/users/me/`; ejecución directa: loopback 8001). Usa grupos, membresías y privilegios actuales, incluidos sus alias heredados. Auth rechaza cuentas inactivas, eliminadas o con contraseña cambiada. Error de autenticación: 401; Auth indisponible o respuesta inválida: 503. No hay caché, proxies de entorno ni redirecciones del Bearer. El timeout de socket es de cinco segundos. Las pruebas unitarias simulan Auth; la verificación transversal comprueba revocación con Auth/PostgreSQL reales.
+La identidad viene de KronIAM a través de WorkspaceControl. El contrato común, sus respuestas 401, 403 y 503 y `AUTH_IDENTITY_URL` están en [Identidad y acceso](../../../docs/identidad.md).

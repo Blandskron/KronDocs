@@ -18,7 +18,6 @@ export function createSessionClients(
     documentExportClient: client(env.documentExportBaseUrl),
     googleDriveImportClient: client(env.googleDriveImportBaseUrl),
     conversationClient: client(env.conversationBaseUrl),
-    authClient: client(env.authBaseUrl),
     workspaceControlClient: client(env.workspaceControlBaseUrl),
     profileClient: client(env.profileBaseUrl),
     studioClient: client(env.knowledgeStudioBaseUrl),

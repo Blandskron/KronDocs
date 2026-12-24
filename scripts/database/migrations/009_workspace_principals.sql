@@ -14,6 +14,8 @@ BEFORE UPDATE ON public.workspace_principals
 FOR EACH ROW
 EXECUTE FUNCTION set_updated_at();
 
+-- Accounts of the removed Auth service stay as history so their documents keep an owner.
+-- Nobody can sign in with them: people come from KronIAM with another issuer. Existing rows never change.
 DO $$
 BEGIN
     IF to_regclass('public.auth_user') IS NOT NULL THEN
@@ -39,28 +41,7 @@ BEGIN
             COALESCE(u.date_joined, NOW()),
             NOW()
         FROM public.auth_user AS u
-        ON CONFLICT (principal_id) DO UPDATE
-        SET
-            email = EXCLUDED.email,
-            display_name = EXCLUDED.display_name,
-            status = CASE
-                WHEN public.workspace_principals.status = 'DELETED' THEN 'DELETED'
-                ELSE EXCLUDED.status
-            END,
-            is_platform_admin = EXCLUDED.is_platform_admin,
-            external_issuer = CASE
-                WHEN public.workspace_principals.external_issuer IS NULL
-                     OR public.workspace_principals.external_issuer = 'legacy:krondocs-auth'
-                THEN EXCLUDED.external_issuer
-                ELSE public.workspace_principals.external_issuer
-            END,
-            external_sub = CASE
-                WHEN public.workspace_principals.external_issuer IS NULL
-                     OR public.workspace_principals.external_issuer = 'legacy:krondocs-auth'
-                THEN EXCLUDED.external_sub
-                ELSE public.workspace_principals.external_sub
-            END,
-            updated_at = NOW();
+        ON CONFLICT DO NOTHING;
     END IF;
 END
 $$;

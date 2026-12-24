@@ -21,7 +21,7 @@ def test_cursor_order_ties_deletion_insert_and_owner_scope(client, db_session, t
     first = first.json()
     assert [row["export_id"] for row in first["items"]] == ["page-4", "page-3"]
     cursor = first["next_cursor"]
-    assert client.get("/api/v1/exports", params={"before": cursor}, headers=token_headers(user_id=int(other_id))).status_code == 400
+    assert client.get("/api/v1/exports", params={"before": cursor}, headers=token_headers(user_id=other_id)).status_code == 400
     assert client.get("/api/v1/exports", params={"before": cursor, "source_type": "unmatched"}, headers=token_headers()).status_code == 400
     db_session.execute(text("DELETE FROM document_exports WHERE export_id='page-3'"))
     db_session.execute(text("""INSERT INTO document_exports(owner_user_id,source_type,title,filename,storage_path)

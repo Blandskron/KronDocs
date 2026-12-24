@@ -1,13 +1,10 @@
-from pathlib import Path
 from uuid import uuid4
 
-import jwt
 import pytest
-from cryptography.hazmat.primitives import serialization
-from cryptography.hazmat.primitives.asymmetric import ec
 from sqlalchemy import create_engine, select, text
 from sqlalchemy.orm import Session
 
+from identity_support import bearer
 from app.config.database import get_session
 from app.infrastructure.database.models import DocumentAssignmentModel, DocumentModel, TransferEventModel
 from app.main import app
@@ -55,27 +52,6 @@ def test_preflight_allows_only_methods_and_headers_used_by_the_web(configured_cl
         "Origin": "http://localhost:3000", "Access-Control-Request-Method": method, "Access-Control-Request-Headers": header,
     })
     assert response.status_code == (200 if allowed else 400)
-
-
-@pytest.mark.parametrize("kind", ["missing", "invalid", "non_rsa"])
-def test_readiness_rejects_invalid_key_and_recovers(configured_client, kind):
-    client, settings = configured_client
-    path = Path(settings.auth_jwt_public_key_path)
-    original = path.read_bytes()
-    if kind == "missing":
-        path.unlink()
-    elif kind == "invalid":
-        path.write_text("Synthetic malformed key", encoding="utf-8")
-    else:
-        path.write_bytes(ec.generate_private_key(ec.SECP256R1()).public_key().public_bytes(
-            serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo,
-        ))
-    response = client.get("/api/v1/health/db")
-    assert response.status_code == 503
-    assert response.json() == {"detail": "Document transfer dependencies are unavailable."}
-    assert client.get("/api/v1/health").json() == {"status": "ok"}
-    path.write_bytes(original)
-    assert client.get("/api/v1/health/db").status_code == 200
 
 
 @pytest.mark.parametrize("missing_column", list(TransferEventModel.__table__.columns.keys()))
@@ -136,11 +112,10 @@ def test_readiness_requires_reference_permission_schema(configured_client, engin
     assert client.get("/api/v1/health/db").status_code == 200
 
 
-def test_signed_create_list_update_and_cleanup_are_rolled_back(configured_client, signing_key, engine):
+def test_signed_create_list_update_and_cleanup_are_rolled_back(configured_client, engine):
     client, _ = configured_client
     owner = int(uuid4().hex[:12], 16)
-    token = jwt.encode({"user_id": owner, "exp": 4102444800, "token_type": "access"}, signing_key, algorithm="RS256")
-    headers = {"Authorization": f"Bearer {token}"}
+    headers = bearer(owner)
     transfer_id = None
     with engine.connect() as connection:
         transaction = connection.begin()

@@ -1,5 +1,5 @@
 import type { DocumentItem } from "@/entities/document/model/types.ts";
-import type { listUsers } from "@/features/auth/api/user-management.api.ts";
+import type { listTenantMemberships } from "@/features/tenant-admin/api/tenant-admin.api.ts";
 import { ModalDialog } from "@/shared/components/ModalDialog.tsx";
 import { formatDate } from "@/shared/utils/format.ts";
 import { X } from "lucide-react";
@@ -277,7 +277,7 @@ export function AssignDocumentModal({
   document: DocumentItem | null;
   form: AssignmentForm;
   isOpen: boolean;
-  users: Awaited<ReturnType<typeof listUsers>>;
+  users: Awaited<ReturnType<typeof listTenantMemberships>>;
   onChange: (form: AssignmentForm) => void;
   onClose: () => void;
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
@@ -326,8 +326,8 @@ export function AssignDocumentModal({
             >
               <option value="">Selecciona usuario</option>
               {users.map((user) => (
-                <option key={user.id} value={user.id}>
-                  {user.username} {user.email ? `- ${user.email}` : ""}
+                <option key={user.userId} value={user.userId}>
+                  {user.displayName} {user.email ? `- ${user.email}` : ""}
                 </option>
               ))}
             </select>

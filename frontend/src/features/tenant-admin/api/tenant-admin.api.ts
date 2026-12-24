@@ -16,20 +16,18 @@ interface TenantDto {
 interface AreaDto {
   area_id?: string;
   id?: string;
-  tenant?: string;
   tenant_id?: string;
   name?: string;
-  parent_area?: string;
   parent_area_id?: string;
 }
 interface MembershipDto {
   membership_id?: string;
   id?: string;
-  tenant?: string;
   tenant_id?: string;
   tenant_name?: string;
-  user_id?: string;
-  area?: string;
+  principal_id?: string;
+  email?: string;
+  display_name?: string;
   area_id?: string;
   area_name?: string;
   role?: string;
@@ -39,7 +37,6 @@ interface MembershipDto {
 interface TenantGroupDto {
   group_id?: string;
   id?: string;
-  tenant?: string;
   tenant_id?: string;
   name?: string;
   description?: string;
@@ -49,10 +46,8 @@ interface TenantGroupDto {
 }
 interface TenantUserGroupDto {
   user_group_id?: string;
-  tenant?: string;
   tenant_id?: string;
   user_id?: string;
-  group?: string;
   group_id?: string;
   group_name?: string;
 }
@@ -75,6 +70,10 @@ const TENANT_PERMISSION_OPTIONS = [
 ];
 
 export { TENANT_PERMISSION_OPTIONS };
+
+function scoped(path: string, tenantId?: string) {
+  return tenantId ? `${path}?tenant_id=${encodeURIComponent(tenantId)}` : path;
+}
 
 function asArray<T>(payload: unknown): T[] {
   if (Array.isArray(payload)) return payload as T[];
@@ -101,19 +100,21 @@ export function normalizeTenant(tenant: TenantDto = {}) {
 export function normalizeArea(area: AreaDto = {}) {
   return {
     areaId: area.area_id || area.id || "",
-    tenantId: area.tenant || area.tenant_id || "",
+    tenantId: area.tenant_id || "",
     name: area.name || "",
-    parentAreaId: area.parent_area || area.parent_area_id || "",
+    parentAreaId: area.parent_area_id || "",
   };
 }
 
 export function normalizeMembership(membership: MembershipDto = {}) {
   return {
     membershipId: membership.membership_id || membership.id || "",
-    tenantId: membership.tenant || membership.tenant_id || "",
+    tenantId: membership.tenant_id || "",
     tenantName: membership.tenant_name || "",
-    userId: String(membership.user_id || ""),
-    areaId: membership.area || membership.area_id || "",
+    userId: membership.principal_id || "",
+    email: membership.email || "",
+    displayName: membership.display_name || membership.email || "",
+    areaId: membership.area_id || "",
     areaName: membership.area_name || "",
     role: membership.role || "USER",
     status: membership.status || "ACTIVE",
@@ -124,7 +125,7 @@ export function normalizeMembership(membership: MembershipDto = {}) {
 export function normalizeTenantGroup(group: TenantGroupDto = {}) {
   return {
     groupId: group.group_id || group.id || "",
-    tenantId: group.tenant || group.tenant_id || "",
+    tenantId: group.tenant_id || "",
     name: group.name || "",
     description: group.description || "",
     isSystem: Boolean(group.is_system),
@@ -135,15 +136,15 @@ export function normalizeTenantGroup(group: TenantGroupDto = {}) {
 export function normalizeTenantUserGroup(row: TenantUserGroupDto = {}) {
   return {
     assignmentId: row.user_group_id,
-    tenantId: row.tenant || row.tenant_id || "",
+    tenantId: row.tenant_id || "",
     userId: String(row.user_id || ""),
-    groupId: row.group || row.group_id || "",
+    groupId: row.group_id || "",
     groupName: row.group_name || "",
   };
 }
 
 export function listTenants(apiClient: MaybeClient) {
-  return requireClient(apiClient)("/api/users/tenants/", {
+  return requireClient(apiClient)("/api/workspace/tenants/", {
     method: "GET",
   }).then((payload) => asArray<TenantDto>(payload).map(normalizeTenant));
 }
@@ -153,7 +154,7 @@ export function createTenant(
   form: { name: string; taxId?: string; status?: string },
 ) {
   return requireClient(apiClient)<Parameters<typeof normalizeTenant>[0]>(
-    "/api/users/tenants/",
+    "/api/workspace/tenants/",
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -166,8 +167,8 @@ export function createTenant(
   ).then(normalizeTenant);
 }
 
-export function listTenantAreas(apiClient: MaybeClient) {
-  return requireClient(apiClient)("/api/users/tenant-areas/", {
+export function listTenantAreas(apiClient: MaybeClient, tenantId?: string) {
+  return requireClient(apiClient)(scoped("/api/workspace/areas/", tenantId), {
     method: "GET",
   }).then((payload) => asArray<AreaDto>(payload).map(normalizeArea));
 }
@@ -177,80 +178,51 @@ export function createTenantArea(
   form: { tenantId: string; name: string; parentAreaId?: string },
 ) {
   return requireClient(apiClient)<Parameters<typeof normalizeArea>[0]>(
-    "/api/users/tenant-areas/",
+    "/api/workspace/areas/",
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        tenant: form.tenantId,
+        tenant_id: form.tenantId,
         name: form.name,
-        parent_area: form.parentAreaId || null,
+        parent_area_id: form.parentAreaId || null,
       }),
     },
   ).then(normalizeArea);
 }
 
-export function listTenantMemberships(apiClient: MaybeClient) {
-  return requireClient(apiClient)("/api/users/tenant-memberships/", {
+export function listTenantMemberships(
+  apiClient: MaybeClient,
+  tenantId?: string,
+) {
+  return requireClient(apiClient)(scoped("/api/workspace/members/", tenantId), {
     method: "GET",
   }).then((payload) =>
     asArray<MembershipDto>(payload).map(normalizeMembership),
   );
 }
 
-export function provisionTenantUser(
-  apiClient: MaybeClient,
-  form: {
-    tenantId: string;
-    username: string;
-    email: string;
-    firstName: string;
-    lastName: string;
-    password: string;
-    areaId?: string;
-    role: string;
-  },
-) {
-  return requireClient(apiClient)<Parameters<typeof normalizeMembership>[0]>(
-    "/api/users/tenant-memberships/provision/",
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        tenant: form.tenantId,
-        username: form.username,
-        email: form.email,
-        first_name: form.firstName,
-        last_name: form.lastName,
-        password: form.password,
-        area: form.areaId || null,
-        role: form.role,
-      }),
-    },
-  ).then(normalizeMembership);
-}
-
 export function updateTenantMembership(
   apiClient: MaybeClient,
   membershipId: string,
-  form: { areaId?: string; role: string; status?: string },
+  form: { areaId?: string; role: string; status: string },
 ) {
   return requireClient(apiClient)<Parameters<typeof normalizeMembership>[0]>(
-    `/api/users/tenant-memberships/${membershipId}/`,
+    `/api/workspace/members/${membershipId}/`,
     {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        area: form.areaId || null,
+        area_id: form.areaId || null,
         role: form.role,
-        status: form.status || "ACTIVE",
+        status: form.status,
       }),
     },
   ).then(normalizeMembership);
 }
 
-export function listTenantGroups(apiClient: MaybeClient) {
-  return requireClient(apiClient)("/api/users/tenant-groups/", {
+export function listTenantGroups(apiClient: MaybeClient, tenantId?: string) {
+  return requireClient(apiClient)(scoped("/api/workspace/groups/", tenantId), {
     method: "GET",
   }).then((payload) =>
     asArray<TenantGroupDto>(payload).map(normalizeTenantGroup),
@@ -262,12 +234,12 @@ export function createTenantGroup(
   form: GroupForm & { tenantId: string },
 ) {
   return requireClient(apiClient)<Parameters<typeof normalizeTenantGroup>[0]>(
-    "/api/users/tenant-groups/",
+    "/api/workspace/groups/",
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        tenant: form.tenantId,
+        tenant_id: form.tenantId,
         name: form.name,
         description: form.description || "",
         permissions: form.permissions || [],
@@ -282,7 +254,7 @@ export function updateTenantGroup(
   form: GroupForm,
 ) {
   return requireClient(apiClient)<Parameters<typeof normalizeTenantGroup>[0]>(
-    `/api/users/tenant-groups/${groupId}/`,
+    `/api/workspace/groups/${groupId}/`,
     {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
@@ -301,21 +273,90 @@ export function assignTenantUserGroup(
 ) {
   return requireClient(apiClient)<
     Parameters<typeof normalizeTenantUserGroup>[0]
-  >("/api/users/tenant-user-groups/", {
+  >("/api/workspace/user-groups/", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
-      tenant: form.tenantId,
+      tenant_id: form.tenantId,
       user_id: String(form.userId),
-      group: form.groupId,
+      group_id: form.groupId,
     }),
   }).then(normalizeTenantUserGroup);
 }
 
-export function listTenantUserGroups(apiClient: MaybeClient) {
-  return requireClient(apiClient)("/api/users/tenant-user-groups/", {
-    method: "GET",
-  }).then((payload) =>
+export function listTenantUserGroups(
+  apiClient: MaybeClient,
+  tenantId?: string,
+) {
+  return requireClient(apiClient)(
+    scoped("/api/workspace/user-groups/", tenantId),
+    {
+      method: "GET",
+    },
+  ).then((payload) =>
     asArray<TenantUserGroupDto>(payload).map(normalizeTenantUserGroup),
   );
+}
+
+export function removeTenantUserGroup(
+  apiClient: MaybeClient,
+  assignmentId: string,
+) {
+  return requireClient(apiClient)(
+    `/api/workspace/user-groups/${assignmentId}/`,
+    { method: "DELETE" },
+  );
+}
+
+export interface DirectoryPerson {
+  externalSub: string;
+  displayName: string;
+  email: string;
+  membershipId: string;
+}
+
+export function listDirectory(
+  apiClient: MaybeClient,
+  tenantId?: string,
+): Promise<DirectoryPerson[]> {
+  return requireClient(apiClient)<{
+    members?: {
+      external_sub: string;
+      display_name?: string;
+      email?: string;
+      membership_id?: string | null;
+    }[];
+  }>(scoped("/api/workspace/directory/", tenantId), { method: "GET" }).then(
+    (payload) =>
+      (payload.members || []).map((person) => ({
+        externalSub: person.external_sub,
+        displayName: person.display_name || "",
+        email: person.email || "",
+        membershipId: person.membership_id || "",
+      })),
+  );
+}
+
+export function addTenantMember(
+  apiClient: MaybeClient,
+  form: {
+    tenantId: string;
+    externalSub: string;
+    role: string;
+    areaId?: string;
+  },
+) {
+  return requireClient(apiClient)<Parameters<typeof normalizeMembership>[0]>(
+    "/api/workspace/members/",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        tenant_id: form.tenantId,
+        external_sub: form.externalSub,
+        role: form.role,
+        area_id: form.areaId || null,
+      }),
+    },
+  ).then(normalizeMembership);
 }

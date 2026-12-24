@@ -9,7 +9,6 @@ from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.config.security import require_authenticated_user
 from app.infrastructure.database.repositories.profile_repository_pg import UserProfileRepositoryPg
 from app.main import create_app
 from app.shared.errors import ConflictError
@@ -80,35 +79,6 @@ def test_parallel_http_create_and_update_preserve_winner(committed_engine, setti
             assert client.get("/api/v1/profile", headers=token_headers()).json() == saved
 
 
-def test_auth_change_waits_for_inflight_profile_transaction(committed_engine, settings, token_headers, profile_id):
-    from fastapi.security import HTTPAuthorizationCredentials
-
-    engine = committed_engine
-    with Session(engine, expire_on_commit=False) as session:
-        session.execute(text("SET LOCAL ROLE profile_runtime"))
-        token = token_headers()["Authorization"].split(" ", 1)[1]
-        principal = require_authenticated_user(HTTPAuthorizationCredentials(scheme="Bearer", credentials=token), settings, session)
-        started, pid = Event(), []
-        def deactivate():
-            with engine.begin() as connection:
-                pid.append(connection.scalar(text("SELECT pg_backend_pid()")))
-                started.set()
-                connection.execute(text("UPDATE auth_user SET is_active=FALSE WHERE id=:id"), {"id": int(profile_id)})
-        with ThreadPoolExecutor(max_workers=1) as pool:
-            future = pool.submit(deactivate)
-            try:
-                assert started.wait(3)
-                wait_for_lock(engine, pid[0])
-                UserProfileRepositoryPg(session, principal.user_id).create_or_update(0, {"email": "before@example.com"})
-            finally:
-                session.rollback()
-            future.result(timeout=5)
-    with TestClient(create_app(settings)) as client:
-        assert client.put("/api/v1/profile", headers=token_headers(), json={"expected_version": 1, "email": None}).status_code == 401
-    with engine.connect() as connection:
-        assert connection.scalar(text("SELECT version FROM user_profiles WHERE user_id=:id"), {"id": profile_id}) == 1
-
-
 def test_additive_migration_preserves_legacy_data_and_is_idempotent(committed_engine):
     sql = Path("/profile-db/versions.sql").read_text()
     with committed_engine.begin() as connection:
@@ -123,37 +93,6 @@ def test_additive_migration_preserves_legacy_data_and_is_idempotent(committed_en
                 connection.exec_driver_sql("UPDATE user_profiles SET version=0")
             # Roll back the failed statement before leaving the nested transaction.
             connection.get_nested_transaction().rollback()
-
-
-@pytest.mark.parametrize("change", ["inactive", "password", "deleted"])
-def test_revocation_committed_while_authentication_waits_is_rechecked(committed_engine, settings, token_headers, profile_id, change):
-    from fastapi import HTTPException
-    from fastapi.security import HTTPAuthorizationCredentials
-
-    engine, started, pid = committed_engine, Event(), []
-    token = token_headers()["Authorization"].split(" ", 1)[1]
-    with engine.connect() as first:
-        transaction = first.begin()
-        query = {"inactive": "UPDATE auth_user SET is_active=FALSE WHERE id=:id",
-                 "password": "UPDATE auth_user SET password='synthetic-changed' WHERE id=:id",
-                 "deleted": "DELETE FROM auth_user WHERE id=:id"}[change]
-        first.execute(text(query), {"id": int(profile_id)})
-        def authenticate():
-            with Session(engine) as session:
-                session.execute(text("SET LOCAL ROLE profile_runtime"))
-                pid.append(session.scalar(text("SELECT pg_backend_pid()")))
-                started.set()
-                with pytest.raises(HTTPException) as caught:
-                    require_authenticated_user(HTTPAuthorizationCredentials(scheme="Bearer", credentials=token), settings, session)
-                assert caught.value.status_code == 401
-        with ThreadPoolExecutor(max_workers=1) as pool:
-            future = pool.submit(authenticate)
-            try:
-                assert started.wait(3)
-                wait_for_lock(engine, pid[0])
-            finally:
-                transaction.commit()
-            future.result(timeout=5)
 
 
 @pytest.mark.parametrize(("definition", "value"), [("INTEGER NOT NULL", "1"), ("BIGINT", "NULL"), ("BIGINT NOT NULL", "0")])

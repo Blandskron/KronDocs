@@ -28,7 +28,7 @@ pytestmark = pytest.mark.postgres
 def imports(runtime_url, identities, engine):
     database = Database(runtime_url)
     user = DriveUser(
-        str(identities["owner"]), identities["fingerprint"], identities["tenant"]
+        identities["owner"], identities["tenant"]
     )
     repo = GoogleDriveRepository(database, user)
     with engine.begin() as c:
@@ -197,8 +197,8 @@ def test_parallel_replay_and_owner_slot_rejected_without_network_locks(imports, 
             with engine.begin() as c:
                 c.execute(text("SET LOCAL lock_timeout='1s'"))
                 c.execute(
-                    text("UPDATE auth_user SET password=password WHERE id=:u"),
-                    {"u": int(imports.user.user_id)},
+                    text("UPDATE workspace_principals SET display_name=display_name WHERE principal_id=:u"),
+                    {"u": imports.user.user_id},
                 )
                 c.execute(
                     text(
@@ -332,7 +332,7 @@ def test_additive_migration_retains_legacy_data_and_marks_interruption_for_revie
                 text(
                     "INSERT INTO google_drive_imports(owner_user_id,status,total_files,metadata) VALUES(:u,'RUNNING',1,jsonb_build_object('synthetic',true)) RETURNING import_id"
                 ),
-                {"u": str(identities["owner"])},
+                {"u": identities["owner"]},
             )
             c.execute(
                 text(
@@ -349,7 +349,7 @@ def test_additive_migration_retains_legacy_data_and_marks_interruption_for_revie
                 ),
                 {"i": identifier},
             ).one()
-            assert row.owner_user_id == str(identities["owner"]) and row.metadata == {
+            assert row.owner_user_id == identities["owner"] and row.metadata == {
                 "synthetic": True
             }
             assert row.status == "REVIEW_REQUIRED" and row.version == 1
@@ -367,7 +367,7 @@ def test_additive_migration_retains_legacy_data_and_marks_interruption_for_revie
 
 
 def test_http_import_contract_and_body_cap(
-    imports, token, runtime_url, signing_keys, monkeypatch
+    imports, token, runtime_url, monkeypatch
 ):
     from fastapi.testclient import TestClient
     from app.config.settings import Settings
@@ -392,7 +392,6 @@ def test_http_import_contract_and_body_cap(
     )
     config = Settings(
         database_url=runtime_url,
-        auth_jwt_public_key_path=signing_keys[1],
         google_drive_enabled=True,
         google_oauth_client_id="synthetic",
         google_oauth_client_secret="synthetic",
@@ -425,7 +424,7 @@ def test_global_capacity_two_owners_and_no_premature_completion(imports, identit
     other = GoogleDriveRepository(
         imports.database,
         DriveUser(
-            str(identities["other"]), identities["fingerprint"], identities["tenant"]
+            identities["other"], identities["tenant"]
         ),
     )
     one, _ = imports.repo.claim_import(str(uuid4()), "a" * 64, imports.payload(), 1)

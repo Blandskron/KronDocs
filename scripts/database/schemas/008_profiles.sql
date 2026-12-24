@@ -1,6 +1,6 @@
 CREATE TABLE IF NOT EXISTS user_profiles (
     profile_id TEXT PRIMARY KEY DEFAULT gen_random_uuid()::text,
-    user_id TEXT NOT NULL UNIQUE, -- Django User ID
+    user_id TEXT NOT NULL UNIQUE, -- workspace_principals.principal_id
     version BIGINT NOT NULL DEFAULT 1,
     avatar_data BYTEA,
     avatar_ready BOOLEAN NOT NULL DEFAULT FALSE,

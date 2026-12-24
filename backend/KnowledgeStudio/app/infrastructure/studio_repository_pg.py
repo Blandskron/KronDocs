@@ -450,7 +450,7 @@ class StudioRepositoryPg:
                   ON a.document_id = d.document_id
                  AND a.status NOT IN ('CANCELLED', 'EXPIRED')
                  AND (a.assigned_to_user_id = :owner_user_id OR a.assigned_by_user_id = :owner_user_id)
-                WHERE (:is_superuser = TRUE OR (d.tenant_id = :tenant_id AND (d.owner_user_id = :owner_user_id OR a.document_id IS NOT NULL)))
+                WHERE d.tenant_id = :tenant_id AND (:is_superuser = TRUE OR d.owner_user_id = :owner_user_id OR a.document_id IS NOT NULL)
                   AND (
                       :q = ''
                       OR d.filename ILIKE :pattern
@@ -505,7 +505,7 @@ class StudioRepositoryPg:
                   ON a.document_id = d.document_id
                  AND a.status NOT IN ('CANCELLED', 'EXPIRED')
                  AND (a.assigned_to_user_id = :owner_user_id OR a.assigned_by_user_id = :owner_user_id)
-                WHERE (:is_superuser = TRUE OR (d.tenant_id = :tenant_id AND (d.owner_user_id = :owner_user_id OR a.document_id IS NOT NULL)))
+                WHERE d.tenant_id = :tenant_id AND (:is_superuser = TRUE OR d.owner_user_id = :owner_user_id OR a.document_id IS NOT NULL)
                   {doc_filter}
                   AND (
                       (e.content_tsv IS NOT NULL AND e.content_tsv @@ websearch_to_tsquery('spanish', :q))
@@ -547,7 +547,7 @@ class StudioRepositoryPg:
                  AND a.status NOT IN ('CANCELLED', 'EXPIRED')
                  AND (a.assigned_to_user_id = :owner_user_id OR a.assigned_by_user_id = :owner_user_id)
                 WHERE d.document_id = :document_id
-                  AND (:is_superuser = TRUE OR (d.tenant_id = :tenant_id AND (d.owner_user_id = :owner_user_id OR a.document_id IS NOT NULL)))
+                  AND d.tenant_id = :tenant_id AND (:is_superuser = TRUE OR d.owner_user_id = :owner_user_id OR a.document_id IS NOT NULL)
                 ORDER BY e.chunk_index ASC
                 LIMIT :limit
             """),

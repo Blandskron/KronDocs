@@ -8,12 +8,9 @@ services:
       VITE_GOOGLE_CLIENT_ID: ${VITE_GOOGLE_CLIENT_ID:-}
       VITE_GOOGLE_PICKER_API_KEY: ${VITE_GOOGLE_PICKER_API_KEY:-}
       VITE_GOOGLE_PICKER_APP_ID: ${VITE_GOOGLE_PICKER_APP_ID:-}
-      VITE_AUTH_PROVIDER: ${VITE_AUTH_PROVIDER:-legacy}
-      VITE_KRONIAM_ISSUER: ${VITE_KRONIAM_ISSUER:-}
-      VITE_KRONIAM_CLIENT_ID: ${VITE_KRONIAM_CLIENT_ID:-}
-      VITE_KRONIAM_AUDIENCE: ${VITE_KRONIAM_AUDIENCE:-http://localhost:3000}
-      VITE_AUTH_SESSION_MODE: ${VITE_AUTH_SESSION_MODE:-bearer}
-      VITE_AUTH_BASE_URL: http://localhost:8001
+      VITE_KRONIAM_ISSUER: ${KRONIAM_PUBLIC_URL:-http://localhost:${KRONIAM_HOST_PORT:-8085}}
+      VITE_KRONIAM_AUDIENCE: http://localhost:3000
+      KRONIAM_WEB_CLIENT_ID_FILE: /run/krondocs-web/client_id
       VITE_RAG_CHAT_BASE_URL: http://localhost:8002
       VITE_RAG_DOCUMENT_BASE_URL: http://localhost:8003
       VITE_DOCUMENT_SEARCH_BASE_URL: http://localhost:8004
@@ -29,6 +26,8 @@ services:
       VITE_WORKSPACE_CONTROL_BASE_URL: ${VITE_WORKSPACE_CONTROL_BASE_URL:-http://localhost:8020}
     ports:
       - "127.0.0.1:3000:8080"
+    volumes:
+      - identity_web:/run/krondocs-web:ro
     read_only: true
     cap_drop: ["ALL"]
     security_opt: ["no-new-privileges:true"]

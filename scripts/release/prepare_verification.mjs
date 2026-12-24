@@ -10,7 +10,7 @@ fs.chmodSync(directory, 0o700);
 const filename = path.join(directory, "verification.env");
 const secret = () => randomBytes(40).toString("base64url");
 const example = fs.readFileSync(".env.example", "utf8");
-const credentials = `POSTGRES_PASSWORD=${secret()}\nDJANGO_SECRET_KEY=${secret()}\nINITIAL_ADMIN_USERNAME=synthetic-release-admin\nINITIAL_ADMIN_PASSWORD=${secret()}\n`;
+const credentials = `POSTGRES_PASSWORD=${secret()}\nINITIAL_ADMIN_EMAIL=synthetic-release-admin@example.com\nINITIAL_ADMIN_PASSWORD=${secret()}\n`;
 fs.writeFileSync(filename, example + "\n" + credentials, { mode: 0o600 });
 if (process.argv.includes("--github")) {
   if (!process.env.GITHUB_ENV) throw Error("--github requires the Actions environment file");

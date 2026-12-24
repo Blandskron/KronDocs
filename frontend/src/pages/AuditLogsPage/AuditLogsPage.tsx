@@ -89,8 +89,7 @@ const AUDIT_COLUMNS: DataTableColumn<AuditLogEntry>[] = [
 ];
 
 export function AuditLogsPage() {
-  const { workspaceControlClient, authClient } = useAuthContext();
-  const auditClient = workspaceControlClient ?? authClient;
+  const { workspaceControlClient: auditClient } = useAuthContext();
   const [items, setItems] = useState<AuditLogEntry[]>([]);
   const [total, setTotal] = useState(0);
   const [actionFilter, setActionFilter] = useState("");

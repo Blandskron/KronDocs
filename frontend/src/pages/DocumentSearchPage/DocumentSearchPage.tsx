@@ -88,7 +88,7 @@ import {
   hasTenantPermission,
   isTenantAdmin,
 } from "@/entities/auth/model/auth.user";
-import { listUsers } from "@/features/auth/api/user-management.api";
+import { listTenantMemberships } from "@/features/tenant-admin/api/tenant-admin.api";
 import { Pagination } from "@/shared/ui/kds/Pagination.tsx";
 import { LibraryPagination } from "@/features/document-library/ui/LibraryPagination.tsx";
 import { waitForDocumentProcessed } from "@/features/documents/api/document-status.poller";
@@ -111,7 +111,7 @@ export function DocumentSearchPage({
     documentClient,
     googleDriveImportClient,
     profileSessionKey,
-    authClient,
+    workspaceControlClient,
   } = useAuthContext();
   const { activeConversation, addMessage, setSelectedDocuments } =
     useConversationsContext();
@@ -144,7 +144,7 @@ export function DocumentSearchPage({
     dueAt: "",
   });
   const [tenantUsers, setTenantUsers] = useState<
-    Awaited<ReturnType<typeof listUsers>>
+    Awaited<ReturnType<typeof listTenantMemberships>>
   >([]);
   const assigned = useWorkflowList(documentAccessClient, listAssignedToMe);
   const managed = useWorkflowList(documentAccessClient, listManagedByMe);
@@ -195,10 +195,12 @@ export function DocumentSearchPage({
 
   useEffect(() => {
     if (!canAssignDocuments) return;
-    listUsers(authClient)
-      .then(setTenantUsers)
+    listTenantMemberships(workspaceControlClient)
+      .then((members) =>
+        setTenantUsers(members.filter((member) => member.status === "ACTIVE")),
+      )
       .catch(() => setTenantUsers([]));
-  }, [authClient, canAssignDocuments]);
+  }, [workspaceControlClient, canAssignDocuments]);
 
   const closeFolder = library.closeFolder;
   useEffect(() => {

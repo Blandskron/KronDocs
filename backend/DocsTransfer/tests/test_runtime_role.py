@@ -1,7 +1,6 @@
 import re
 from uuid import uuid4
 
-import jwt
 import psycopg
 import pytest
 from sqlalchemy import create_engine, text
@@ -9,6 +8,7 @@ from sqlalchemy.exc import DBAPIError
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session
 
+from identity_support import bearer
 from app.config.database import get_session
 from app.config.settings import get_settings
 from app.main import app
@@ -16,7 +16,7 @@ from database_support import SQL_ROOT, execute_script
 
 
 @pytest.fixture
-def runtime(configured_client, signing_key, engine, runtime_engine):
+def runtime(configured_client, engine, runtime_engine):
     client, _ = configured_client
     owner, document, foreign = int(uuid4().hex[:12], 16), uuid4().hex, uuid4().hex
     with engine.begin() as connection:
@@ -24,7 +24,7 @@ def runtime(configured_client, signing_key, engine, runtime_engine):
             INSERT INTO documents(document_id,owner_user_id,filename,storage_path,mime_type)
             VALUES (:id,:owner,'synthetic.txt','synthetic.txt','text/plain')
         """), [{"id": document, "owner": str(owner)}, {"id": foreign, "owner": str(owner + 1)}])
-    headers = {"Authorization": "Bearer " + jwt.encode({"user_id": owner, "exp": 4102444800, "token_type": "access"}, signing_key, algorithm="RS256")}
+    headers = bearer(owner)
     try:
         yield client, headers, engine, runtime_engine, owner, document, foreign
     finally:
@@ -62,7 +62,7 @@ def test_http_workflow_uses_actual_runtime_login_and_reference_helper(runtime):
 
 @pytest.mark.parametrize("statement", [
     "SELECT storage_path FROM documents LIMIT 0", "SELECT filename FROM documents LIMIT 0", "SELECT processing_error FROM documents LIMIT 0",
-    "SELECT * FROM auth_user LIMIT 0", "SELECT * FROM tenants LIMIT 0", "SELECT * FROM document_embeddings LIMIT 0",
+    "SELECT * FROM workspace_principals LIMIT 0", "SELECT * FROM tenants LIMIT 0", "SELECT * FROM document_embeddings LIMIT 0",
     "SELECT allow_download FROM document_assignments LIMIT 0", "UPDATE documents SET filename='forbidden' WHERE false",
     "UPDATE documents SET document_id=document_id WHERE false", "DELETE FROM documents WHERE false",
     "DELETE FROM document_assignments WHERE false", "UPDATE transfer_events SET owner_user_id='43' WHERE false",

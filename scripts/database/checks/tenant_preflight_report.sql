@@ -1,4 +1,4 @@
--- Aggregate-only snapshot. Run after the shared schema and Django Auth migrations.
+-- Aggregate-only snapshot. Run after the shared schema migrations.
 -- No writes, IDs, names, documents, credentials or automatic repairs in the report.
 WITH RECURSIVE area_walk(start_id, next_id, path, cycle, depth) AS (
     SELECT area_id, parent_area_id, ARRAY[area_id], false, 1
@@ -26,8 +26,8 @@ WITH RECURSIVE area_walk(start_id, next_id, path, cycle, depth) AS (
     WHERE m.area_id IS NOT NULL AND (a.area_id IS NULL OR m.tenant_id <> a.tenant_id)
     UNION ALL
     SELECT 'membership_user_missing', count(*)
-    FROM public.tenant_memberships m LEFT JOIN public.auth_user u ON u.id::text = m.user_id
-    WHERE u.id IS NULL
+    FROM public.tenant_memberships m LEFT JOIN public.workspace_principals u ON u.principal_id = m.user_id
+    WHERE u.principal_id IS NULL
     UNION ALL
     SELECT 'document_tenant_missing', count(*)
     FROM public.documents d LEFT JOIN public.tenants t USING (tenant_id)

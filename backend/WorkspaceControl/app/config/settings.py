@@ -1,5 +1,4 @@
 from functools import lru_cache
-from typing import Literal
 
 from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -20,22 +19,20 @@ class Settings(BaseSettings):
     db_pool_max_size: int = Field(default=10, ge=1, le=100)
     db_timeout_seconds: int = Field(default=30, ge=1, le=300)
 
-    auth_provider: Literal["legacy", "kroniam"] = "legacy"
-    auth_jwt_public_key_path: str = "../Auth/public.pem"
-    auth_jwt_algorithm: Literal["RS256"] = "RS256"
-    auth_identity_url: str = "http://127.0.0.1:8001/api/users/me/"
     auth_http_timeout_seconds: int = Field(default=5, ge=1, le=30)
-
-    # KronIAM OIDC / RFC 7662 Introspection settings (active only when AUTH_PROVIDER=kroniam)
+    # KronIAM is the only identity provider (OIDC / RFC 7662 introspection).
     kroniam_issuer: str = ""
     kroniam_internal_url: str = ""
-    kroniam_introspect_url: str = ""
     kroniam_audience: str = ""
     kroniam_client_id: str = ""
+    kroniam_client_id_file: str = ""
     kroniam_client_secret: str = ""
     kroniam_client_secret_file: str = ""
     kroniam_introspect_cache_ttl_seconds: int = Field(default=30, ge=0, le=60)
-    kroniam_introspect_cache_max_entries: int = Field(default=1024, ge=16, le=10000)
+
+    # First administrator: this KronIAM email, once, while no platform admin exists.
+    initial_admin_email: str = ""
+    initial_tenant_name: str = Field(default="Espacio principal", min_length=1, max_length=128)
 
     # AI Integrations settings (Groq + Ollama)
     groq_api_base_url: str = "https://api.groq.com/openai/v1"
@@ -50,14 +47,6 @@ class Settings(BaseSettings):
         if self.db_pool_min_size > self.db_pool_max_size:
             raise ValueError("DB_POOL_MIN_SIZE cannot exceed DB_POOL_MAX_SIZE.")
         return self
-
-    def resolved_kroniam_introspect_url(self) -> str:
-        if self.kroniam_introspect_url.strip():
-            return self.kroniam_introspect_url.strip()
-        base = (self.kroniam_internal_url or self.kroniam_issuer).strip().rstrip("/")
-        if not base:
-            return ""
-        return f"{base}/oauth/introspect"
 
 
 @lru_cache

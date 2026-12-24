@@ -17,8 +17,8 @@ class Assignments(unittest.TestCase):
         cls.options = dict(host="postgres", dbname=cls.database, connect_timeout=5)
         cls.admin = psycopg.connect(**cls.options, user="postgres",
                                    password=os.environ["PLAT_TEST_ADMIN_PASSWORD"], autocommit=True)
-        cls.migration = Path("/tmp/tenant-assignments.sql").read_text()
-        cls.admin.execute("GRANT SELECT,INSERT,UPDATE,DELETE ON tenant_groups,tenant_memberships,tenant_user_groups TO auth_runtime")
+        cls.migration = Path("/database-scripts/constraints/002_tenant_assignments.sql").read_text()
+        cls.admin.execute("GRANT SELECT,INSERT,UPDATE,DELETE ON tenant_groups,tenant_memberships,tenant_user_groups TO workspace_control_runtime")
 
     @classmethod
     def tearDownClass(cls):
@@ -44,9 +44,9 @@ class Assignments(unittest.TestCase):
         self.apply()
 
     def runtime(self):
-        connection = psycopg.connect(**self.options, user="auth_runtime", password=os.environ["POSTGRES_PASSWORD"])
+        connection = psycopg.connect(**self.options, user="workspace_control_runtime", password=os.environ["PGPASSWORD"])
         connection.execute("SET statement_timeout='5s'")
-        self.assertEqual(connection.execute("SELECT current_user").fetchone()[0], "auth_runtime")
+        self.assertEqual(connection.execute("SELECT current_user").fetchone()[0], "workspace_control_runtime")
         return connection
 
     def test_login_rejects_cross_tenant_or_missing_membership(self):

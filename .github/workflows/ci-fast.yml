@@ -27,7 +27,6 @@ jobs:
     outputs:
       docs: ${{ steps.scope.outputs.docs }}
       compose: ${{ steps.scope.outputs.compose }}
-      auth: ${{ steps.scope.outputs.auth }}
       frontend: ${{ steps.scope.outputs.frontend }}
       postgres: ${{ steps.scope.outputs.postgres }}
       rag_groq: ${{ steps.scope.outputs.rag_groq }}
@@ -91,187 +90,120 @@ jobs:
         run: node scripts/release/prepare_verification.mjs --github
       - run: cp .env.example .env
       - run: docker compose --env-file "$VERIFICATION_ENV_FILE" -f docker/docker-compose.yml config --quiet
-      - name: Comprobar montajes JWT, puertos y configuración de servicios
+      - name: Comprobar identidad, secretos, puertos y configuración de servicios
         run: |
+          python3 scripts/ci/check_identity_client.py
           docker compose --env-file "$VERIFICATION_ENV_FILE" -f docker/docker-compose.yml config --format json > /tmp/blandskron-compose.json
           python3 - <<'PY'
           import json
           from pathlib import Path
 
           services = json.loads(Path("/tmp/blandskron-compose.json").read_text())["services"]
-          assert services["auth-service"]["depends_on"]["auth-bootstrap"]["condition"] == "service_completed_successfully"
-          auth_env = services["auth-service"]["environment"]
-          assert {"EMAIL_HOST", "EMAIL_PORT", "EMAIL_USE_TLS", "EMAIL_HOST_USER", "EMAIL_HOST_PASSWORD",
-                  "DEFAULT_FROM_EMAIL", "PASSWORD_RESET_ORIGIN", "GOOGLE_OIDC_CLIENT_ID"} <= set(auth_env)
-          assert services["tenant-integrity"]["depends_on"]["auth-migrate"]["condition"] == "service_completed_successfully"
-          frontend = services["blandskron-frontend"]
-          assert frontend["read_only"] is True and frontend["cap_drop"] == ["ALL"]
-          assert "no-new-privileges:true" in frontend["security_opt"]
-          assert all(name.startswith("VITE_") for name in frontend["environment"])
-          assert "VITE_KNOWLEDGE_STUDIO_BASE_URL" in frontend["environment"]
-          assert "VITE_AGENT_ORCHESTRATOR_BASE_URL" in frontend["environment"]
-          assert "VITE_WORKSPACE_CONTROL_BASE_URL" in frontend["environment"]
-          assert frontend["ports"][0]["target"] == 8080
-          assert frontend["ports"][0]["host_ip"] == "127.0.0.1"
-          iam_keys = {"AUTH_PROVIDER", "KRONIAM_ISSUER", "KRONIAM_AUDIENCE",
-                      "KRONIAM_INTERNAL_URL", "KRONIAM_CLIENT_ID", "KRONIAM_CLIENT_SECRET_FILE"}
-          assert frontend["environment"]["VITE_KRONIAM_AUDIENCE"] == "http://localhost:3000"
-          conversation_env = services["conversation-service"]["environment"]
-          assert set(conversation_env) == iam_keys | {
-              "APP_ENV", "APP_NAME", "LOG_LEVEL", "CORS_ORIGINS", "DATABASE_URL",
-              "AUTH_JWT_PUBLIC_KEY_PATH", "AUTH_JWT_ALGORITHM", "AUTH_IDENTITY_URL", "PGPASSWORD",
+          origins = ["http://localhost:3000", "http://127.0.0.1:3000"]
+          common = {"APP_ENV", "APP_NAME", "LOG_LEVEL", "CORS_ORIGINS", "DATABASE_URL", "PGPASSWORD", "AUTH_IDENTITY_URL"}
+          pool = {"DB_POOL_MIN_SIZE", "DB_POOL_MAX_SIZE", "DB_TIMEOUT_SECONDS"}
+          keyring = {"SECRETS_ENCRYPTION_KEY", "SECRETS_KEY_ID", "SECRETS_PREVIOUS_KEYS"}
+
+          def hardened(name):
+              service = services[name]
+              assert service["cap_drop"] == ["ALL"], name
+              assert "no-new-privileges:true" in service["security_opt"], name
+              return service
+
+          def depends(name, other, condition):
+              assert services[name]["depends_on"][other]["condition"] == condition, (name, other)
+
+          # Servicio: rol SQL, aprovisionador y variables propias.
+          domain = {
+              "conversation-service": ("conversation_runtime", "conversation-db-role", set()),
+              "rag-document-chat-service": ("rag_chat_runtime", "rag-chat-db-role", keyring | {
+                  "GROQ_API_KEY", "GROQ_CHAT_MODEL", "CHAT_COMPLETION_MAX_TOKENS", "CHAT_COMPLETION_TEMPERATURE",
+                  "CHAT_COMPLETION_TIMEOUT_SECONDS", "VECTOR_SEARCH_LIMIT", "MIN_SIMILARITY_SCORE"}),
+              "rag-document-embedding-service": ("embedding_runtime", "embedding-db-role", {
+                  "DOCUMENT_STORAGE_BASE_PATH", "MAX_CHUNK_SIZE", "CHUNK_OVERLAP"}),
+              "document-search-service": ("document_search_runtime", "search-db-role", set()),
+              "document-access-service": ("document_access_runtime", "access-db-role", {"DOCUMENT_STORAGE_BASE_PATH"}),
+              "document-library-service": ("document_library_runtime", "library-db-role", pool),
+              "document-transfer-service": ("document_transfer_runtime", "transfer-db-role", pool),
+              "document-export-service": ("export_runtime", "export-db-role", pool),
+              "profile-service": ("profile_runtime", "profile-db-role", pool),
+              "google-drive-import-service": ("drive_runtime", "drive-db-role", pool | {
+                  "RAG_DOCUMENT_BASE_URL", "GOOGLE_DRIVE_ENABLED", "GOOGLE_DRIVE_REDIRECT_URI", "GOOGLE_OAUTH_CLIENT_ID",
+                  "GOOGLE_OAUTH_CLIENT_SECRET", "GOOGLE_OAUTH_SCOPES", "GOOGLE_PICKER_APP_ID",
+                  "GOOGLE_TOKEN_ENCRYPTION_KEY", "GOOGLE_TOKEN_KEY_ID", "GOOGLE_TOKEN_LEGACY_KEY_ID",
+                  "GOOGLE_TOKEN_PREVIOUS_KEYS"}),
           }
-          assert json.loads(conversation_env["CORS_ORIGINS"]) == [
-              "http://localhost:3000", "http://127.0.0.1:3000",
-          ]
-          assert conversation_env["DATABASE_URL"] == (
-              "postgresql+psycopg://conversation_runtime@postgres:5432/documents_db"
-          )
-          rag_chat_env = services["rag-document-chat-service"]["environment"]
-          assert set(rag_chat_env) == iam_keys | {
-              "APP_ENV", "APP_NAME", "LOG_LEVEL", "CORS_ORIGINS", "DATABASE_URL",
-              "AUTH_JWT_PUBLIC_KEY_PATH", "AUTH_JWT_ALGORITHM", "AUTH_IDENTITY_URL", "GROQ_API_KEY", "GROQ_CHAT_MODEL",
-              "CHAT_COMPLETION_MAX_TOKENS", "CHAT_COMPLETION_TEMPERATURE", "CHAT_COMPLETION_TIMEOUT_SECONDS",
-              "VECTOR_SEARCH_LIMIT", "MIN_SIMILARITY_SCORE", "PGPASSWORD",
-              "SECRETS_ENCRYPTION_KEY", "SECRETS_KEY_ID", "SECRETS_PREVIOUS_KEYS",
-          }
-          assert json.loads(rag_chat_env["CORS_ORIGINS"]) == [
-              "http://localhost:3000", "http://127.0.0.1:3000",
-          ]
-          assert rag_chat_env["DATABASE_URL"] == "postgresql+psycopg://rag_chat_runtime@postgres:5432/documents_db"
-          embedding_env = services["rag-document-embedding-service"]["environment"]
-          assert set(embedding_env) == iam_keys | {
-              "APP_ENV", "APP_NAME", "LOG_LEVEL", "CORS_ORIGINS", "DATABASE_URL",
-              "DOCUMENT_STORAGE_BASE_PATH", "MAX_CHUNK_SIZE", "CHUNK_OVERLAP",
-              "AUTH_JWT_PUBLIC_KEY_PATH", "AUTH_JWT_ALGORITHM", "AUTH_IDENTITY_URL", "PGPASSWORD",
-          }
-          assert json.loads(embedding_env["CORS_ORIGINS"]) == [
-              "http://localhost:3000", "http://127.0.0.1:3000",
-          ]
-          assert embedding_env["DATABASE_URL"] == "postgresql+psycopg://embedding_runtime@postgres:5432/documents_db"
-          search = services["document-search-service"]
-          assert search["environment"]["DATABASE_URL"] == "postgresql+psycopg://document_search_runtime@postgres:5432/documents_db"
-          assert search["depends_on"]["search-db-role"]["condition"] == "service_completed_successfully"
-          search_env = search["environment"]
-          assert set(search_env) == iam_keys | {
-              "APP_ENV", "APP_NAME", "LOG_LEVEL", "CORS_ORIGINS", "DATABASE_URL",
-              "AUTH_JWT_PUBLIC_KEY_PATH", "AUTH_JWT_ALGORITHM", "AUTH_IDENTITY_URL", "PGPASSWORD",
-          }
-          assert json.loads(search_env["CORS_ORIGINS"]) == [
-              "http://localhost:3000", "http://127.0.0.1:3000",
-          ]
-          access = services["document-access-service"]
-          access_env = access["environment"]
-          assert access_env["DATABASE_URL"] == "postgresql+psycopg://document_access_runtime@postgres:5432/documents_db"
-          assert access["depends_on"]["access-db-role"]["condition"] == "service_completed_successfully"
-          assert access["user"] == "10004:10004"
-          assert access["cap_drop"] == ["ALL"]
-          assert "no-new-privileges:true" in access["security_opt"]
-          assert set(access_env) == iam_keys | {
-              "APP_ENV", "APP_NAME", "LOG_LEVEL", "CORS_ORIGINS", "DATABASE_URL",
-              "DOCUMENT_STORAGE_BASE_PATH", "AUTH_JWT_PUBLIC_KEY_PATH", "AUTH_JWT_ALGORITHM", "AUTH_IDENTITY_URL", "PGPASSWORD",
-          }
-          assert json.loads(access_env["CORS_ORIGINS"]) == [
-              "http://localhost:3000", "http://127.0.0.1:3000",
-          ]
-          assert "health/db" in " ".join(access["healthcheck"]["test"])
-          library = services["document-library-service"]
-          library_env = library["environment"]
-          assert set(library_env) == iam_keys | {
-              "APP_ENV", "APP_NAME", "LOG_LEVEL", "CORS_ORIGINS", "DATABASE_URL",
-              "AUTH_JWT_PUBLIC_KEY_PATH", "AUTH_JWT_ALGORITHM", "AUTH_IDENTITY_URL",
-              "DB_POOL_MIN_SIZE", "DB_POOL_MAX_SIZE", "DB_TIMEOUT_SECONDS",
-              "PGPASSWORD",
-          }
-          assert json.loads(library_env["CORS_ORIGINS"]) == ["http://localhost:3000", "http://127.0.0.1:3000"]
-          assert "health/db" in " ".join(library["healthcheck"]["test"])
-          assert library_env["DATABASE_URL"] == "postgresql+psycopg://document_library_runtime@postgres:5432/documents_db"
-          assert library["depends_on"]["library-db-role"]["condition"] == "service_completed_successfully"
-          assert library["cap_drop"] == ["ALL"]
-          assert "no-new-privileges:true" in library["security_opt"]
-          transfer = services["document-transfer-service"]
-          transfer_env = transfer["environment"]
-          assert set(transfer_env) == iam_keys | {
-              "APP_ENV", "APP_NAME", "LOG_LEVEL", "CORS_ORIGINS", "DATABASE_URL",
-              "AUTH_JWT_PUBLIC_KEY_PATH", "AUTH_JWT_ALGORITHM", "AUTH_IDENTITY_URL",
-              "DB_POOL_MIN_SIZE", "DB_POOL_MAX_SIZE", "DB_TIMEOUT_SECONDS",
-              "PGPASSWORD",
-          }
-          assert json.loads(transfer_env["CORS_ORIGINS"]) == ["http://localhost:3000", "http://127.0.0.1:3000"]
-          assert "health/db" in " ".join(transfer["healthcheck"]["test"])
+          for name, (role, provisioner, own) in domain.items():
+              env = services[name]["environment"]
+              assert set(env) == common | own, (name, set(env) ^ (common | own))
+              assert env["AUTH_IDENTITY_URL"] == "http://workspace-control-service:8000/api/workspace/me/", name
+              assert env["DATABASE_URL"] == f"postgresql+psycopg://{role}@postgres:5432/documents_db", name
+              assert json.loads(env["CORS_ORIGINS"]) == origins, name
+              depends(name, provisioner, "service_completed_successfully")
+              depends(name, "workspace-control-service", "service_healthy")
+          for name in ("document-access-service", "document-library-service", "document-transfer-service",
+                       "document-export-service", "profile-service", "google-drive-import-service",
+                       "workspace-control-service"):
+              assert "health/db" in " ".join(hardened(name)["healthcheck"]["test"]), name
+
+          assert services["document-access-service"]["user"] == "10004:10004"
           export = services["document-export-service"]
-          assert set(export["environment"]) == iam_keys | {
-              "APP_ENV", "APP_NAME", "LOG_LEVEL", "CORS_ORIGINS", "DATABASE_URL", "PGPASSWORD",
-              "AUTH_JWT_PUBLIC_KEY_PATH", "AUTH_JWT_ALGORITHM",
-              "DB_POOL_MIN_SIZE", "DB_POOL_MAX_SIZE", "DB_TIMEOUT_SECONDS",
-          }
-          assert json.loads(export["environment"]["CORS_ORIGINS"]) == ["http://localhost:3000", "http://127.0.0.1:3000"]
-          assert "health/db" in " ".join(export["healthcheck"]["test"])
-          assert export["environment"]["DATABASE_URL"] == "postgresql+psycopg://export_runtime@postgres:5432/documents_db"
-          assert export["depends_on"]["export-db-role"]["condition"] == "service_completed_successfully"
-          assert export["read_only"] is True and export["cap_drop"] == ["ALL"]
-          assert "no-new-privileges:true" in export["security_opt"]
+          assert export["read_only"] is True
           assert all(volume.get("target") != "/app/exports" for volume in export.get("volumes", []))
           drive = services["google-drive-import-service"]
-          assert drive["environment"]["DATABASE_URL"] == "postgresql+psycopg://drive_runtime@postgres:5432/documents_db"
           assert drive["environment"]["GOOGLE_DRIVE_ENABLED"] == "false"
-          assert drive["read_only"] is True
-          assert drive["cap_drop"] == ["ALL"]
-          assert "no-new-privileges:true" in drive["security_opt"]
-          assert drive["pids_limit"] == 128
+          assert drive["read_only"] is True and drive["pids_limit"] == 128
           assert "size=67108864" in drive["tmpfs"][0]
-          assert json.loads(drive["environment"]["CORS_ORIGINS"]) == ["http://localhost:3000", "http://127.0.0.1:3000"]
-          assert drive["depends_on"]["drive-db-role"]["condition"] == "service_completed_successfully"
-          assert "health/db" in " ".join(drive["healthcheck"]["test"])
-          assert "GROQ_API_KEY" not in drive["environment"]
-          assert "DJANGO_SECRET_KEY" not in drive["environment"]
-          profile = services["profile-service"]
-          profile_env = profile["environment"]
-          assert set(profile_env) == iam_keys | {
-              "APP_ENV", "APP_NAME", "LOG_LEVEL", "CORS_ORIGINS", "DATABASE_URL", "PGPASSWORD",
-              "AUTH_JWT_PUBLIC_KEY_PATH", "AUTH_JWT_ALGORITHM",
-              "DB_POOL_MIN_SIZE", "DB_POOL_MAX_SIZE", "DB_TIMEOUT_SECONDS",
-          }
-          assert json.loads(profile_env["CORS_ORIGINS"]) == ["http://localhost:3000", "http://127.0.0.1:3000"]
-          assert "health/db" in " ".join(profile["healthcheck"]["test"])
-          assert profile["read_only"] is True
-          assert profile_env["DATABASE_URL"] == "postgresql+psycopg://profile_runtime@postgres:5432/documents_db"
-          assert profile["depends_on"]["profile-db-role"]["condition"] == "service_completed_successfully"
-          assert services["profile-db-role"]["depends_on"]["auth-service"]["condition"] == "service_healthy"
-          assert len(profile["volumes"]) == 1 and profile["volumes"][0]["source"] == "auth_verification_keys"
-          assert profile["cap_drop"] == ["ALL"]
-          assert transfer_env["DATABASE_URL"] == "postgresql+psycopg://document_transfer_runtime@postgres:5432/documents_db"
-          assert transfer["depends_on"]["transfer-db-role"]["condition"] == "service_completed_successfully"
-          assert transfer["cap_drop"] == ["ALL"]
-          assert "no-new-privileges:true" in transfer["security_opt"]
+          assert services["profile-service"]["read_only"] is True
+
+          # Solo WorkspaceControl habla con KronIAM y decide quién administra.
           workspace = services["workspace-control-service"]
-          workspace_env = workspace["environment"]
-          assert set(workspace_env) == {
-              "APP_ENV", "APP_NAME", "LOG_LEVEL", "CORS_ORIGINS", "DATABASE_URL", "PGPASSWORD",
-              "DB_POOL_MIN_SIZE", "DB_POOL_MAX_SIZE", "DB_TIMEOUT_SECONDS",
-              "AUTH_PROVIDER", "AUTH_JWT_PUBLIC_KEY_PATH", "AUTH_JWT_ALGORITHM", "AUTH_IDENTITY_URL",
-              "KRONIAM_ISSUER", "KRONIAM_INTERNAL_URL", "KRONIAM_AUDIENCE", "KRONIAM_CLIENT_ID",
+          env = workspace["environment"]
+          expected = (common - {"AUTH_IDENTITY_URL"}) | pool | keyring | {
+              "SECRETS_ENCRYPTION_KEY_FILE", "OLLAMA_BASE_URL", "INITIAL_ADMIN_EMAIL", "INITIAL_TENANT_NAME",
+              "KRONIAM_ISSUER", "KRONIAM_INTERNAL_URL", "KRONIAM_AUDIENCE", "KRONIAM_CLIENT_ID_FILE",
               "KRONIAM_CLIENT_SECRET_FILE",
-              "SECRETS_ENCRYPTION_KEY", "SECRETS_ENCRYPTION_KEY_FILE", "SECRETS_KEY_ID",
-              "SECRETS_PREVIOUS_KEYS", "OLLAMA_BASE_URL",
           }
-          assert workspace_env["DATABASE_URL"] == "postgresql+psycopg://workspace_control_runtime@postgres:5432/documents_db"
-          assert workspace_env["AUTH_PROVIDER"] == "legacy"
-          assert workspace["depends_on"]["workspace-control-db-role"]["condition"] == "service_completed_successfully"
-          assert workspace["read_only"] is True and workspace["cap_drop"] == ["ALL"]
-          assert "no-new-privileges:true" in workspace["security_opt"]
-          assert "health/db" in " ".join(workspace["healthcheck"]["test"])
+          assert set(env) == expected, set(env) ^ expected
+          assert env["DATABASE_URL"] == "postgresql+psycopg://workspace_control_runtime@postgres:5432/documents_db"
+          assert workspace["read_only"] is True
+          depends("workspace-control-service", "workspace-control-db-role", "service_completed_successfully")
+          depends("workspace-control-service", "kroniam-bootstrap", "service_completed_successfully")
+
+          kroniam = hardened("kroniam")
+          assert kroniam["image"].startswith("blandskron/kroniam:1.0.0@sha256:")
+          assert kroniam["read_only"] is True
+          assert env["KRONIAM_ISSUER"] == kroniam["environment"]["KRONIAM_PUBLIC_URL"]
+          assert services["kroniam-bootstrap"]["image"] == kroniam["image"]
+          depends("kroniam", "kroniam-db-init", "service_completed_successfully")
+
+          frontend = hardened("blandskron-frontend")
+          web = frontend["environment"]
+          assert frontend["read_only"] is True
+          assert all(name.startswith("VITE_") or name == "KRONIAM_WEB_CLIENT_ID_FILE" for name in web)
+          assert web["VITE_KRONIAM_ISSUER"] == env["KRONIAM_ISSUER"]
+          assert web["VITE_KRONIAM_AUDIENCE"] == env["KRONIAM_AUDIENCE"]
+          assert frontend["ports"][0]["target"] == 8080
+          runtime_sh = Path("frontend/docker-entrypoint.d/20-runtime-config.sh").read_text()
+          for name in ("VITE_KNOWLEDGE_STUDIO_BASE_URL", "VITE_AGENT_ORCHESTRATOR_BASE_URL",
+                       "VITE_WORKSPACE_CONTROL_BASE_URL", "VITE_KRONIAM_ISSUER"):
+              assert name in web and name in runtime_sh, name
+
+          readers = {
+              "kroniam_secrets": {"secrets-init", "kroniam-db-init", "kroniam", "kroniam-bootstrap"},
+              "identity_credentials": {"secrets-init", "kroniam-bootstrap", "workspace-control-service"},
+              "identity_web": {"secrets-init", "kroniam-bootstrap", "blandskron-frontend"},
+          }
           for name, service in services.items():
-              mounts = {volume["source"]: volume for volume in service.get("volumes", [])}
+              mounts = {volume.get("source"): volume for volume in service.get("volumes", [])}
               assert all(port.get("host_ip") == "127.0.0.1" for port in service.get("ports", [])), name
-              if name == "auth-service":
-                  assert {"auth_signing_keys", "auth_verification_keys"} <= mounts.keys()
-                  continue
-              assert "auth_signing_keys" not in mounts and "auth_keys" not in mounts, name
-              if service.get("environment", {}).get("AUTH_JWT_PUBLIC_KEY_PATH") == "/app/auth_keys/public.pem":
-                  assert mounts["auth_verification_keys"]["read_only"], name
+              for volume, allowed in readers.items():
+                  if volume in mounts:
+                      assert name in allowed, (name, volume)
+                      if name in ("workspace-control-service", "blandskron-frontend", "kroniam"):
+                          assert mounts[volume]["read_only"], (name, volume)
           PY
-      - name: Comprobar perfiles opcionales (studio, agents, code-mode, local-llm, kroniam-preview)
+      - name: Comprobar perfiles opcionales (studio, agents, code-mode, local-llm)
         run: |
           OLLAMA_HOST_PORT=11435 docker compose --env-file "$VERIFICATION_ENV_FILE" \
             -f compose.yaml \
@@ -279,84 +211,20 @@ jobs:
             -f docker/compose/agents.yml \
             -f docker/compose/code-mode.yml \
             -f docker/compose/ollama.yml \
-            -f docker/compose/kroniam.yml \
-            --profile studio --profile agents --profile code-mode --profile local-llm --profile kroniam-preview \
+            --profile studio --profile agents --profile code-mode --profile local-llm \
             config --format json > /tmp/blandskron-compose-optional.json
           python3 - <<'PY'
           import json
           from pathlib import Path
 
           services = json.loads(Path("/tmp/blandskron-compose-optional.json").read_text())["services"]
-          agent = services["agent-orchestrator-service"]
-          assert agent["environment"]["AUTH_IDENTITY_URL"] == "http://auth-service:8001/api/users/me/"
+          for name in ("agent-orchestrator-service", "knowledge-studio-service"):
+              identity = services[name]["environment"]["AUTH_IDENTITY_URL"]
+              assert identity == "http://workspace-control-service:8000/api/workspace/me/", name
           ollama = services["ollama"]
           assert str(ollama["ports"][0]["published"]) == "11435"
           assert ollama["ports"][0]["host_ip"] == "127.0.0.1"
-          kroniam = services["kroniam"]
-          assert kroniam["image"].startswith("blandskron/kroniam:1.0.0@sha256:")
-          for item in services.values():
-              env = item.get("environment", {})
-              if "AUTH_JWT_PUBLIC_KEY_PATH" in env:
-                  assert env["AUTH_PROVIDER"] == "legacy"
-                  assert "KRONIAM_ISSUER" in env and "KRONIAM_AUDIENCE" in env
-          assert kroniam["read_only"] is True and kroniam["cap_drop"] == ["ALL"]
-          assert "no-new-privileges:true" in kroniam["security_opt"]
-          assert kroniam["ports"][0]["host_ip"] == "127.0.0.1"
-          assert kroniam["environment"]["KRONIAM_DATABASE_URL_FILE"] == "/run/blandskron-secrets/kroniam_database_url"
-          runtime_sh = Path("frontend/docker-entrypoint.d/20-runtime-config.sh").read_text()
-          assert "VITE_KNOWLEDGE_STUDIO_BASE_URL" in runtime_sh
-          assert "VITE_AGENT_ORCHESTRATOR_BASE_URL" in runtime_sh
-          assert "VITE_WORKSPACE_CONTROL_BASE_URL" in runtime_sh
-          assert "VITE_AUTH_SESSION_MODE" in runtime_sh
           PY
-      - name: Verificar preparación de cutover y herramientas de migración KronIAM
-        run: |
-          python3 scripts/ci/verify_kroniam_cutover_drill.py
-          python3 -m unittest scripts/migration/test_export_auth_users_for_kroniam.py
-
-  auth-fast:
-    name: Auth (Django y OpenAPI)
-    needs: [detect-changes]
-    if: needs.detect-changes.outputs.auth == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    defaults:
-      run:
-        working-directory: backend/Auth
-    env:
-      POSTGRES_HOST: 127.0.0.1
-      POSTGRES_PASSWORD: test
-      POSTGRES_DB: documents_test
-    services:
-      postgres:
-        image: postgres:16
-        env:
-          POSTGRES_PASSWORD: test
-          POSTGRES_DB: documents_test
-        ports: [5432:5432]
-        options: >-
-          --health-cmd "pg_isready -U postgres -d documents_test"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: '3.12'
-          cache: pip
-          cache-dependency-path: backend/Auth/requirements.txt
-      - run: python -m pip install -r requirements.txt
-      - run: python -m pip check
-      - run: python manage.py collectstatic --noinput
-      - run: python manage.py check
-      - run: python manage.py makemigrations --check --dry-run
-      - run: python manage.py spectacular --validate --file /tmp/auth-openapi.yaml
-      - run: python manage.py test users core --noinput
-      - name: Verificar el usuario de la imagen Auth
-        run: |
-          docker build -t blandskron-auth-ci .
-          docker run --rm --network none blandskron-auth-ci python -c 'import os; assert os.geteuid() == 10001'
 
   frontend-fast:
     name: Frontend (calidad, build y Playwright)
@@ -421,21 +289,7 @@ jobs:
             frontend/test-results/visual-*/**/*-diff.png
           if-no-files-found: error
           retention-days: 14
-    
-  web-gateway:
-    name: Gateway web (nginx, modo cookie)
-    needs: [detect-changes]
-    if: needs.detect-changes.outputs.frontend == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Instalar nginx
-        run: |
-          command -v nginx || (sudo apt-get update && sudo apt-get install -y --no-install-recommends nginx)
-      - name: Probar gateway del mismo origen
-        run: NGINX_BIN="$(command -v nginx)" python3 scripts/ci/test_web_gateway.py
-  
+
   rag-groq-fast:
     name: Contrato Groq (simulado)
     needs: [detect-changes]
@@ -574,7 +428,6 @@ jobs:
           ROLE_SERVICE: ${{ matrix.service.role_service }}
           TEST_SERVICE: ${{ matrix.service.test_service }}
           AUDIT_SERVICE: ${{ matrix.service.audit_service }}
-          NEEDS_AUTH: ${{ matrix.service.needs_auth }}
           EXTRA_RUFF: ${{ matrix.service.extra_ruff_paths }}
         run: |
           cache_args=()
@@ -584,7 +437,7 @@ jobs:
           fi
           compose=(docker compose --env-file "$VERIFICATION_ENV_FILE" -f docker/docker-compose.yml "${cache_args[@]}")
           trap '"${compose[@]}" down --remove-orphans' EXIT
-          "${compose[@]}" up -d --build --wait auth-service
+          "${compose[@]}" up -d --build --wait workspace-control-service
           if [ "$ROLE_SERVICE" = "export-db-role" ]; then
             "${compose[@]}" run --rm --no-deps profile-db-role
           fi
@@ -605,9 +458,7 @@ jobs:
       - detect-changes
       - docs-links
       - compose-contract
-      - auth-fast
       - frontend-fast
-      - web-gateway
       - rag-groq-fast
       - studio-eval-fast
       - agents-fast
@@ -622,9 +473,7 @@ jobs:
           DETECT_RESULT: ${{ needs.detect-changes.result }}
           DOCS_RESULT: ${{ needs.docs-links.result }}
           COMPOSE_RESULT: ${{ needs.compose-contract.result }}
-          AUTH_RESULT: ${{ needs.auth-fast.result }}
           FRONTEND_RESULT: ${{ needs.frontend-fast.result }}
-          GATEWAY_RESULT: ${{ needs.web-gateway.result }}
           RAG_GROQ_RESULT: ${{ needs.rag-groq-fast.result }}
           STUDIO_EVAL_RESULT: ${{ needs.studio-eval-fast.result }}
           AGENTS_RESULT: ${{ needs.agents-fast.result }}
@@ -641,9 +490,7 @@ jobs:
           checks = {
               "docs-links": os.environ["DOCS_RESULT"],
               "compose-contract": os.environ["COMPOSE_RESULT"],
-              "auth-fast": os.environ["AUTH_RESULT"],
               "frontend-fast": os.environ["FRONTEND_RESULT"],
-              "web-gateway": os.environ["GATEWAY_RESULT"],
               "rag-groq-fast": os.environ["RAG_GROQ_RESULT"],
               "studio-eval-fast": os.environ["STUDIO_EVAL_RESULT"],
               "agents-fast": os.environ["AGENTS_RESULT"],

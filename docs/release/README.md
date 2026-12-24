@@ -27,7 +27,7 @@ node scripts/release/audit_images.mjs --project bd-final-check
 node scripts/release/verify_graphs.mjs
 ```
 
-Para repetir la aceptación desde un clon local limpio y volúmenes nuevos, después de la suite anterior y sin otros checks simultáneos: `node scripts/release/verify_installation.mjs`. Requiere las dependencias de pruebas de frontend (`npm ci` y Chromium instalado) para comprobar también login desde la web compilada contra Auth real. Usa un puente de bytes mediante Docker sin simular las respuestas ni publicar puertos. Genera `.release-reports/INSTALLATION_CHECK.json`, conserva los volúmenes anteriores y nuevos y, si termina correctamente, vuelve a levantar el entorno sintético original. Una ejecución fallida conserva sus coordenadas privadas para diagnóstico; no borrar volúmenes para recuperarla.
+Para repetir la aceptación desde un clon local limpio y volúmenes nuevos, después de la suite anterior y sin otros checks simultáneos: `node scripts/release/verify_installation.mjs`. Requiere las dependencias de pruebas de frontend (`npm ci` y Chromium instalado) para comprobar también inicio de sesión desde la web compilada contra KronIAM real. Usa un puente de bytes mediante Docker sin simular las respuestas ni publicar puertos. Genera `.release-reports/INSTALLATION_CHECK.json`, conserva los volúmenes anteriores y nuevos y, si termina correctamente, vuelve a levantar el entorno sintético original. Una ejecución fallida conserva sus coordenadas privadas para diagnóstico; no borrar volúmenes para recuperarla.
 
 El generador parte de `.env.example` y crea un archivo temporal con credenciales sintéticas. Conserva su ruta durante los reinicios y elige un `POSTGRES_DATA_VOLUME` sintético nuevo si ya existe un volumen anterior de la evaluación. Para Bash, usa `export VERIFICATION_ENV_FILE="$(node scripts/release/prepare_verification.mjs)"` y `--env-file "$VERIFICATION_ENV_FILE"`. El proyecto dedicado usa volúmenes de prueba, carece de puertos publicados y mantiene Drive deshabilitado.
 
@@ -55,6 +55,6 @@ Las imágenes Python validan el grafo durante la construcción y retiran `pip` y
 
 ## Frontend y actualización
 
-El frontend mantiene sus comandos de verificación en su [guía de desarrollo](../../frontend/docs/DEVELOPMENT.md#verificación). Las pruebas de navegador usan contratos HTTP simulados. El recorrido integral comprueba persistencia real y el verificador de clon comprueba el login web contra Auth. La imagen web usa UID 101, raíz de solo lectura y configuración pública en un tmpfs privado.
+El frontend mantiene sus comandos de verificación en su [guía de desarrollo](../../frontend/docs/DEVELOPMENT.md#verificación). Las pruebas de navegador usan contratos HTTP simulados. El recorrido integral comprueba persistencia real y el verificador de clon comprueba el inicio de sesión con KronIAM. La imagen web usa UID 101, raíz de solo lectura y configuración pública en un tmpfs privado.
 
 Para probar una actualización con datos existentes, sigue el preflight, la copia de seguridad y el orden de despliegue de la [guía de operación](../operations.md#actualizar-una-instalación-existente).

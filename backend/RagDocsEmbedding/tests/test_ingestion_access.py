@@ -3,45 +3,18 @@ from types import SimpleNamespace
 from unittest.mock import Mock
 from uuid import uuid4
 
-import jwt
 import pytest
-from cryptography.hazmat.primitives import serialization
-from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi import HTTPException
-from fastapi.security import HTTPAuthorizationCredentials
 from sqlalchemy import create_engine, text
 from sqlalchemy.orm import Session
 
-from app.config.security import require_authenticated_user, require_upload_user
-from app.config.settings import Settings, get_settings
+from identity_support import identity
+from app.config.security import require_upload_user
+from app.config.settings import get_settings
 from app.domain.documents.exceptions import DocumentNotFoundError
 from app.infrastructure.database.repositories.document_reader_pg import DocumentReaderPg
 from app.infrastructure.database.repositories.document_writer_pg import DocumentWriterPg
 from app.interfaces.api.v1.routes.document_routes import document_status, process_document, upload_document
-
-
-@pytest.fixture(scope="module")
-def signing_key():
-    return rsa.generate_private_key(public_exponent=65537, key_size=2048)
-
-
-@pytest.mark.parametrize("claims", [
-    {"exp": 4102444800}, {"user_id": 42}, {"user_id": True, "exp": 4102444800},
-    {"user_id": "42", "exp": 4102444800}, {"user_id": 42, "exp": 0},
-    {"user_id": 42, "exp": []}, {"user_id": 42, "exp": 4102444800, "token_type": "refresh"},
-])
-def test_rejects_invalid_jwt(signing_key, tmp_path, claims):
-    public_key = tmp_path / "public.pem"
-    public_key.write_bytes(signing_key.public_key().public_bytes(
-        serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo,
-    ))
-    token = jwt.encode({"token_type": "access", "sub": "42", **claims}, signing_key, algorithm="RS256")
-    with pytest.raises(HTTPException) as error:
-        require_authenticated_user(
-            HTTPAuthorizationCredentials(scheme="Bearer", credentials=token),
-            Settings(database_url="fixture", auth_jwt_public_key_path=str(public_key)),
-        )
-    assert error.value.status_code == 401
 
 
 def test_upload_requires_permission_and_uses_claims_for_ownership():
@@ -80,12 +53,12 @@ def test_read_and_mutation_scopes_with_postgres():
             session.execute(text("SET LOCAL ROLE embedding_runtime"))
             reader = DocumentReaderPg(session)
             ingest = Mock()
-            group_member = {"user_id": 44, "groups": ["readers"], "tenant_memberships": [{"tenant_id": tenant}]}
+            group_member = identity(44, groups=["readers"], tenant_memberships=[{"tenant_id": tenant, "role": "USER"}])
             assert document_status(document, group_member, reader).status == "PENDING"
             with pytest.raises(DocumentNotFoundError):
                 process_document(document, group_member, reader, ingest)
             ingest.execute.assert_not_called()
-            for outsider in ({"user_id": 43}, {"user_id": 45, "groups": ["readers"]}, {
+            for outsider in (identity(43, active_tenant_id=tenant), identity(45, active_tenant_id=tenant, groups=["readers"]), identity(42), {
                 "user_id": 46, "active_tenant_id": "foreign", "active_permissions": ["manage_documents"],
             }):
                 with pytest.raises(DocumentNotFoundError):
@@ -93,8 +66,8 @@ def test_read_and_mutation_scopes_with_postgres():
                 with pytest.raises(DocumentNotFoundError):
                     process_document(document, outsider, reader, ingest)
             for manager in (
-                {"user_id": 42},
-                {"user_id": 47, "tenant_memberships": [{"tenant_id": tenant, "role": "TENANT_ADMIN"}]},
+                identity(42, active_tenant_id=tenant),
+                identity(47, tenant_memberships=[{"tenant_id": tenant, "role": "TENANT_ADMIN"}]),
                 {"user_id": 48, "active_tenant_id": tenant, "active_permissions": ["manage_documents"]},
             ):
                 assert process_document(document, manager, reader, ingest).status == "PROCESSED"

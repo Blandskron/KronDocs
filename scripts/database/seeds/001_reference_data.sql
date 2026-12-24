@@ -1,2 +1,2 @@
 -- Reserved for stable reference data.
--- Django-owned permissions and users are intentionally seeded by Auth migrations.
+-- People come from KronIAM; permissions are defined by WorkspaceControl.

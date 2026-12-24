@@ -1,6 +1,6 @@
 include:
   - compose/infra.yml
-  - compose/auth.yml
+  - compose/kroniam.yml
   - compose/workspace.yml
   - compose/documents.yml
   - compose/collaboration.yml
