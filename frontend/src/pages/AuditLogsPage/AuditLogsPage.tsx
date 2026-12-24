@@ -2,10 +2,18 @@ import { useAuthContext } from "@/app/providers/AuthProvider.tsx";
 import {
   fetchAuditLogs,
   type AuditLogEntry,
+  type AuditLogOrder,
 } from "@/features/audit-logs/api/audit-logs.api.ts";
-import { KdsButton, KdsTextInput } from "@/shared/ui/kds/index";
+import { EmptyState } from "@/shared/ui/EmptyState.tsx";
+import { InlineAlert } from "@/shared/ui/kds/Alert.tsx";
+import { Badge } from "@/shared/ui/kds/Badge.tsx";
+import { Button } from "@/shared/ui/kds/Button.tsx";
+import { Field } from "@/shared/ui/kds/Field.tsx";
+import { Icon } from "@/shared/ui/kds/Icon.tsx";
 import { Pagination } from "@/shared/ui/kds/Pagination.tsx";
+import { Select } from "@/shared/ui/kds/Select.tsx";
 import { DataTable, type DataTableColumn } from "@/shared/ui/kds/Table.tsx";
+import { TextInput } from "@/shared/ui/kds/TextInput.tsx";
 import { PageHeader } from "@/shared/components/PageHeader/PageHeader.tsx";
 import { PageState } from "@/shared/components/PageState.tsx";
 import { toError } from "@/shared/lib/errors.ts";
@@ -94,6 +102,7 @@ export function AuditLogsPage() {
   const [total, setTotal] = useState(0);
   const [actionFilter, setActionFilter] = useState("");
   const deferredActionFilter = useDeferredValue(actionFilter);
+  const [order, setOrder] = useState<AuditLogOrder>("desc");
   const [offset, setOffset] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -105,6 +114,7 @@ export function AuditLogsPage() {
       try {
         const page = await fetchAuditLogs(auditClient, {
           action: deferredActionFilter.trim() || undefined,
+          order,
           limit: PAGE_SIZE,
           offset,
           signal,
@@ -129,7 +139,7 @@ export function AuditLogsPage() {
         }
       }
     },
-    [auditClient, deferredActionFilter, offset],
+    [auditClient, deferredActionFilter, order, offset],
   );
 
   useEffect(() => {
@@ -150,11 +160,7 @@ export function AuditLogsPage() {
   };
 
   return (
-    <main
-      id="main-content"
-      tabIndex={-1}
-      className="settings-ai-page blandskron-screen"
-    >
+    <main id="main-content" tabIndex={-1} className="audit-page">
       <PageHeader
         eyebrow="KronDocs · Gobernanza"
         title="Auditoría de seguridad"
@@ -166,10 +172,12 @@ export function AuditLogsPage() {
         role="group"
         aria-label="Controles de auditoría"
       >
-        <label className="audit-filter">
-          Filtrar acción
-          <KdsTextInput
-            id="audit-action-filter"
+        <Field
+          label="Filtrar acción"
+          hint="Escribe el nombre exacto de la acción."
+          className="audit-filter"
+        >
+          <TextInput
             placeholder="ej. ai_settings_write"
             value={actionFilter}
             onChange={(event) => {
@@ -177,55 +185,75 @@ export function AuditLogsPage() {
               setOffset(0);
             }}
           />
-        </label>
+        </Field>
+        <Field label="Orden" className="audit-order">
+          <Select
+            value={order}
+            onChange={(event) => {
+              setOrder(event.target.value === "asc" ? "asc" : "desc");
+              setOffset(0);
+            }}
+          >
+            <option value="desc">Más recientes primero</option>
+            <option value="asc">Más antiguos primero</option>
+          </Select>
+        </Field>
         <div className="audit-actions">
-          <KdsButton
-            type="button"
-            variant="secondary"
+          <Button
             onClick={handleExportCsv}
             disabled={loading || !!error || items.length === 0}
           >
-            <Download size={15} aria-hidden="true" />
+            <Icon icon={Download} size="compact" />
             Exportar CSV
-          </KdsButton>
-          <KdsButton
-            type="button"
-            variant="secondary"
-            onClick={() => void loadLogs()}
-            disabled={loading}
-          >
-            <RefreshCw size={15} aria-hidden="true" />
+          </Button>
+          <Button onClick={() => void loadLogs()} disabled={loading}>
+            <Icon icon={RefreshCw} size="compact" />
             Actualizar
-          </KdsButton>
+          </Button>
         </div>
       </div>
 
       {loading && <PageState title="Cargando auditoría…" loading inline />}
       {!loading && error && (
-        <div className="settings-ai-alert settings-ai-alert-error" role="alert">
+        <InlineAlert
+          status="error"
+          urgent
+          title="No se pudo cargar la auditoría"
+          action={<Button onClick={() => void loadLogs()}>Reintentar</Button>}
+        >
           {error}
-        </div>
+        </InlineAlert>
       )}
 
       {!loading && !error && (
         <section className="audit-results" aria-label="Resultados de auditoría">
           {items.length === 0 ? (
-            <p className="audit-empty" role="status">
-              <ShieldAlert size={15} aria-hidden="true" /> Sin eventos
-              registrados para el filtro actual.
-            </p>
+            <EmptyState
+              as="div"
+              role="status"
+              icon={ShieldAlert}
+              title="Sin eventos registrados"
+              description="No hay actividad para el filtro actual."
+            />
           ) : (
             <>
               <div className="audit-summary">
                 <strong>Eventos</strong>
-                <span>{total}</span>
+                <Badge>{total}</Badge>
               </div>
               <DataTable
                 caption="Eventos de auditoría"
                 hideCaption
                 layout="stack"
                 className="audit-table"
-                columns={AUDIT_COLUMNS}
+                columns={AUDIT_COLUMNS.map((column) =>
+                  column.id === "created_at"
+                    ? {
+                        ...column,
+                        sort: order === "asc" ? "ascending" : "descending",
+                      }
+                    : column,
+                )}
                 rows={items}
                 rowKey={(row) => row.audit_id}
               />

@@ -1,5 +1,6 @@
 import { type Density, useTheme } from "@/app/providers/ThemeProvider.tsx";
 import { ThemeSwitcher } from "@/shared/components/ThemeSwitcher/ThemeSwitcher.tsx";
+import { Card } from "@/shared/ui/kds/Card.tsx";
 import {
   SegmentedControl,
   type SegmentedOption,
@@ -15,14 +16,9 @@ const DENSITY_OPTIONS: ReadonlyArray<SegmentedOption<Density>> = [
 export function AppearanceSettings() {
   const { density, setDensity, preference, setPreference, theme } = useTheme();
   return (
-    <section
-      className="profile-card appearance-settings"
-      aria-labelledby="appearance-title"
-    >
-      <div className="profile-card-header">
-        <h3 id="appearance-title">Apariencia</h3>
-        <p>Los cambios se aplican al instante y se guardan en este navegador</p>
-      </div>
+    <Card aria-labelledby="appearance-title">
+      <h2 id="appearance-title">Apariencia</h2>
+      <p>Los cambios se aplican al instante y se guardan en este navegador.</p>
       <div className="appearance-option">
         <strong>Tema</strong>
         <ThemeSwitcher
@@ -41,6 +37,6 @@ export function AppearanceSettings() {
         />
         <small>Cambia la altura de botones y campos.</small>
       </div>
-    </section>
+    </Card>
   );
 }

@@ -260,7 +260,7 @@ test("managed assignments retry an unavailable inbox", async ({ page }) => {
   await page.goto("/documents/managed");
   const retry = page.getByRole("button", { name: "Reintentar", exact: true });
   await expect(retry).toBeVisible();
-  const empty = page.getByText("Aun no gestionas asignaciones.");
+  const empty = page.getByText("Aún no gestionas asignaciones.");
   await expect(empty).toHaveCount(0);
   failed = false;
   await retry.click();

@@ -33,9 +33,7 @@
   box-shadow: var(--kron-shadow);
 }
 
-.kron
-  :is(.document-search-content, .applications-content, .profile-container)
-  > .kd-page-header {
+.kron :is(.document-search-content, .applications-content) > .kd-page-header {
   margin-block-end: var(--kron-space-6);
 }
 

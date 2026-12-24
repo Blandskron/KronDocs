@@ -90,7 +90,8 @@ textarea::placeholder {
   opacity: 1;
 }
 
-a {
+/* Sin capa: excluye los enlaces con aspecto de botón, que toman el color de KDS. */
+:where(a:not(.k-button)) {
   color: var(--accent);
 }
 

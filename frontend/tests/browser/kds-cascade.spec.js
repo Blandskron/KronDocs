@@ -25,6 +25,7 @@ test("orden de capas e imports del shell", () => {
     '@import "./extensions/dialog.css" layer(krondocs-extensions);',
     '@import "./extensions/choice.css" layer(krondocs-extensions);',
     '@import "./extensions/card.css" layer(krondocs-extensions);',
+    '@import "./extensions/avatar.css" layer(krondocs-extensions);',
     '@import "./extensions/badge.css" layer(krondocs-extensions);',
     '@import "./extensions/alert.css" layer(krondocs-extensions);',
     '@import "./extensions/menu.css" layer(krondocs-extensions);',
@@ -39,6 +40,7 @@ test("orden de capas e imports del shell", () => {
     '@import "./extensions/toast.css" layer(krondocs-extensions);',
     '@import "./extensions/page-header.css" layer(krondocs-extensions);',
     '@import "./extensions/segmented.css" layer(krondocs-extensions);',
+    '@import "./extensions/stat.css" layer(krondocs-extensions);',
     '@import "./extensions/command-palette.css" layer(krondocs-extensions);',
   ]);
 });

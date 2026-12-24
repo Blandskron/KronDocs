@@ -34,6 +34,20 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
   },
 );
 
+/** Enlace con aspecto de botón primario, para salir a otra página o sitio. */
+export const ButtonLink = forwardRef<
+  HTMLAnchorElement,
+  ComponentPropsWithoutRef<"a">
+>(function ButtonLink({ className, ...props }, ref) {
+  return (
+    <a
+      {...props}
+      ref={ref}
+      className={["k-button", className].filter(Boolean).join(" ")}
+    />
+  );
+});
+
 type AccessibleName =
   | { "aria-label": string; "aria-labelledby"?: string }
   | { "aria-label"?: string; "aria-labelledby": string };

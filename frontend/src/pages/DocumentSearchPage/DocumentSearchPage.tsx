@@ -11,13 +11,13 @@ import type {
 import {
   AssignDocumentModal,
   AssignmentWorkflowList,
-  WorkflowPagination,
 } from "@/features/document-access/ui/AssignmentWorkflow.tsx";
 import { CreateFolderDialog } from "@/features/document-library/ui/CreateFolderDialog.tsx";
-import {
-  MoveDocumentModal,
-  formatFolderCount,
-} from "@/features/document-library/ui/MoveDocumentModal.tsx";
+import { NotificationList } from "@/features/document-access/ui/NotificationList.tsx";
+import { FolderBrowser } from "@/features/document-library/ui/FolderBrowser.tsx";
+import { LibraryTabs } from "@/features/document-library/ui/LibraryTabs.tsx";
+import { MoveDocumentModal } from "@/features/document-library/ui/MoveDocumentModal.tsx";
+import { SectionHeading } from "@/features/document-library/ui/SectionHeading.tsx";
 import { DriveHistory } from "@/features/google-drive-import/DriveHistory.tsx";
 import { GoogleDriveImportModal } from "@/features/google-drive-import/GoogleDriveImportModal.tsx";
 import type {
@@ -27,23 +27,24 @@ import type {
 import type { ImportEvent } from "@/features/google-drive-import/ui-types.ts";
 import { useDriveImport } from "@/features/google-drive-import/useDriveImport.ts";
 import { toError } from "@/shared/lib/errors.ts";
-import { formatDate } from "@/shared/utils/format.ts";
 import { Button } from "@/shared/ui/kds/Button.tsx";
+import { EmptyState } from "@/shared/ui/EmptyState.tsx";
+import {
+  SegmentedControl,
+  type SegmentedOption,
+} from "@/shared/ui/SegmentedControl.tsx";
+import { Stat, StatGroup } from "@/shared/ui/Stat.tsx";
+import { InlineAlert } from "@/shared/ui/kds/Alert.tsx";
+import { Icon } from "@/shared/ui/kds/Icon.tsx";
 import {
   ArrowUpDown,
-  Bell,
-  Check,
   Cloud,
-  FileText,
-  Folder,
+  FileSearch,
   LayoutGrid,
   List,
   Plus,
-  Send,
-  Star,
+  RefreshCw,
   Upload,
-  X,
-  FileSearch,
 } from "lucide-react";
 import { PageHeader } from "@/shared/components/PageHeader/PageHeader.tsx";
 import type { ChangeEvent, FormEvent } from "react";
@@ -95,8 +96,16 @@ import { waitForDocumentProcessed } from "@/features/documents/api/document-stat
 import { uploadDocument } from "@/features/documents/api/document.api";
 import { DOCUMENT_ACCEPT } from "@/features/documents/lib/upload-policy.ts";
 import { isDocumentProcessed } from "@/features/documents/lib/document-status.ts";
+import "@/shared/styles/extensions/library.css";
 import { openGoogleDrivePicker } from "@/features/google-drive-import/google-picker.ts";
 import { useDriveConnection } from "@/features/google-drive-import/useDriveConnection.ts";
+
+type ViewMode = "grid" | "list";
+
+const VIEW_MODES = [
+  { value: "grid", label: "Vista cuadrícula", icon: LayoutGrid },
+  { value: "list", label: "Vista lista", icon: List },
+] as const satisfies ReadonlyArray<SegmentedOption<ViewMode>>;
 
 export function DocumentSearchPage({
   activeView = appRoutes.documents,
@@ -155,7 +164,7 @@ export function DocumentSearchPage({
   const assignedDocuments = assigned.items;
   const managedDocuments = managed.items;
   const notifications = notificationList.items;
-  const [viewMode, setViewMode] = useState("grid");
+  const [viewMode, setViewMode] = useState<ViewMode>("grid");
   const [showRecent, setShowRecent] = useState(false);
   const [driveModalOpen, setDriveModalOpen] = useState(false);
   const drive = useDriveConnection(googleDriveImportClient, profileSessionKey);
@@ -503,6 +512,7 @@ export function DocumentSearchPage({
   const isAssignmentsView = activeView === appRoutes.documentAssignments;
   const isManagedView = activeView === appRoutes.documentManaged;
   const isNotificationsView = activeView === appRoutes.documentNotifications;
+  const isSearchView = activeView === appRoutes.documents && !showRecent;
   const activeDocuments = isFavoritesView
     ? library.favoriteDocuments
     : isFoldersView && library.selectedFolder
@@ -531,19 +541,8 @@ export function DocumentSearchPage({
   const searchCapped =
     nextSearchOffset > 10000 && nextSearchOffset < search.total;
 
-  const totalDocsCount = library.recentDocuments.length;
-  const totalFavoritesCount = library.favoriteDocuments.length;
-  const totalFoldersCount = library.folders.length;
-
   const combinedError =
-    (!showRecent &&
-    !isFoldersView &&
-    !isFavoritesView &&
-    !isAssignmentsView &&
-    !isManagedView &&
-    !isNotificationsView
-      ? search.error
-      : "") ||
+    (isSearchView ? search.error : "") ||
     drive.error ||
     importing.error ||
     actionError ||
@@ -567,7 +566,6 @@ export function DocumentSearchPage({
       />
 
       <section className="document-search-content">
-        {/* Cabecera de Página */}
         <PageHeader
           eyebrow="KronDocs · Biblioteca"
           title="Documentos"
@@ -576,285 +574,96 @@ export function DocumentSearchPage({
           actions={
             <div className="library-header-actions">
               {hasTenantPermission(currentUser, "use_google_drive") && (
-                <button
-                  className="action-button-secondary"
-                  type="button"
-                  disabled={drive.busy}
-                  onClick={handleOpenDriveModal}
-                >
-                  <Cloud size={16} /> Google Drive
-                </button>
+                <Button disabled={drive.busy} onClick={handleOpenDriveModal}>
+                  <Icon icon={Cloud} size="compact" /> Google Drive
+                </Button>
               )}
-              <button
-                className="action-button-secondary"
-                type="button"
+              <Button
                 disabled={library.isLoading}
                 onClick={() =>
                   Promise.all([library.refreshLibrary(), search.runSearch()])
                 }
               >
-                Actualizar biblioteca
-              </button>
-              <Button onClick={() => setTransfersOpen(true)}>
-                <ArrowUpDown size={16} aria-hidden="true" /> Cargas y descargas
+                <Icon icon={RefreshCw} size="compact" /> Actualizar biblioteca
               </Button>
-              <button
-                className="action-button-secondary"
-                type="button"
-                onClick={() => setCreateFolderModalOpen(true)}
-              >
-                <Plus size={16} /> Nueva Carpeta
-              </button>
-              <button
-                className="action-button-primary"
-                type="button"
+              <Button onClick={() => setTransfersOpen(true)}>
+                <Icon icon={ArrowUpDown} size="compact" /> Cargas y descargas
+              </Button>
+              <Button onClick={() => setCreateFolderModalOpen(true)}>
+                <Icon icon={Plus} size="compact" /> Nueva Carpeta
+              </Button>
+              <Button
+                variant="primary"
                 onClick={handleTriggerUpload}
                 disabled={!canUploadDocuments}
               >
-                <Upload size={16} /> Subir Archivo
-              </button>
+                <Icon icon={Upload} size="compact" /> Subir Archivo
+              </Button>
             </div>
           }
         />
 
-        {/* Tarjetas de Estadísticas KPI */}
-        <div className="kpi-container">
-          <article className="kpi-card">
-            <span className="kpi-card-title">Recientes cargados</span>
-            <strong className="kpi-card-value">{totalDocsCount}</strong>
-            <span className="kpi-card-sub">
-              {totalFavoritesCount} favoritos cargados
-            </span>
-          </article>
-          <article className="kpi-card">
-            <span className="kpi-card-title">Carpetas raíz cargadas</span>
-            <strong className="kpi-card-value">{totalFoldersCount}</strong>
-            <span className="kpi-card-sub">Organización personal</span>
-          </article>
-          <article className="kpi-card">
-            <span className="kpi-card-title">Documentos en pantalla</span>
-            <strong className="kpi-card-value">{displayedDocumentCount}</strong>
-            <span className="kpi-card-sub">Registros cargados</span>
-          </article>
-          <article className="kpi-card">
-            <span className="kpi-card-title">Pendientes cargados</span>
-            <strong className="kpi-card-value">
-              {
-                assignedDocuments.filter((item) => item.status === "PENDING")
-                  .length
-              }
-            </strong>
-            <span className="kpi-card-sub">
-              {notifications.filter((item) => item.status === "UNREAD").length}{" "}
-              alertas
-            </span>
-          </article>
-        </div>
-
-        {/* Pestañas de Sub-Navegación */}
-        <div className="documents-subtabs">
-          <button
-            className={`documents-subtab-btn ${!showRecent && activeView === appRoutes.documents ? "active" : ""}`}
-            aria-current={
-              !showRecent && activeView === appRoutes.documents
-                ? "page"
-                : undefined
+        <StatGroup label="Resumen de la biblioteca">
+          <Stat
+            label="Recientes cargados"
+            value={library.recentDocuments.length}
+            hint={`${library.favoriteDocuments.length} favoritos cargados`}
+          />
+          <Stat
+            label="Carpetas raíz cargadas"
+            value={library.folders.length}
+            hint="Organización personal"
+          />
+          <Stat
+            label="Documentos en pantalla"
+            value={displayedDocumentCount}
+            hint="Registros cargados"
+          />
+          <Stat
+            label="Pendientes cargados"
+            value={
+              assignedDocuments.filter((item) => item.status === "PENDING")
+                .length
             }
-            onClick={() => {
-              setShowRecent(false);
-              onNavigate?.(appRoutes.documents);
-            }}
-            type="button"
-          >
-            <FileText size={15} />
-            Todos
-          </button>
-          <button
-            className={`documents-subtab-btn ${showRecent && activeView === appRoutes.documents ? "active" : ""}`}
-            aria-current={
-              showRecent && activeView === appRoutes.documents
-                ? "page"
-                : undefined
-            }
-            type="button"
-            onClick={() => {
-              setShowRecent(true);
-              onNavigate?.(appRoutes.documents);
-            }}
-          >
-            Actualizados recientemente
-          </button>
-          <button
-            className={`documents-subtab-btn ${isAssignmentsView ? "active" : ""}`}
-            aria-current={isAssignmentsView ? "page" : undefined}
-            onClick={() => onNavigate?.(appRoutes.documentAssignments)}
-            type="button"
-          >
-            <Check size={15} />
-            Asignados a mí
-          </button>
-          <button
-            className={`documents-subtab-btn ${isManagedView ? "active" : ""}`}
-            aria-current={isManagedView ? "page" : undefined}
-            onClick={() => onNavigate?.(appRoutes.documentManaged)}
-            type="button"
-          >
-            <Send size={15} />
-            Gestionados
-          </button>
-          <button
-            className={`documents-subtab-btn ${isNotificationsView ? "active" : ""}`}
-            aria-current={isNotificationsView ? "page" : undefined}
-            onClick={() => onNavigate?.(appRoutes.documentNotifications)}
-            type="button"
-          >
-            <Bell size={15} />
-            Notificaciones
-          </button>
-          <button
-            className={`documents-subtab-btn ${isFoldersView ? "active" : ""}`}
-            aria-current={isFoldersView ? "page" : undefined}
-            onClick={() => onNavigate?.(appRoutes.documentFolders)}
-            type="button"
-          >
-            <Folder size={15} />
-            Carpetas
-          </button>
-          <button
-            className={`documents-subtab-btn ${isFavoritesView ? "active" : ""}`}
-            aria-current={isFavoritesView ? "page" : undefined}
-            onClick={() => onNavigate?.(appRoutes.documentFavorites)}
-            type="button"
-          >
-            <Star size={15} />
-            Favoritos
-          </button>
-        </div>
+            hint={`${notifications.filter((item) => item.status === "UNREAD").length} alertas`}
+          />
+        </StatGroup>
 
-        {/* Controles de Búsqueda y Filtros */}
-        {!isFoldersView &&
-          !isFavoritesView &&
-          !showRecent &&
-          !isAssignmentsView &&
-          !isManagedView &&
-          !isNotificationsView && (
-            <div className="documents-control-row">
-              <DocumentSearchBar
-                isLoading={search.isLoading}
-                query={search.query}
-                onQueryChange={search.setQuery}
-                onSearch={search.runSearch}
-              />
-              <div
-                className="layout-toggle-group"
-                role="group"
-                aria-label="Presentación de documentos"
-              >
-                <button
-                  className={`layout-btn ${viewMode === "grid" ? "active" : ""}`}
-                  onClick={() => setViewMode("grid")}
-                  type="button"
-                  aria-label="Vista cuadrícula"
-                  aria-pressed={viewMode === "grid"}
-                >
-                  <LayoutGrid size={17} />
-                </button>
-                <button
-                  className={`layout-btn ${viewMode === "list" ? "active" : ""}`}
-                  onClick={() => setViewMode("list")}
-                  type="button"
-                  aria-label="Vista lista"
-                  aria-pressed={viewMode === "list"}
-                >
-                  <List size={17} />
-                </button>
-              </div>
-            </div>
-          )}
+        <LibraryTabs
+          activeView={activeView}
+          showRecent={showRecent}
+          onSelect={(route, recent) => {
+            if (route === appRoutes.documents) setShowRecent(recent);
+            onNavigate?.(route);
+          }}
+        />
 
-        {/* Contenedor de Vista de Carpetas */}
-        {isFoldersView && (
-          <section className="folder-management">
-            <div className="section-header-row">
-              <h3>Carpetas raíz</h3>
-              <span className="section-header-badge">
-                {library.folders.length} carpetas cargadas
-              </span>
-            </div>
-
-            <div className="folder-grid">
-              {library.folders.map((folder, index) => {
-                const colors = [
-                  "#3b82f6",
-                  "#10b981",
-                  "#a855f7",
-                  "#ef4444",
-                  "#f97316",
-                  "#eab308",
-                ];
-                const color = colors[index % colors.length];
-                return (
-                  <button
-                    className={`folder-card ${library.selectedFolder?.folderId === folder.folderId ? "active" : ""}`}
-                    key={folder.folderId}
-                    onClick={() => library.openFolder(folder)}
-                    type="button"
-                  >
-                    <div
-                      className="folder-card-color-icon"
-                      style={{ backgroundColor: color }}
-                    >
-                      <Folder size={20} color="#ffffff" fill="#ffffff" />
-                    </div>
-                    <div className="folder-card-info">
-                      <span className="folder-card-name">{folder.name}</span>
-                      <small className="folder-card-count">
-                        {formatFolderCount(folder)} archivos
-                      </small>
-                      <small className="folder-card-time">
-                        {formatDate(folder.updatedAt)}
-                      </small>
-                    </div>
-                  </button>
-                );
-              })}
-              {!library.pages.folders.loading &&
-                !library.pages.folders.error &&
-                library.folders.length === 0 && (
-                  <div className="empty-documents">
-                    Aún no tienes carpetas creadas.
-                  </div>
-                )}
-            </div>
-            <LibraryPagination
-              page={library.pages.folders}
-              label="carpetas cargadas"
-              onLoadMore={() => library.loadMore("folders")}
+        {isSearchView && (
+          <div className="library-controls">
+            <DocumentSearchBar
+              isLoading={search.isLoading}
+              query={search.query}
+              onQueryChange={search.setQuery}
+              onSearch={search.runSearch}
             />
-
-            {library.selectedFolder && (
-              <div className="selected-folder-row">
-                <div>
-                  <strong>{library.selectedFolder?.name}</strong>
-                  <span>
-                    {library.folderDocuments.length} documentos cargados
-                  </span>
-                </div>
-                <button type="button" onClick={library.closeFolder}>
-                  <X size={15} /> Cerrar carpeta
-                </button>
-              </div>
-            )}
-          </section>
-        )}
-
-        {combinedError && (
-          <div role="alert" className="login-error">
-            {combinedError}
+            <SegmentedControl
+              label="Presentación de documentos"
+              iconOnly
+              options={VIEW_MODES}
+              value={viewMode}
+              onChange={setViewMode}
+            />
           </div>
         )}
 
-        {/* Contenedor de Vista de Documentos */}
+        {isFoldersView && <FolderBrowser library={library} />}
+
+        {combinedError && (
+          <InlineAlert status="error" urgent>
+            {combinedError}
+          </InlineAlert>
+        )}
+
         {(isAssignmentsView || isManagedView) && (
           <AssignmentWorkflowList
             key={activeView}
@@ -875,107 +684,70 @@ export function DocumentSearchPage({
         )}
 
         {isNotificationsView && (
-          <section className="documents-list-section">
-            <div className="section-header-row">
-              <h3>Notificaciones</h3>
-              <span className="section-header-badge">
-                {notifications.length} eventos cargados
-              </span>
-            </div>
-            <div className="workflow-list">
-              {notifications.map((notification) => (
-                <article
-                  className="workflow-card"
-                  key={notification.notificationId}
-                  style={{ gridTemplateColumns: "1fr" }}
-                >
-                  <div>
-                    <strong>{notification.title}</strong>
-                    <p>{notification.body}</p>
-                    {notification.status === "UNREAD" && (
-                      <button
-                        type="button"
-                        className="action-button-secondary"
-                        disabled={Boolean(readingId)}
-                        onClick={() => readNotification(notification)}
-                      >
-                        {readingId === notification.notificationId
-                          ? "Marcando…"
-                          : "Marcar como leída"}
-                      </button>
-                    )}
-                    <span>{formatDate(notification.createdAt)}</span>
-                  </div>
-                </article>
-              ))}
-              {!notifications.length &&
-                !notificationList.loading &&
-                !notificationList.error && (
-                  <div className="empty-documents">
-                    No tienes notificaciones.
-                  </div>
-                )}
-              <WorkflowPagination page={notificationList} />
-            </div>
-          </section>
+          <NotificationList
+            notifications={notifications}
+            page={notificationList}
+            readingId={readingId}
+            onRead={readNotification}
+          />
         )}
 
         {(!isFoldersView || library.selectedFolder) &&
           !isAssignmentsView &&
           !isManagedView &&
           !isNotificationsView && (
-            <section className="documents-list-section">
-              <div
-                className="section-header-row"
-                style={{ marginTop: isFoldersView ? "24px" : "0" }}
-              >
-                <h3>
-                  {isFavoritesView
+            <section className="library-section">
+              <SectionHeading
+                title={
+                  isFavoritesView
                     ? "Favoritos"
                     : isFoldersView
                       ? library.selectedFolder?.name
                       : showRecent
                         ? "Actualizados recientemente"
-                        : "Todos los Documentos"}
-                </h3>
-                <span className="section-header-badge">
-                  {activeDocuments.length} documentos cargados
-                </span>
-              </div>
+                        : "Todos los Documentos"
+                }
+                count={`${activeDocuments.length} documentos cargados`}
+              />
 
-              <div className={`document-results ${viewMode}`}>
-                {activeDocuments.map((document) => (
-                  <DocumentResultCard
-                    key={document.documentId}
-                    document={document}
-                    isFavorite={library.favoriteIds.has(document.documentId)}
-                    folderName={
-                      isFoldersView ? library.selectedFolder?.name : undefined
-                    }
-                    onDelete={openDeleteModal}
-                    onAssign={openAssignmentModal}
-                    onDownload={downloadSelectedDocument}
-                    onMoveToFolder={openMoveModal}
-                    onPreview={previewDocument}
-                    onSendToChat={sendToChat}
-                    onToggleFavorite={library.toggleFavorite}
-                    permissions={{
-                      assign: canAssignDocuments,
-                      delete: canManageDocuments,
-                      download: canDownloadDocuments,
-                    }}
+              {activeDocuments.length > 0 && (
+                <div className="library-results" data-layout={viewMode}>
+                  {activeDocuments.map((document) => (
+                    <DocumentResultCard
+                      key={document.documentId}
+                      document={document}
+                      isFavorite={library.favoriteIds.has(document.documentId)}
+                      folderName={
+                        isFoldersView ? library.selectedFolder?.name : undefined
+                      }
+                      onDelete={openDeleteModal}
+                      onAssign={openAssignmentModal}
+                      onDownload={downloadSelectedDocument}
+                      onMoveToFolder={openMoveModal}
+                      onPreview={previewDocument}
+                      onSendToChat={sendToChat}
+                      onToggleFavorite={library.toggleFavorite}
+                      permissions={{
+                        assign: canAssignDocuments,
+                        delete: canManageDocuments,
+                        download: canDownloadDocuments,
+                      }}
+                    />
+                  ))}
+                </div>
+              )}
+              {(documentPageKey || !search.error) &&
+                !search.isLoading &&
+                !library.isLoading &&
+                (!documentPageKey || !library.pages[documentPageKey].error) &&
+                activeDocuments.length === 0 && (
+                  <EmptyState
+                    as="div"
+                    headingLevel="h3"
+                    icon={FileSearch}
+                    title={emptyStateText(activeView, library.selectedFolder)}
                   />
-                ))}
-                {(documentPageKey || !search.error) &&
-                  !search.isLoading &&
-                  !library.isLoading &&
-                  (!documentPageKey || !library.pages[documentPageKey].error) &&
-                  activeDocuments.length === 0 && (
-                    <div className="empty-documents">
-                      {emptyStateText(activeView, library.selectedFolder)}
-                    </div>
-                  )}
-              </div>
+                )}
               {!documentPageKey &&
                 !isFoldersView &&
                 (search.error && !search.isLoading ? (

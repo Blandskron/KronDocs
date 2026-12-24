@@ -2,16 +2,32 @@ import type { DocumentItem } from "@/entities/document/model/types.ts";
 import type { listTenantMemberships } from "@/features/tenant-admin/api/tenant-admin.api.ts";
 import { ModalDialog } from "@/shared/components/ModalDialog.tsx";
 import { formatDate } from "@/shared/utils/format.ts";
-import { X } from "lucide-react";
+import { SectionHeading } from "@/features/document-library/ui/SectionHeading.tsx";
+import { EmptyState } from "@/shared/ui/EmptyState.tsx";
+import { Badge, type BadgeVariant } from "@/shared/ui/kds/Badge.tsx";
+import { Button } from "@/shared/ui/kds/Button.tsx";
+import { Card } from "@/shared/ui/kds/Card.tsx";
+import { ClipboardCheck, X } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import type { Assignment } from "../api/document-access.api.ts";
+
+const STATUS: Record<string, { label: string; variant?: BadgeVariant }> = {
+  PENDING: { label: "Pendiente", variant: "pending" },
+  SIGNED: { label: "Firmado", variant: "success" },
+  APPROVED: { label: "Aprobado", variant: "success" },
+  ACCEPTED: { label: "Aprobado", variant: "success" },
+  REJECTED: { label: "Rechazado", variant: "danger" },
+  VIEWED: { label: "Visto", variant: "info" },
+  CANCELLED: { label: "Cancelado", variant: "danger" },
+};
+
 interface AssignmentForm {
   userId: string;
   allowDownload: boolean;
   dueAt: string;
 }
 
-interface WorkflowPage {
+export interface WorkflowPage {
   loading: boolean;
   error: string;
   hasMore: boolean;
@@ -44,127 +60,87 @@ export function AssignmentWorkflowList({
   } | null>(null);
   const [saving, setSaving] = useState(false);
   const isAssigned = mode === "assigned";
-  const STATUS_LABELS: Record<string, string> = {
-    PENDING: "Pendiente",
-    SIGNED: "Firmado",
-    APPROVED: "Aprobado",
-    ACCEPTED: "Aprobado",
-    REJECTED: "Rechazado",
-    VIEWED: "Visto",
-    CANCELLED: "Cancelado",
-  };
 
   return (
-    <section className="documents-list-section">
-      <div className="section-header-row">
-        <h3>
-          {isAssigned ? "Documentos asignados a mí" : "Documentos que gestiono"}
-        </h3>
-        <span className="section-header-badge">
-          {assignments.length} asignaciones cargadas
-        </span>
-      </div>
-      <div className="workflow-list">
-        {assignments.map((assignment) => (
-          <article className="workflow-card" key={assignment.assignmentId}>
+    <section className="library-section">
+      <SectionHeading
+        title={
+          isAssigned ? "Documentos asignados a mí" : "Documentos que gestiono"
+        }
+        count={`${assignments.length} asignaciones cargadas`}
+      />
+      {assignments.map((assignment) => {
+        const { label, variant } = STATUS[assignment.status] ?? {
+          label: assignment.status,
+        };
+        const startReview = (action: "reject" | "sign") =>
+          setReview({ assignment, action, value: "" });
+        return (
+          <Card
+            as="article"
+            className="assignment-card"
+            key={assignment.assignmentId}
+          >
             <div>
-              <strong>Documento {assignment.documentId.slice(0, 8)}</strong>
-              <p
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "6px",
-                  flexWrap: "wrap",
-                  margin: "4px 0",
-                }}
-              >
-                <span>Estado:</span>
-                <span
-                  className={`status-badge status-${assignment.status.toLowerCase()}`}
-                >
-                  {STATUS_LABELS[assignment.status] || assignment.status}
-                </span>
-                {assignment.dueAt
-                  ? ` · vence ${formatDate(assignment.dueAt)}`
-                  : ""}
-              </p>
-              <span>
-                {isAssigned
-                  ? `Asignado por ${assignment.assignedByUserId}`
-                  : `Asignado a ${assignment.assignedToUserId}`}
-              </span>
+              <h3>Documento {assignment.documentId.slice(0, 8)}</h3>
+              <Badge variant={variant}>{label}</Badge>
+              <small>
+                {[
+                  isAssigned
+                    ? assignment.assignedByUserId &&
+                      `Asignado por ${assignment.assignedByUserId}`
+                    : `Asignado a ${assignment.assignedToUserId}`,
+                  assignment.dueAt && `Vence ${formatDate(assignment.dueAt)}`,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </small>
             </div>
-            <div className="workflow-actions">
+            <div className="library-actions">
               {assignment.allowDownload && (
-                <button
-                  className="action-button-secondary"
-                  type="button"
-                  onClick={() => onDownload(assignment)}
-                >
+                <Button onClick={() => onDownload(assignment)}>
                   Descargar
-                </button>
+                </Button>
               )}
               {isAssigned &&
                 ["PENDING", "VIEWED"].includes(assignment.status) && (
                   <>
-                    <button
-                      className="action-button-secondary"
-                      type="button"
-                      onClick={() =>
-                        setReview({ assignment, action: "reject", value: "" })
-                      }
-                    >
+                    <Button onClick={() => startReview("reject")}>
                       Rechazar
-                    </button>
-                    <button
-                      className="action-button-secondary"
-                      type="button"
-                      onClick={() =>
-                        setReview({ assignment, action: "sign", value: "" })
-                      }
-                    >
-                      Firmar
-                    </button>
-                    <button
-                      className="action-button-primary"
-                      type="button"
+                    </Button>
+                    <Button onClick={() => startReview("sign")}>Firmar</Button>
+                    <Button
+                      variant="primary"
                       onClick={() => onAction(assignment, "accept")}
                     >
                       Aprobar
-                    </button>
+                    </Button>
                   </>
                 )}
               {isAssigned && assignment.status === "ACCEPTED" && (
-                <button
-                  type="button"
-                  className="action-button-secondary"
-                  onClick={() =>
-                    setReview({ assignment, action: "sign", value: "" })
-                  }
-                >
-                  Firmar
-                </button>
+                <Button onClick={() => startReview("sign")}>Firmar</Button>
               )}
               {!isAssigned && assignment.status === "PENDING" && (
-                <button
-                  className="action-button-secondary"
-                  type="button"
-                  onClick={() => onAction(assignment, "cancel")}
-                >
+                <Button onClick={() => onAction(assignment, "cancel")}>
                   Cancelar
-                </button>
+                </Button>
               )}
             </div>
-          </article>
-        ))}
-        {!assignments.length && !pagination.loading && !pagination.error && (
-          <div className="empty-documents">
-            {isAssigned
+          </Card>
+        );
+      })}
+      {!assignments.length && !pagination.loading && !pagination.error && (
+        <EmptyState
+          as="div"
+          headingLevel="h3"
+          icon={ClipboardCheck}
+          title={
+            isAssigned
               ? "No tienes documentos asignados."
-              : "Aun no gestionas asignaciones."}
-          </div>
-        )}
-      </div>
+              : "Aún no gestionas asignaciones."
+          }
+        />
+      )}
       {review && (
         <ModalDialog
           className="move-document-modal"
@@ -241,26 +217,12 @@ export function AssignmentWorkflowList({
 
 export function WorkflowPagination({ page }: { page: WorkflowPage }) {
   if (page.loading) return <p role="status">Cargando…</p>;
+  if (!page.error && !page.hasMore) return null;
   return (
-    <div className="workflow-actions">
-      {page.error && (
-        <button
-          type="button"
-          className="action-button-secondary"
-          onClick={page.retry}
-        >
-          Reintentar
-        </button>
-      )}
-      {page.hasMore && !page.error && (
-        <button
-          type="button"
-          className="action-button-secondary"
-          onClick={page.loadMore}
-        >
-          Cargar más
-        </button>
-      )}
+    <div className="library-actions">
+      <Button onClick={page.error ? page.retry : page.loadMore}>
+        {page.error ? "Reintentar" : "Cargar más"}
+      </Button>
     </div>
   );
 }

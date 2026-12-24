@@ -1,0 +1,34 @@
+/* FB-15 · Indicadores en una sola superficie, separados por líneas de 1 px. */
+.kron .stat-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1px;
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--kron-divider);
+  border-radius: var(--kron-radius);
+  background: var(--kron-divider);
+}
+
+.kron .stat {
+  display: grid;
+  flex: 1 1 9.5rem;
+  gap: var(--kron-space-1);
+  align-content: start;
+  padding: var(--kron-space-3) var(--kron-space-4);
+  background: var(--kron-raised);
+}
+
+.kron .stat :is(dt, dd) {
+  margin: 0;
+  color: var(--kron-secondary);
+  font-size: var(--kron-small);
+}
+
+.kron .stat .stat-value {
+  color: var(--kron-text);
+  font-size: 1.5rem;
+  font-weight: var(--kron-bold);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}

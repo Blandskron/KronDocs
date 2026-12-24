@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
 import { mockKronIam } from "./fixtures/kroniam.js";
 
 const identity = { id: 123, username: "synthetic", email: "identity@example.com", display_name: "Persona sintética",
@@ -161,3 +162,25 @@ test("removing the private avatar keeps unsaved contact changes", async ({ page 
   expect(deleted).toBe(1);
   expect(errors).toEqual([]);
 });
+
+for (const colorScheme of ["light", "dark"])
+  test(`every profile section is accessible and fits a phone in ${colorScheme}`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.emulateMedia({ colorScheme });
+    const errors = await prepare(page, async (_, path, json) => {
+      if (!path.endsWith("/api/v1/profile")) return false;
+      await json(initial()); return true;
+    });
+    for (const [tab, heading] of [["Información Personal", "Datos personales"], ["Seguridad", "Contraseña y sesiones"],
+      ["Apariencia", "Apariencia"], ["Permisos y Accesos", "Permisos efectivos de la sesión"]]) {
+      await page.getByRole("button", { name: tab, exact: true }).click();
+      await expect(page.getByRole("heading", { name: heading, exact: true })).toBeVisible();
+      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+      expect(await page.locator("main").evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    }
+    await page.getByRole("button", { name: "Seguridad", exact: true }).click();
+    const account = page.getByRole("link", { name: "Abrir mi cuenta de KronIAM" });
+    await account.hover();
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    expect(errors).toEqual([]);
+  });

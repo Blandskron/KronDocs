@@ -8,6 +8,8 @@ import {
   type MemberChanges,
 } from "@/features/tenant-admin/ui/MembersPanel.tsx";
 import { toError } from "@/shared/lib/errors.ts";
+import { Select } from "@/shared/ui/kds/Select.tsx";
+import { TextInput } from "@/shared/ui/kds/TextInput.tsx";
 import {
   Building2,
   Check,
@@ -409,7 +411,7 @@ export function AdminPage() {
               <div className="admin-tenant-bar">
                 <label>
                   Empresa activa
-                  <select
+                  <Select
                     disabled={isSaving}
                     value={selectedTenant?.tenantId || ""}
                     onChange={(event) =>
@@ -421,7 +423,7 @@ export function AdminPage() {
                         {tenant.name}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </label>
                 <div className="admin-tenant-meta">
                   <strong>{selectedTenant?.name || "Sin empresa"}</strong>
@@ -444,7 +446,7 @@ export function AdminPage() {
                         Nombre de empresa
                         <div className="admin-input-with-icon">
                           <Building2 size={16} />
-                          <input
+                          <TextInput
                             value={tenantForm.name}
                             onChange={(event) =>
                               setTenantForm({
@@ -461,7 +463,7 @@ export function AdminPage() {
                         RUT / Tax ID
                         <div className="admin-input-with-icon">
                           <Hash size={16} />
-                          <input
+                          <TextInput
                             value={tenantForm.taxId}
                             onChange={(event) =>
                               setTenantForm({
@@ -501,7 +503,7 @@ export function AdminPage() {
                   <form className="admin-form" onSubmit={handleCreateArea}>
                     <label>
                       Nombre del área
-                      <input
+                      <TextInput
                         value={areaForm.name}
                         onChange={(event) =>
                           setAreaForm({
@@ -515,7 +517,7 @@ export function AdminPage() {
                     </label>
                     <label>
                       Área padre
-                      <select
+                      <Select
                         value={areaForm.parentAreaId}
                         onChange={(event) =>
                           setAreaForm({
@@ -530,7 +532,7 @@ export function AdminPage() {
                             {area.name}
                           </option>
                         ))}
-                      </select>
+                      </Select>
                     </label>
                     <div className="admin-form-actions">
                       <button
@@ -569,7 +571,7 @@ export function AdminPage() {
                   <form className="admin-form" onSubmit={handleSaveGroup}>
                     <label>
                       Grupo
-                      <select
+                      <Select
                         value={groupForm.groupId}
                         onChange={(event) => {
                           const group = tenantGroups.find(
@@ -598,11 +600,11 @@ export function AdminPage() {
                             {group.name}
                           </option>
                         ))}
-                      </select>
+                      </Select>
                     </label>
                     <label>
                       Nombre del grupo
-                      <input
+                      <TextInput
                         value={groupForm.name}
                         onChange={(event) =>
                           setGroupForm({
@@ -616,7 +618,7 @@ export function AdminPage() {
                     </label>
                     <label>
                       Descripción
-                      <input
+                      <TextInput
                         value={groupForm.description}
                         onChange={(event) =>
                           setGroupForm({
@@ -669,7 +671,7 @@ export function AdminPage() {
                   <form className="admin-form" onSubmit={handleAssignGroup}>
                     <label>
                       Usuario
-                      <select
+                      <Select
                         value={assignGroupForm.userId}
                         onChange={(event) =>
                           setAssignGroupForm({
@@ -688,11 +690,11 @@ export function AdminPage() {
                             {member.displayName || member.userId}
                           </option>
                         ))}
-                      </select>
+                      </Select>
                     </label>
                     <label>
                       Grupo
-                      <select
+                      <Select
                         value={assignGroupForm.groupId}
                         onChange={(event) =>
                           setAssignGroupForm({
@@ -708,7 +710,7 @@ export function AdminPage() {
                             {group.name}
                           </option>
                         ))}
-                      </select>
+                      </Select>
                     </label>
                     <div className="admin-form-actions">
                       <button

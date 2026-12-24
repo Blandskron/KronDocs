@@ -31,6 +31,9 @@ test("fetchAuditLogs builds query params, forwards AbortSignal, and normalizes i
   assert.equal(calls[0].options.method, "GET");
   assert.equal(calls[0].options.signal, controller.signal);
 
+  await fetchAuditLogs(client, { order: "asc" });
+  assert.equal(calls[1].path, "/api/audit-logs/?limit=25&offset=0&order=asc");
+
   const emptyPage = await fetchAuditLogs(async () => ({}), {});
   assert.deepEqual(emptyPage.items, []);
   assert.equal(emptyPage.total, 0);

@@ -10,6 +10,8 @@ export type DataTableColumn<Row> = {
   cell: (row: Row) => ReactNode;
   /** Clase de la celda y su encabezado, para anchos o alineación del consumidor. */
   className?: string;
+  /** Orden vigente de las filas. Solo lo indica: el control lo aporta la página. */
+  sort?: "ascending" | "descending";
 };
 
 export type DataTableProps<Row> = {
@@ -87,6 +89,7 @@ export function DataTable<Row>({
                 scope="col"
                 role={role("columnheader")}
                 className={column.className}
+                aria-sort={column.sort}
               >
                 {column.header}
               </th>

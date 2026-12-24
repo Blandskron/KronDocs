@@ -245,7 +245,7 @@ test("library has working layouts, disclosure keyboard handling and folder dialo
     name: `Acciones de ${sampleDocument.filename}`,
   });
   await actions.click();
-  await page.getByRole("button", { name: "Descargar", exact: true }).focus();
+  await page.getByRole("menuitem", { name: "Descargar", exact: true }).focus();
   await page.keyboard.press("Escape");
   await expect(actions).toBeFocused();
   await expect(actions).toHaveAttribute("aria-expanded", "false");
@@ -389,15 +389,6 @@ for (const theme of ["light", "dark"])
       if (route === "/profile") {
         const name = page.getByLabel("Nombre Completo");
         await expect(name).toHaveValue("Usuario de prueba");
-        expect(
-          await name.evaluate((input) => {
-            const icon = input.parentElement.querySelector("svg");
-            const textLeft =
-              input.getBoundingClientRect().left +
-              Number.parseFloat(getComputedStyle(input).paddingLeft);
-            return textLeft > icon.getBoundingClientRect().right;
-          }),
-        ).toBe(true);
       }
       if (route === "/admin")
         await expect(

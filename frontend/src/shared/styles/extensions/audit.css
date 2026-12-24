@@ -1,33 +1,45 @@
 @layer krondocs-extensions {
+  .audit-page {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    block-size: 100dvh;
+    padding: 28px 32px 44px;
+    overflow-y: auto;
+  }
+  .audit-page > * {
+    inline-size: min(1180px, 100%);
+    margin-inline: auto;
+  }
   .audit-controls,
   .audit-actions,
   .audit-pagination,
-  .audit-summary,
-  .audit-empty {
+  .audit-summary {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
     gap: 10px;
   }
   .audit-controls {
-    align-items: end;
+    align-items: start;
     justify-content: space-between;
     gap: 14px;
   }
   .audit-filter {
-    display: grid;
-    gap: 6px;
     flex: 1 1 18rem;
-    max-width: 30rem;
-    min-width: 0;
-    font-weight: 600;
+    max-inline-size: 30rem;
   }
-  .audit-filter input {
-    width: 100%;
-    min-width: 0;
+  .audit-order {
+    flex: 0 1 14rem;
   }
   .audit-actions {
     flex: 0 1 auto;
+    margin-inline-start: auto;
+
+    /* Alinea los botones con los campos, por debajo de sus etiquetas. */
+    padding-block-start: calc(
+      var(--kron-small) * var(--kron-line) + var(--kron-field-gap)
+    );
   }
   .audit-actions button {
     white-space: nowrap;
@@ -41,14 +53,10 @@
     overflow: clip;
   }
   .audit-summary,
-  .audit-empty,
   .audit-pagination {
     padding: 14px 16px;
   }
-  .audit-summary span {
-    background: var(--kron-surface);
-    padding: 2px 9px;
-    border-radius: 1rem;
+  .audit-summary .k-badge {
     font-variant-numeric: tabular-nums;
   }
   .audit-table > table {
@@ -69,9 +77,18 @@
     justify-content: space-between;
     border-top: 1px solid var(--kron-divider);
   }
+  @media (max-width: 760px) {
+    .audit-page {
+      padding: 20px 16px 32px;
+    }
+  }
   @media (max-width: 600px) {
+    .audit-order {
+      flex-basis: 100%;
+    }
     .audit-actions {
       width: 100%;
+      padding-block-start: 0;
       gap: 6px;
     }
     .audit-actions button {
