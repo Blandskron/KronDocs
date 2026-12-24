@@ -28,7 +28,7 @@ const note = (name, body = "# Nota sintética") => ({ name, mimeType: "text/mark
 for (const theme of ["light", "dark"]) {
   test(`batch import reports every item that was not imported in ${theme} (EMB-13)`, async ({ page }) => {
     const posts = await prepare(page, theme);
-    const card = page.locator(".ui-batch-card");
+    const card = page.locator(".batch-import");
     await card.getByLabel("Seleccionar archivo ZIP o notas Markdown").setInputFiles([note("vacia.md", " "), note("buena.md")]);
     await card.getByRole("button", { name: "Importar lote" }).click();
     const result = card.getByRole("status").filter({ hasText: "Importación terminada" });
@@ -38,14 +38,14 @@ for (const theme of ["light", "dark"]) {
       "vault/subcarpeta/nota-con-un-nombre-muy-largo-para-pantallas-estrechas.md: supera 5 MiB",
     ]);
     expect(posts).toEqual(["POST"]);
-    const scan = await new AxeBuilder({ page }).include(".ui-batch-card").analyze();
+    const scan = await new AxeBuilder({ page }).include(".batch-import").analyze();
     expect(scan.violations).toEqual([]);
   });
 }
 
 test("an invalid batch is explained and never sent (EMB-13)", async ({ page }) => {
   const posts = await prepare(page, "light");
-  const card = page.locator(".ui-batch-card");
+  const card = page.locator(".batch-import");
   const zip = (name) => ({ name, mimeType: "application/zip", buffer: Buffer.from("PK") });
   await card.getByLabel("Seleccionar archivo ZIP o notas Markdown").setInputFiles([zip("a.zip"), zip("b.zip")]);
   await expect(card.getByRole("alert")).toHaveText("Importa un único archivo ZIP, o bien notas sueltas sin ZIP.");
@@ -56,7 +56,7 @@ test("an invalid batch is explained and never sent (EMB-13)", async ({ page }) =
 test("batch result fits a mobile viewport", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await prepare(page, "light");
-  const card = page.locator(".ui-batch-card");
+  const card = page.locator(".batch-import");
   await card.getByLabel("Seleccionar archivo ZIP o notas Markdown").setInputFiles([note("buena.md")]);
   await card.getByRole("button", { name: "Importar lote" }).click();
   await expect(card.getByRole("listitem")).toHaveCount(2);

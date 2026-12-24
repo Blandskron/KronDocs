@@ -62,7 +62,8 @@ test("EMB-13: batch card explains permission, results and each rejected item", a
     assert.doesNotMatch(denied, /type="file"/);
     const allowed = renderToStaticMarkup(React.createElement(module.MarkdownBatchImportCard, { documentClient: null }));
     assert.match(allowed, /accept="\.zip,\.md,\.markdown,\.txt"/);
-    assert.match(allowed, /aria-describedby="markdown-batch-help"/);
+    const help = allowed.match(/<input[^>]*aria-describedby="([^"]+)"/)[1];
+    assert.ok(allowed.includes(`id="${help}">Un ZIP de hasta 25 MiB`));
     assert.equal(
       module.describeBatchSummary({ batch_id: "b", created: 1, reused: 2, rejected: 1, failed: 1, items: [] }),
       "1 documento importado · 2 ya existían · 1 rechazado · 1 sin indexar",

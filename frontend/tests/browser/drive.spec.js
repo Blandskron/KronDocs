@@ -113,11 +113,12 @@ for (const path of ["/applications/google-drive", "/documents"]) {
     const opener = page.getByRole("button", { name: "Historial de Drive", exact: true });
     await opener.click();
     const dialog = page.getByRole("dialog", { name: "Historial de Drive", exact: true });
-    await expect(dialog.getByText("1 importaciones cargadas", { exact: true })).toBeVisible();
+    await expect(dialog.getByText("1 importación cargada", { exact: true })).toBeVisible();
     await dialog.getByRole("button", { name: "Cargar más importaciones" }).click();
     await expect(dialog.getByText("2 importaciones cargadas", { exact: true })).toBeVisible();
     await expect(dialog.getByRole("button", { name: "Cargar más importaciones" })).not.toBeVisible();
-    await dialog.getByRole("button", { name: /REVIEW_REQUIRED/ }).first().click();
+    await expect(dialog.getByText("Requiere revisión", { exact: true }).first()).toBeVisible();
+    await dialog.getByRole("button", { name: /^Ver archivos de/ }).first().click();
     await expect(dialog.getByText(/Documento: saved-document/)).toBeVisible();
     await expect(dialog.getByText(/documento se conservó/)).toBeVisible();
     await expect(dialog.getByText(/Resultado incierto/)).toBeVisible();
