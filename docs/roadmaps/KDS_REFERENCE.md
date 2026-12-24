@@ -10,8 +10,8 @@ Consolida los presupuestos de rendimiento, controles visuales, componentes pendi
 
 | Indicador | Línea base (`45a52ec`) | Referencia reciente | Presupuesto durante migración |
 | --- | --- | --- | --- |
-| CSS de producción | 60,8 kB (11,4 kB gzip) | 73,5 kB (14,2 kB gzip) | ≤ +4 kB gzip durante convivencia (`I1`–`I6`); por debajo de línea base en `I7` |
-| JS inicial (`index-*.js`) | 233,9 kB (73,9 kB gzip) | 255,9 kB (80,8 kB gzip) | Revisar y optimizar en `I7` |
+| CSS inicial (`index-*.css`) | 60,8 kB (11,4 kB gzip) | 68,5 kB (13,3 kB gzip); 85,9 kB con los de cada ruta | ≤ +4 kB gzip durante convivencia (`I1`–`I6`); por debajo de línea base en `I7` |
+| JS inicial (`index-*.js`) | 233,9 kB (73,9 kB gzip) | 256,6 kB (81,0 kB gzip) | Revisar y optimizar en `I7` |
 | Lighthouse landing / app | 86/77 móvil · A11y 100 | Revalidar en `I7` | Igual o superior en `I7` |
 
 **Controles obligatorios antes de cerrar cualquier tarea de frontend:**
@@ -35,7 +35,6 @@ Consolida los presupuestos de rendimiento, controles visuales, componentes pendi
 
 | Componente / Área | KDS / Estrategia | Incremento | Nota |
 | --- | --- | --- | --- |
-| Búsqueda, diálogos de documentos, carga (FB-17), Drive, transferencias, PDF | `.k-input`, `Dialog`, `Field` | `I3` | La biblioteca ya usa `extensions/library.css` |
 | Chat (FB-18), `SafeMarkdown` (FB-19), citas, `AgentRunPanel`, Studio, `SettingsAI` | Extensiones dominio + `k-card`/`k-badge` | `I4` | Cierra `VA-06` |
 | Selectores legados en `global.css` / `tokens.css` / `chat.css` | Activar `@layer krondocs-legacy` y purgar | `I7` | Solo tras migrar todas las vistas |
 
@@ -67,7 +66,7 @@ Solo propuestas genéricas del ecosistema KRON (las piezas documentales —citas
 | `FB-14` | CMP | Tabla responsive + `aria-sort` | Extensión `DataTable` (`Table.tsx`), con `sort` por columna |
 | `FB-15` | CMP | `k-stat` (KPI con `tabular-nums`) | Extensión `Stat.tsx` y `extensions/stat.css` |
 | `FB-16` | CMP | Barra de progreso determinada/indeterminada | Extensión `Progress.tsx` |
-| `FB-17` | CMP | Zona de carga de archivos | `I3` |
+| `FB-17` | CMP | Zona de carga de archivos | Extensión `FileDropzone.tsx` y `extensions/dropzone.css` |
 | `FB-18` | CMP | Burbujas de conversación | `I4` |
 | `FB-19` | CMP | `k-prose` para Markdown | `I4` |
 | `FB-20..24` | DOC/INT | Adaptadores React tipados, enlaces npm, `--save-exact`, tokens `display`/`serif` y guía `@layer` | Propuestas documentales para KDS |
