@@ -300,7 +300,7 @@
   background: var(--surface-subtle);
   padding: 10px 12px;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 160px 160px 130px;
+  grid-template-columns: minmax(0, 1fr) 160px 160px 160px;
   align-items: center;
   gap: 12px;
 }

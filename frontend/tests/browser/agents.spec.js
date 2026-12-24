@@ -267,6 +267,8 @@ for (const theme of ["light", "dark"]) {
   test(`New views (/settings/ai, /studio, /admin/audit, AgentRunPanel) pass WCAG axe checks in ${theme} theme`, async ({
     page,
   }) => {
+    // Four full axe scans in one flow: give them more than the default 30 s.
+    test.slow();
     await prepareAgentPage(page, {
       agentsEnabled: true,
       codeModeEnabled: true,

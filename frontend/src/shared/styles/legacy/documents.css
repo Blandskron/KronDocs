@@ -207,6 +207,12 @@
   box-shadow: var(--shadow);
 }
 
+/* The open menu stays above the next card, which would cover it when hovered. */
+.document-result-card-v2.menu-active {
+  position: relative;
+  z-index: 1;
+}
+
 .card-top-row {
   display: flex;
   align-items: center;
