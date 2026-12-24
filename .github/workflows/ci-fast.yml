@@ -470,6 +470,7 @@ jobs:
     steps:
       - name: Verificar resultado consolidado de CI Rápido
         env:
+          BASE_BRANCH: ${{ github.base_ref }}
           DETECT_RESULT: ${{ needs.detect-changes.result }}
           DOCS_RESULT: ${{ needs.docs-links.result }}
           COMPOSE_RESULT: ${{ needs.compose-contract.result }}
@@ -497,7 +498,9 @@ jobs:
               "postgres-upgrade": os.environ["POSTGRES_RESULT"],
               "backend-services-fast": os.environ["SERVICES_RESULT"],
           }
-          failed = {name: status for name, status in checks.items() if status not in ("success", "skipped")}
+          # Los PR a main ejecutan el conjunto completo: ahí un ámbito omitido es un error.
+          accepted = ("success",) if os.environ["BASE_BRANCH"] == "main" else ("success", "skipped")
+          failed = {name: status for name, status in checks.items() if status not in accepted}
           for name, status in checks.items():
               print(f"  {name}: {status}")
           if failed:

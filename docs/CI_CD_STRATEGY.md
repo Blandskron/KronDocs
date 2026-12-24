@@ -53,7 +53,7 @@ flowchart LR
 
 ### Cómo se evita el bloqueo de checks requeridos (`Gate Pattern`)
 
-- `ci-fast.yml` usa [scripts/ci/detect_changes.py](../scripts/ci/detect_changes.py) para ejecutar únicamente los ámbitos afectados en PRs hacia `develop` (y fuerza el set completo en PRs hacia `main` o cambios globales de infraestructura/Compose/workflows).
+- `ci-fast.yml` usa [scripts/ci/detect_changes.py](../scripts/ci/detect_changes.py) para ejecutar únicamente los ámbitos afectados en PRs hacia `develop`. En PRs hacia `main` ejecuta el set completo, incluidas las suites de los 11 servicios, y `ci-fast-gate` falla si se omite algún ámbito. Los cambios globales de infraestructura/Compose/workflows activan los ámbitos transversales; las suites de servicio solo se añaden si cambia el servicio o su SQL.
 - El job final **`ci-fast-gate`** corre con `if: always()` y falla si cualquier job necesario terminó en `failure` o `cancelled`, aprobando si todos fueron `success` o `skipped`.
 - Así el check requerido `ci-fast-gate` **siempre completa** y nunca queda en estado *Expected / Pending*.
 

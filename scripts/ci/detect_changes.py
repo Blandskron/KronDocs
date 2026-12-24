@@ -169,7 +169,7 @@ def compute_scopes(files: list[str], force_all: bool) -> dict[str, object]:
             "studio_eval": True,
             "agents": True,
             "database": True,
-            "services": [],
+            "services": list(BACKEND_SERVICES),
         }
 
     def any_starts(*prefixes: str) -> bool:
