@@ -253,8 +253,12 @@ test("addFolder sends the chosen visibility and defaults to private", async () =
   await controller.start();
   await controller.addFolder(" Equipo ", "company");
   await controller.addFolder("Propia");
+  await controller.addFolder("Legal", "area", "area-1");
+  await controller.addFolder("Privada", "private", "area-1");
   assert.deepEqual(bodies.map(({ name, visibility, area_id }) => [name, visibility, area_id]), [
     ["Equipo", "company", null],
     ["Propia", "private", null],
+    ["Legal", "area", "area-1"],
+    ["Privada", "private", null],
   ]);
 });

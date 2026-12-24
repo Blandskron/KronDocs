@@ -13,11 +13,20 @@ import type { FormEvent } from "react";
 import { useRef, useState } from "react";
 import type { FolderVisibility } from "../library-controller.ts";
 
+const visibilityHints: Record<FolderVisibility, string> = {
+  private: "Solo tú verás la carpeta.",
+  area: "Las personas de tu área verán la carpeta. El acceso a cada documento no cambia.",
+  company:
+    "Las personas de tu empresa verán la carpeta. El acceso a cada documento no cambia.",
+};
+
 export function CreateFolderDialog({
+  canShareWithArea,
   onCreate,
   onClose,
   error,
 }: {
+  canShareWithArea: boolean;
   onCreate: (name: string, visibility: FolderVisibility) => Promise<boolean>;
   onClose: () => void;
   error: string;
@@ -68,14 +77,7 @@ export function CreateFolderDialog({
               autoComplete="off"
             />
           </Field>
-          <Field
-            label="Visibilidad"
-            hint={
-              visibility === "company"
-                ? "Las personas de tu empresa verán la carpeta. El acceso a cada documento no cambia."
-                : "Solo tú verás la carpeta."
-            }
-          >
+          <Field label="Visibilidad" hint={visibilityHints[visibility]}>
             <Select
               value={visibility}
               onChange={(event) =>
@@ -83,6 +85,9 @@ export function CreateFolderDialog({
               }
             >
               <option value="private">Privada</option>
+              {canShareWithArea && (
+                <option value="area">Compartida por área</option>
+              )}
               <option value="company">Compartida con la empresa</option>
             </Select>
           </Field>

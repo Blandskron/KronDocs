@@ -7,7 +7,14 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.config.security import is_superadmin_user, tenant_ids_for_role, tenant_memberships, user_groups, user_id
+from app.config.security import (
+    active_area_id,
+    is_superadmin_user,
+    tenant_ids_for_role,
+    tenant_memberships,
+    user_groups,
+    user_id,
+)
 from app.domain.versioning_and_tags import (
     compute_version_diff,
     max_versions_per_document,
@@ -76,6 +83,7 @@ class LibraryRepositoryPg:
             clean_visibility, clean_area_id = validate_folder_visibility(visibility, area_id)
         except ValueError as exc:
             raise ValidationError(str(exc)) from exc
+        self._require_active_area(clean_area_id)
         folder_metadata = dict(metadata or {})
         if clean_visibility != "private":
             tenant_id = self._active_tenant_id()
@@ -123,6 +131,7 @@ class LibraryRepositoryPg:
                 clean_visibility, clean_area_id = validate_folder_visibility(target_visibility, target_area_id)
             except ValueError as exc:
                 raise ValidationError(str(exc)) from exc
+            self._require_active_area(clean_area_id)
             folder.visibility = clean_visibility
             folder.area_id = clean_area_id
             if clean_visibility != "private":
@@ -516,14 +525,19 @@ class LibraryRepositoryPg:
             clauses.append(
                 (DocumentFolderModel.visibility == "company") & (folder_tenant == tenant_id)
             )
-            groups = user_groups(self._current_user)
-            if groups:
+            area_id = active_area_id(self._current_user)
+            if area_id:
                 clauses.append(
                     (DocumentFolderModel.visibility == "area")
                     & (folder_tenant == tenant_id)
-                    & DocumentFolderModel.area_id.in_(groups)
+                    & (DocumentFolderModel.area_id == area_id)
                 )
         return or_(*clauses)
+
+    def _require_active_area(self, area_id: str | None) -> None:
+        # The area is stored next to the active tenant, so it must belong to that membership.
+        if area_id is not None and area_id != active_area_id(self._current_user):
+            raise ValidationError("Folders can only be shared with your active area.")
 
     @contextmanager
     def _write_transaction(self):
