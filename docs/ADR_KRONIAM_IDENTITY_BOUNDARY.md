@@ -22,7 +22,7 @@ El servicio interno `backend/Auth` (Django y JWT) unía cuentas, contraseñas, s
 
 - Los servicios no guardan claves de identidad. Rotarlas en KronIAM no obliga a reiniciarlos.
 - WorkspaceControl y KronIAM son necesarios para operar: si fallan, las APIs responden 503 y no conceden acceso.
-- Una suspensión en KronDocs se aplica en la siguiente petición. Una suspensión en KronIAM se aplica cuando caduca el resultado de la introspección, que se conserva unos segundos.
+- Una suspensión en KronDocs se aplica en la siguiente petición. Una suspensión en KronIAM se aplica cuando caduca el resultado de la introspección, que se conserva 30 segundos como máximo.
 - Los tokens son opacos. La web no los interpreta; usa el ID Token al entrar y WorkspaceControl para los permisos.
 - Al actualizar una instalación anterior se conservan las tablas `auth_*` y las personas antiguas como histórico, pero sus cuentas ya no pueden entrar.
 

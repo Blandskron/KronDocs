@@ -2,7 +2,7 @@ import time
 
 from app.config.security import _BoundedIntrospectionCache, _audience_matches
 
-EXP = time.time() + 300
+EXP = time.time() + 86400
 
 
 def test_bounded_introspection_cache_hashes_tokens_and_evicts() -> None:

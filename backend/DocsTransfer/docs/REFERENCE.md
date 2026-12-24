@@ -164,7 +164,7 @@ CI valida Compose/UID/herramientas, arranque limpio, roles repetidos, auditoría
 
 ## Verificación de dependencias e imagen
 
-El runtime usa FastAPI 0.162.0, Starlette 1.10.0, PyJWT 2.15.1, cryptography 50.0.2 y python-dotenv 1.2.4. pip solo se usa durante la construcción y se desinstala del runtime junto con ensurepip. pytest 9.0.3 y ruff quedan solo en la etapa test. pip-audit 2.10.1 auditó el inventario congelado **antes** de instalar sus propias dependencias: sin avisos en las 29 distribuciones del runtime (2026-12-17). Esto no equivale a ausencia general de vulnerabilidades.
+El runtime usa FastAPI 0.162.0, Starlette 1.10.0 y python-dotenv 1.2.4. pip solo se usa durante la construcción y se desinstala del runtime junto con ensurepip. pytest 9.0.3 y ruff quedan solo en la etapa test. pip-audit 2.10.1 auditó el inventario congelado **antes** de instalar sus propias dependencias: sin avisos en las 29 distribuciones del runtime (2026-12-17). Esto no equivale a ausencia general de vulnerabilidades.
 
 El 17 de diciembre de 2026 se reconstruyó el runtime con `--pull --no-cache` y se escaneó el artefacto exportado con Trivy 0.74.0 (`aquasec/trivy@sha256:62b1e65e8869bc4b4c6aa4fa2b21595256c7c2f6018a9d9ad61caf87187c1969`), solo HIGH/CRITICAL. Base: `python:3.12-slim@sha256:5e2bdb1b0d542d5039cffb8181c65930093949194a65c365dfb1b0fe13a4fa5b`, Debian 13.8. ImageID del informe: `sha256:df786d931a23ad9e28119f0eb34a2ac0b695a47258ad56f96b40dc56c9207a0d`. SHA-256 del informe JSON: `39c3bb075fc286a220558ff10a2efb0dff400a1600fd7f7a2110c784c6206aca`.
 

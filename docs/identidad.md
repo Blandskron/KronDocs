@@ -18,7 +18,7 @@ Los otros servicios no validan tokens ni conocen credenciales de KronIAM. Todos 
 | Falta un permiso concreto | 403, o 404 si el recurso no debe revelarse |
 | WorkspaceControl o KronIAM no disponibles, o respuesta inválida | 503 |
 
-Los servicios no guardan la respuesta en caché, no siguen redirecciones con el token, ignoran los proxies del entorno y esperan cinco segundos como máximo. WorkspaceControl conserva unos segundos el resultado de la introspección, pero lee la persona y sus permisos de la base en cada petición: un cambio en KronDocs se aplica de inmediato.
+Los servicios no guardan la respuesta en caché, no siguen redirecciones con el token, ignoran los proxies del entorno y esperan cinco segundos como máximo. WorkspaceControl conserva hasta 30 segundos el resultado de la introspección (`KRONIAM_INTROSPECT_CACHE_TTL_SECONDS`), pero lee la persona y sus permisos de la base en cada petición: un cambio en KronDocs se aplica de inmediato.
 
 `AUTH_IDENTITY_URL` indica la dirección de WorkspaceControl. Compose usa `http://workspace-control-service:8000/api/workspace/me/`; en ejecución directa el valor por defecto es `http://127.0.0.1:8020/api/workspace/me/`.
 
