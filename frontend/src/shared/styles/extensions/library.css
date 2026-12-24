@@ -5,7 +5,7 @@
     gap: var(--kron-space-2);
     font-size: 0.8125rem;
   }
-  .kron .document-search-content > .stat-group {
+  .kron .document-search-content > :is(.stat-group, .k-alert) {
     margin-block-end: var(--kron-space-4);
   }
   .kron .library-tabs {
