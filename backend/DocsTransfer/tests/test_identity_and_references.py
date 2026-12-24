@@ -2,15 +2,13 @@ import json
 from pathlib import Path
 from uuid import uuid4
 
-import jwt
 import pytest
-from cryptography.hazmat.primitives.asymmetric import rsa
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
+from identity_support import bearer
 from app.config.database import get_session
 from app.infrastructure.database.models import TransferEventModel
-from app.infrastructure.database.repositories.transfer_repository_pg import TransferRepositoryPg
 from app.main import app
 
 
@@ -22,65 +20,8 @@ OPERATIONS = [
 ]
 
 
-def authorization(key, **claims):
-    token = jwt.encode({"user_id": 42, "exp": 4102444800, "token_type": "access", **claims}, key, algorithm="RS256")
-    return {"Authorization": f"Bearer {token}"}
-
-
-@pytest.mark.parametrize("method,path,payload", OPERATIONS)
-@pytest.mark.parametrize("claims", [
-    {"user_id": None}, {"user_id": True}, {"user_id": False}, {"user_id": 0}, {"user_id": -1},
-    {"user_id": "42"}, {"user_id": 42.0}, {"user_id": []}, {"user_id": {}},
-    {"exp": None}, {"exp": "4102444800"}, {"exp": 4102444800.5}, {"exp": []}, {"exp": {}},
-    {"exp": True}, {"exp": 1}, {"exp": float("inf")},
-    {"token_type": "refresh"}, {"token_type": None},
-])
-def test_invalid_claims_never_reach_repository(configured_client, signing_key, monkeypatch, claims, method, path, payload):
-    def forbidden(*args, **kwargs):
-        pytest.fail("Invalid identity reached the repository")
-    monkeypatch.setattr(TransferRepositoryPg, "__init__", forbidden)
-    client, _ = configured_client
-    response = client.request(method, f"/api/v1{path}", json=payload, headers=authorization(signing_key, **claims))
-    assert response.status_code == 401
-    assert response.headers["www-authenticate"] == "Bearer"
-
-
-@pytest.mark.parametrize("missing", ["user_id", "exp"])
-def test_required_claims_cannot_use_fallback(configured_client, signing_key, missing):
-    claims = {"user_id": 42, "exp": 4102444800, "token_type": "access", "sub": "42", "username": "42"}
-    del claims[missing]
-    headers = {"Authorization": "Bearer " + jwt.encode(claims, signing_key, algorithm="RS256")}
-    client, _ = configured_client
-    for method, path, payload in OPERATIONS:
-        assert client.request(method, f"/api/v1{path}", json=payload, headers=headers).status_code == 401
-
-
-@pytest.mark.parametrize("algorithm", ["HS256", "none", "foreign_rsa"])
-def test_wrong_algorithm_or_signature_is_rejected(configured_client, signing_key, algorithm):
-    claims = {"user_id": 42, "exp": 4102444800, "token_type": "access"}
-    key = "synthetic-only-hmac-key-long-enough-for-test" if algorithm == "HS256" else ""
-    actual = algorithm
-    if algorithm == "foreign_rsa":
-        key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
-        actual = "RS256"
-    token = jwt.encode(claims, key, algorithm=actual)
-    client, _ = configured_client
-    for method, path, payload in OPERATIONS:
-        assert client.request(method, f"/api/v1{path}", json=payload,
-                              headers={"Authorization": f"Bearer {token}"}).status_code == 401
-
-
-@pytest.mark.parametrize("missing", [False, True])
-def test_unavailable_public_key_returns_401(configured_client, signing_key, missing):
-    client, settings = configured_client
-    path = Path(settings.auth_jwt_public_key_path)
-    if missing:
-        path.unlink()
-    else:
-        path.write_text("Synthetic malformed public key", encoding="utf-8")
-    response = client.get("/api/v1/transfers", headers=authorization(signing_key))
-    assert response.status_code == 401
-    assert response.headers["www-authenticate"] == "Bearer"
+def authorization(records, user_id="42", **claims):
+    return bearer(user_id, **{"active_tenant_id": records[4], **claims})
 
 
 @pytest.fixture
@@ -141,22 +82,23 @@ ALL = BASE | {"owner_conflict", "empty_owner", "tenant_conflict", "legacy_tenant
 
 
 @pytest.mark.parametrize("actor,expected", [
-    ("reader", BASE), ("group_without_membership", BASE | {"global_group"}),
-    ("group_member", BASE | {"group", "global_group", "legacy_group"}),
+    ("reader", BASE), ("group_without_membership", BASE),
+    ("group_member", BASE | {"group", "legacy_group"}),
     ("tenant_admin", ALL - {"tenant_conflict", "foreign_group", "global_group"}),
-    ("foreign_admin", BASE | {"tenant_conflict", "foreign_group"}), ("superadmin", ALL),
+    ("foreign_admin", {"tenant_conflict", "foreign_group"}),
+    ("superadmin", ALL - {"tenant_conflict", "foreign_group", "global_group"}),
 ])
 @pytest.mark.parametrize("operation", ["create", "patch"])
-def test_reference_policy_matches_library(records, signing_key, actor, expected, operation):
+def test_reference_policy_matches_library(records, actor, expected, operation):
     client, session, documents, events, tenant, foreign = records
     claims = {
         "group_without_membership": {"groups": ["readers"]},
         "group_member": {"groups": ["readers"], "tenant_memberships": [{"tenant_id": tenant, "role": "USER"}]},
         "tenant_admin": {"tenant_memberships": [{"tenant_id": tenant, "role": "TENANT_ADMIN"}]},
-        "foreign_admin": {"tenant_memberships": [{"tenant_id": foreign, "role": "TENANT_ADMIN"}]},
+        "foreign_admin": {"active_tenant_id": foreign, "tenant_memberships": [{"tenant_id": foreign, "role": "TENANT_ADMIN"}]},
         "superadmin": {"is_superadmin": True},
     }.get(actor, {})
-    headers = authorization(signing_key, **claims)
+    headers = authorization(records, **claims)
     for kind, identifier in {**documents, "missing": uuid4().hex}.items():
         if operation == "create":
             response = client.post("/api/v1/transfers", headers=headers,
@@ -172,9 +114,9 @@ def test_reference_policy_matches_library(records, signing_key, actor, expected,
 
 
 @pytest.mark.parametrize("admin", [False, True])
-def test_history_stays_private_and_legacy_owners_are_untouched(records, signing_key, admin):
+def test_history_stays_private_and_legacy_owners_are_untouched(records, admin):
     client, session, documents, events, _, _ = records
-    headers = authorization(signing_key, sub="43", username="unknown", is_superadmin=admin)
+    headers = authorization(records, is_superadmin=admin)
     response = client.get("/api/v1/transfers", headers=headers)
     assert {row["transfer_id"] for row in response.json()["items"]} == {events["mine"]}
     for identifier in (events["foreign"], events["unknown"], events["legacy"], events["padded"], uuid4().hex):
@@ -192,9 +134,9 @@ def test_history_stays_private_and_legacy_owners_are_untouched(records, signing_
 
 @pytest.mark.parametrize("kind", ["assigned", "managed"])
 @pytest.mark.parametrize("status", ["CANCELLED", "EXPIRED"])
-def test_revocation_rejects_new_references_but_preserves_personal_journal(records, signing_key, kind, status):
+def test_revocation_rejects_new_references_but_preserves_personal_journal(records, kind, status):
     client, session, documents, events, _, _ = records
-    headers = authorization(signing_key)
+    headers = authorization(records)
     identifier = documents[kind]
     payload = {"filename": "synthetic.txt", "direction": "DOWNLOAD", "document_id": identifier}
     created = client.post("/api/v1/transfers", headers=headers, json=payload)
@@ -210,9 +152,9 @@ def test_revocation_rejects_new_references_but_preserves_personal_journal(record
     assert next(row for row in rows if row["transfer_id"] == event)["document_id"] == identifier
 
 
-def test_document_delete_preserves_event_and_clear_preserves_document(records, signing_key):
+def test_document_delete_preserves_event_and_clear_preserves_document(records):
     client, session, documents, _, _, _ = records
-    headers = authorization(signing_key)
+    headers = authorization(records)
     created = client.post("/api/v1/transfers", headers=headers, json={
         "filename": "synthetic.txt", "direction": "UPLOAD", "document_id": documents["owned"]})
     event = created.json()["transfer_id"]

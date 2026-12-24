@@ -70,7 +70,6 @@ services:
       PROFILE_TEST_RUNTIME_PASSWORD: ${PROFILE_DB_PASSWORD:-blandskron-local-profile}
       PGPASSWORD: ${POSTGRES_PASSWORD:-}
     volumes:
-      - ../../scripts/profile:/profile-checks:ro
       - ../../scripts/database/profile:/profile-db:ro
     depends_on:
       profile-db-role:

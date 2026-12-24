@@ -1,37 +1,23 @@
-import jwt as identity_fixture_jwt
-import pytest as identity_fixture_pytest
 import re
 from os import environ
 from uuid import uuid4
 
 import pytest
-from cryptography.hazmat.primitives import serialization
-from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.engine import make_url
 
 from database_support import SQL_ROOT, execute_script, migrate
 
+from identity_support import synthetic_identity  # noqa: F401
 from app.config.settings import get_settings
 from app.main import app
 
 
-@pytest.fixture(scope="module")
-def signing_key():
-    return rsa.generate_private_key(public_exponent=65537, key_size=2048)
-
-
 @pytest.fixture
-def configured_client(tmp_path, monkeypatch, signing_key):
-    public_key = tmp_path / "public.pem"
-    public_key.write_bytes(signing_key.public_key().public_bytes(
-        serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo,
-    ))
-    settings = get_settings().model_copy(update={"auth_jwt_public_key_path": str(public_key)})
-    monkeypatch.setitem(app.dependency_overrides, get_settings, lambda: settings)
+def configured_client():
     with TestClient(app) as client:
-        yield client, settings
+        yield client, get_settings()
 
 
 @pytest.fixture
@@ -65,15 +51,3 @@ def migrated_database(legacy_database):
         execute_script(connection, SQL_ROOT / "library/permissions.sql")
         execute_script(connection, SQL_ROOT / "library/verify_role.sql")
     return legacy_database
-
-
-# Existing isolated API/SQL tests use synthetic signers rather than the live Auth service.
-# test_current_identity exercises the actual transport; release demo uses real Auth.
-
-
-@identity_fixture_pytest.fixture(autouse=True)
-def isolated_identity_provider(monkeypatch):
-    def current(token, identifier, url):
-        payload = identity_fixture_jwt.decode(token, options={"verify_signature": False})
-        return {"id": identifier, "groups": payload.get("groups", []), "permissions": payload.get("permissions", []), **payload}
-    monkeypatch.setattr("app.config.security.load_current_profile", current)

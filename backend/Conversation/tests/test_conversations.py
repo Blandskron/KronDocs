@@ -2,18 +2,15 @@ from concurrent.futures import ThreadPoolExecutor
 from os import environ
 from secrets import randbits
 from threading import Barrier
-from time import time
 from uuid import uuid4
 
-import jwt
 import pytest
-from cryptography.hazmat.primitives import serialization
-from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, func, select, text
 from sqlalchemy.orm import Session
 
+from identity_support import bearer
 from app.application.use_cases.manage_conversations import ManageConversations
 from app.config.settings import get_settings
 from app.infrastructure.database.models import ConversationDocumentModel
@@ -22,54 +19,10 @@ from app.interfaces.api.v1.routes.conversation_routes import add_document
 from app.main import app
 
 
-@pytest.fixture(scope="module")
-def signing_key():
-    return rsa.generate_private_key(public_exponent=65537, key_size=2048)
-
-
 @pytest.fixture
-def client(signing_key, monkeypatch, tmp_path):
-    public_key = tmp_path / "public.pem"
-    public_key.write_bytes(signing_key.public_key().public_bytes(
-        serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo,
-    ))
-    settings = get_settings().model_copy(update={
-        "auth_jwt_public_key_path": str(public_key),
-        "auth_jwt_algorithm": "RS256",
-    })
-    monkeypatch.setitem(app.dependency_overrides, get_settings, lambda: settings)
+def client():
     with TestClient(app) as client:
         yield client
-
-
-def bearer(signing_key, user_id, **extra_claims):
-    claims = {"user_id": user_id, "exp": int(time()) + 60, "token_type": "access", **extra_claims}
-    return {"Authorization": f"Bearer {jwt.encode(claims, signing_key, algorithm='RS256')}"}
-
-
-@pytest.mark.parametrize(("claim", "value"), [
-    ("user_id", None), ("user_id", 0), ("user_id", -1), ("user_id", True),
-    ("user_id", "12"), ("user_id", 12.5), ("user_id", []),
-    ("exp", None), ("exp", 0), ("exp", []), ("exp", "4102444800"), ("exp", 4102444800.5),
-    ("token_type", None), ("token_type", "refresh"),
-])
-def test_rejects_invalid_token_claims(client, signing_key, claim, value):
-    claims = {"user_id": 12, "exp": int(time()) + 60, "token_type": "access", "sub": "12", "username": "12"}
-    if value is None:
-        del claims[claim]
-    else:
-        claims[claim] = value
-    token = jwt.encode(claims, signing_key, algorithm="RS256")
-    response = client.get("/api/v1/conversations", headers={"Authorization": f"Bearer {token}"})
-    assert response.status_code == 401
-    assert response.headers["WWW-Authenticate"] == "Bearer"
-
-
-def test_rejects_tokens_from_another_signer(client):
-    other_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
-    response = client.get("/api/v1/conversations", headers=bearer(other_key, 12))
-    assert response.status_code == 401
-    assert response.headers["WWW-Authenticate"] == "Bearer"
 
 
 @pytest.fixture
@@ -100,10 +53,10 @@ def records(fixture_engine):
                 {"id": document_ids["owned"], "tenant": tenant, "owner": str(actor), "metadata": "{}"},
                 {"id": document_ids["private"], "tenant": tenant, "owner": str(other), "metadata": "{}"},
                 {"id": document_ids["legacy-owner"], "tenant": None, "owner": None,
-                 "metadata": f'{{"owner_user_id":"{actor}"}}'},
+                 "metadata": f'{{"owner_user_id":"{actor}","tenant_id":"{tenant}"}}'},
                 {"id": document_ids["legacy-tenant"], "tenant": None, "owner": None,
                  "metadata": f'{{"tenant_id":"{tenant}"}}'},
-                {"id": document_ids["group"], "tenant": None, "owner": str(other),
+                {"id": document_ids["group"], "tenant": tenant, "owner": str(other),
                  "metadata": '{"owner_groups":["synthetic-group"]}'},
                 {"id": document_ids["assigned"], "tenant": tenant, "owner": str(other), "metadata": "{}"},
             ])
@@ -112,7 +65,7 @@ def records(fixture_engine):
                 VALUES (:document, :tenant, :actor, :other)
             """), {"document": document_ids["assigned"], "tenant": tenant, "actor": str(actor), "other": str(other)})
         with Session(engine) as session:
-            conversation_id = ConversationRepositoryPg(session, {"user_id": actor}).create("Synthetic").conversation_id
+            conversation_id = ConversationRepositoryPg(session, {"user_id": actor, "active_tenant_id": tenant}).create("Synthetic").conversation_id
 
         yield engine, conversation_id, actor, other, tenant, document_ids
     finally:
@@ -126,7 +79,7 @@ def records(fixture_engine):
 def test_document_access_and_hidden_errors(records):
     engine, conversation, actor, other, tenant, documents = records
     with Session(engine) as session:
-        repo = ConversationRepositoryPg(session, {"user_id": actor})
+        repo = ConversationRepositoryPg(session, {"user_id": actor, "active_tenant_id": tenant})
         use_case = ManageConversations(repo)
         for document in (documents["private"], "missing"):
             with pytest.raises(HTTPException) as error:
@@ -140,20 +93,23 @@ def test_document_access_and_hidden_errors(records):
         assert not repo.add_document("missing", documents["owned"])
 
         tenant_admin = ConversationRepositoryPg(session, {
-            "user_id": actor, "tenant_memberships": [{"tenant_id": tenant, "role": "TENANT_ADMIN"}],
+            "user_id": actor, "active_tenant_id": tenant, "tenant_memberships": [{"tenant_id": tenant, "role": "TENANT_ADMIN"}],
         })
         assert tenant_admin.add_document(conversation, documents["private"])
         assert tenant_admin.add_document(conversation, documents["legacy-tenant"])
-        group_member = ConversationRepositoryPg(session, {"user_id": actor, "groups": ["synthetic-group"]})
+        group_member = ConversationRepositoryPg(session, {"user_id": actor, "active_tenant_id": tenant, "groups": ["synthetic-group"]})
         assert group_member.add_document(conversation, documents["group"])
-        superadmin = ConversationRepositoryPg(session, {"user_id": actor, "roles": ["SUPERADMIN"]})
+        superadmin = ConversationRepositoryPg(session, {"user_id": actor, "active_tenant_id": tenant, "roles": ["SUPERADMIN"]})
         assert superadmin.add_document(conversation, documents["group"])
         assert set(superadmin.list_documents(conversation)) == {
             documents[kind] for kind in ("owned", "legacy-owner", "private", "legacy-tenant", "group")
         }
         assert set(repo.list_documents(conversation)) == {documents["owned"], documents["legacy-owner"]}
+        # The active tenant bounds every document, even the ones the same person owns.
+        elsewhere = ConversationRepositoryPg(session, {"user_id": actor, "active_tenant_id": None, "roles": ["SUPERADMIN"]})
+        assert elsewhere.list_documents(conversation) == []
 
-        outsider = ConversationRepositoryPg(session, {"user_id": other, "roles": ["SUPERADMIN"]})
+        outsider = ConversationRepositoryPg(session, {"user_id": other, "active_tenant_id": tenant, "roles": ["SUPERADMIN"]})
         assert not outsider.add_document(conversation, documents["owned"])
         assert outsider.list_documents(conversation) == []
         assert not outsider.remove_document(conversation, documents["owned"])
@@ -161,10 +117,10 @@ def test_document_access_and_hidden_errors(records):
 
 @pytest.mark.parametrize("status", ["CANCELLED", "EXPIRED"])
 def test_revoked_assignment_hides_link_but_owner_can_remove_it(records, fixture_engine, status):
-    engine, conversation, actor, _, _, documents = records
+    engine, conversation, actor, _, tenant, documents = records
     document_id = documents["assigned"]
     with Session(engine) as session:
-        repo = ConversationRepositoryPg(session, {"user_id": actor})
+        repo = ConversationRepositoryPg(session, {"user_id": actor, "active_tenant_id": tenant})
         assert repo.add_document(conversation, document_id)
         assert repo.list_documents(conversation) == [document_id]
 
@@ -179,14 +135,14 @@ def test_revoked_assignment_hides_link_but_owner_can_remove_it(records, fixture_
 
 
 def test_concurrent_retries_store_one_link(records):
-    engine, conversation, actor, _, _, documents = records
+    engine, conversation, actor, _, tenant, documents = records
     document_id = documents["owned"]
     barrier = Barrier(2, timeout=5)
 
     def link():
         with Session(engine) as session:
             barrier.wait()
-            return ConversationRepositoryPg(session, {"user_id": actor}).add_document(conversation, document_id)
+            return ConversationRepositoryPg(session, {"user_id": actor, "active_tenant_id": tenant}).add_document(conversation, document_id)
 
     with ThreadPoolExecutor(max_workers=2) as pool:
         attempts = [pool.submit(link) for _ in range(2)]
@@ -200,15 +156,15 @@ def test_concurrent_retries_store_one_link(records):
         assert count == 1
 
 
-def test_http_isolation_uses_only_signed_user_id(client, signing_key, records):
-    _, conversation, actor, other, _, documents = records
+def test_http_isolation_uses_only_signed_user_id(client, records):
+    _, conversation, actor, other, tenant, documents = records
     collection = "/api/v1/conversations"
     detail = f"{collection}/{conversation}"
     messages = f"{detail}/messages"
     links = f"{detail}/documents"
     link = f"{links}/{documents['owned']}"
-    owner = bearer(signing_key, actor, username="renamed-owner")
-    outsider = bearer(signing_key, other, sub=str(actor), username=str(actor), roles=["SUPERADMIN"])
+    owner = bearer(actor, active_tenant_id=tenant)
+    outsider = bearer(other, active_tenant_id=tenant, email=str(actor), roles=["SUPERADMIN"])
 
     assert client.get(detail, headers=owner).json()["owner_user_id"] == str(actor)
     assert client.patch(detail, headers=owner, json={"title": "Synthetic private"}).status_code == 200
@@ -231,10 +187,10 @@ def test_http_isolation_uses_only_signed_user_id(client, signing_key, records):
     assert client.get(links, headers=owner).json() == {"document_ids": [documents["owned"]]}
 
 
-def test_history_pages_use_stable_order_with_identical_timestamps(client, signing_key, records):
+def test_history_pages_use_stable_order_with_identical_timestamps(client, records):
     engine, conversation, actor, other, _, _ = records
     path = f"/api/v1/conversations/{conversation}/messages"
-    headers = bearer(signing_key, actor)
+    headers = bearer(actor)
     with engine.begin() as connection:
         # Existing data can predate the new write limits.
         connection.execute(text("""
@@ -255,7 +211,7 @@ def test_history_pages_use_stable_order_with_identical_timestamps(client, signin
     assert len(oldest[0]["content"]) == 33_000
     assert client.get(path, headers=headers, params={"before": oldest[0]["message_id"]}).json() == []
     assert client.get(path, headers=headers, params={"before": "missing"}).json() == []
-    assert client.get(path, headers=bearer(signing_key, other), params={"before": cursor}).json() == []
+    assert client.get(path, headers=bearer(other), params={"before": cursor}).json() == []
     assert client.get(path, headers=headers, params={"limit": 101}).status_code == 422
 
 
@@ -268,7 +224,7 @@ def test_history_pages_use_stable_order_with_identical_timestamps(client, signin
     ("/{conversation}/messages", "POST", {"role": "assistant", "content": "Answer", "sources": [{"content": "a" * 262_144}]}),
     ("/{conversation}/messages", "POST", {"role": "user", "content": "Question", "metadata": {"data": "a" * 16_384}}),
 ])
-def test_write_limits(client, signing_key, records, endpoint, method, payload):
+def test_write_limits(client, records, endpoint, method, payload):
     _, conversation, actor, *_ = records
     path = "/api/v1/conversations" + endpoint.format(conversation=conversation)
-    assert client.request(method, path, headers=bearer(signing_key, actor), json=payload).status_code == 422
+    assert client.request(method, path, headers=bearer(actor), json=payload).status_code == 422

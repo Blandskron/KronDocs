@@ -117,7 +117,7 @@ def test_private_lifecycle_and_contact_preservation(client, token_headers, db_se
                                    {"tenant_memberships": [{"tenant_id": "synthetic", "role": "TENANT_ADMIN"}]}])
 def test_no_role_can_fetch_another_owners_photo(client, token_headers, other_id, claims):
     own = token_headers(**claims)
-    other = token_headers(user_id=int(other_id))
+    other = token_headers(user_id=other_id)
     first = upload(client, own).json()
     second = upload(client, other, image_bytes(color="blue")).json()
     assert first["profile_picture_url"] == second["profile_picture_url"]

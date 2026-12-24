@@ -29,8 +29,7 @@ const STATUS_LABELS: Record<string, string> = {
 };
 
 export function SettingsAIPage() {
-  const { workspaceControlClient, authClient } = useAuthContext();
-  const aiClient = workspaceControlClient ?? authClient;
+  const { workspaceControlClient: aiClient } = useAuthContext();
   const [settings, setSettings] = useState<GroqSettings | null>(null);
   const [activeProvider, setActiveProvider] = useState<"groq" | "ollama">(
     "groq",

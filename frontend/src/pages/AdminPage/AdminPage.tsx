@@ -2,6 +2,11 @@ import {
   AdminPanel,
   CompactList,
 } from "@/features/tenant-admin/ui/AdminPanel.tsx";
+import {
+  AddMemberPanel,
+  MembersPanel,
+  type MemberChanges,
+} from "@/features/tenant-admin/ui/MembersPanel.tsx";
 import { toError } from "@/shared/lib/errors.ts";
 import {
   Building2,
@@ -13,7 +18,6 @@ import {
   Loader2,
   Save,
   ShieldCheck,
-  UserPlus,
   UsersRound,
 } from "lucide-react";
 import type { FormEvent } from "react";
@@ -21,29 +25,24 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { useAuthContext } from "@/app/providers/AuthProvider.tsx";
 import { isTenantAdmin } from "@/entities/auth/model/auth.user";
-import { listUsers } from "@/features/auth/api/user-management.api";
 import {
+  addTenantMember,
   assignTenantUserGroup,
   createTenant,
   createTenantArea,
   createTenantGroup,
+  listDirectory,
   listTenantAreas,
   listTenantGroups,
   listTenantMemberships,
   listTenants,
   listTenantUserGroups,
-  provisionTenantUser,
   TENANT_PERMISSION_OPTIONS,
   updateTenantGroup,
+  updateTenantMembership,
 } from "@/features/tenant-admin/api/tenant-admin.api";
 import { PageHeader } from "@/shared/components/PageHeader/PageHeader.tsx";
 import "./AdminPage.css";
-
-const ROLE_OPTIONS = [
-  { value: "TENANT_ADMIN", label: "Admin empresa" },
-  { value: "LEADER", label: "Lider" },
-  { value: "USER", label: "Usuario" },
-];
 
 const PERMISSION_LABELS: Record<string, string> = {
   view_documents: "Ver documentos",
@@ -64,7 +63,7 @@ const PERMISSION_LABELS: Record<string, string> = {
 };
 
 export function AdminPage() {
-  const { authClient, currentUser } = useAuthContext();
+  const { workspaceControlClient, currentUser } = useAuthContext();
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState("");
@@ -72,7 +71,10 @@ export function AdminPage() {
   const [tenants, setTenants] = useState<
     Awaited<ReturnType<typeof listTenants>>
   >([]);
-  const [users, setUsers] = useState<Awaited<ReturnType<typeof listUsers>>>([]);
+  const [people, setPeople] = useState<
+    Awaited<ReturnType<typeof listDirectory>>
+  >([]);
+  const [directoryError, setDirectoryError] = useState("");
   const [areas, setAreas] = useState<
     Awaited<ReturnType<typeof listTenantAreas>>
   >([]);
@@ -102,8 +104,14 @@ export function AdminPage() {
   const [selectedTenantId, setSelectedTenantId] = useState(
     currentUser?.activeTenantId || "",
   );
-  const context = useRef({ client: authClient, tenant: selectedTenantId });
-  context.current = { client: authClient, tenant: selectedTenantId };
+  const context = useRef({
+    client: workspaceControlClient,
+    tenant: selectedTenantId,
+  });
+  context.current = {
+    client: workspaceControlClient,
+    tenant: selectedTenantId,
+  };
   const loads = useRef(0);
   const saveLane = useRef<object | null>(null);
   const mounted = useRef(false);
@@ -119,15 +127,6 @@ export function AdminPage() {
   }, [invalidateLoads]);
   const [tenantForm, setTenantForm] = useState({ name: "", taxId: "" });
   const [areaForm, setAreaForm] = useState({ name: "", parentAreaId: "" });
-  const [userForm, setUserForm] = useState({
-    username: "",
-    email: "",
-    firstName: "",
-    lastName: "",
-    password: "",
-    role: "USER",
-    areaId: "",
-  });
   const [groupForm, setGroupForm] = useState({
     groupId: "",
     name: "Usuarios",
@@ -140,15 +139,6 @@ export function AdminPage() {
   });
   useEffect(() => {
     setAreaForm({ name: "", parentAreaId: "" });
-    setUserForm({
-      username: "",
-      email: "",
-      firstName: "",
-      lastName: "",
-      password: "",
-      role: "USER",
-      areaId: "",
-    });
     setGroupForm({
       groupId: "",
       name: "Usuarios",
@@ -158,7 +148,7 @@ export function AdminPage() {
     setAssignGroupForm({ userId: "", groupId: "" });
     setError("");
     setSuccess("");
-  }, [authClient, selectedTenantId]);
+  }, [workspaceControlClient, selectedTenantId]);
 
   const availableTenants = tenants.length
     ? tenants
@@ -168,21 +158,12 @@ export function AdminPage() {
   const selectedTenant =
     availableTenants.find((tenant) => tenant.tenantId === selectedTenantId) ||
     availableTenants[0];
-  const tenantAreas = areas.filter(
-    (area) => area.tenantId === selectedTenant?.tenantId,
-  );
-  const tenantMemberships = memberships.filter(
-    (membership) => membership.tenantId === selectedTenant?.tenantId,
-  );
-  const tenantScopedGroups = tenantGroups.filter(
-    (group) => group.tenantId === selectedTenant?.tenantId,
-  );
   const isGlobalAdmin = Boolean(currentUser?.isSuperuser);
   const canManage = isTenantAdmin(currentUser);
 
-  const usersById = useMemo(
-    () => new Map(users.map((user) => [String(user.id), user])),
-    [users],
+  const membersById = useMemo(
+    () => new Map(memberships.map((member) => [member.userId, member])),
+    [memberships],
   );
 
   const loadData = useCallback(async () => {
@@ -192,34 +173,44 @@ export function AdminPage() {
     setIsLoading(true);
     setError("");
     try {
+      const loadedTenants = isGlobalAdmin
+        ? await listTenants(workspaceControlClient)
+        : [];
+      if (!current()) return;
+      setTenants(loadedTenants);
+      const tenantId =
+        selectedTenantId ||
+        loadedTenants[0]?.tenantId ||
+        fallbackTenant?.tenantId;
+      if (!tenantId) return;
+      if (tenantId !== selectedTenantId) {
+        setSelectedTenantId(tenantId);
+        return;
+      }
       const [
-        loadedUsers,
         loadedAreas,
         loadedMemberships,
         loadedGroups,
         loadedUserGroups,
+        directory,
       ] = await Promise.all([
-        listUsers(authClient),
-        listTenantAreas(authClient),
-        listTenantMemberships(authClient),
-        listTenantGroups(authClient),
-        listTenantUserGroups(authClient),
+        listTenantAreas(workspaceControlClient, tenantId),
+        listTenantMemberships(workspaceControlClient, tenantId),
+        listTenantGroups(workspaceControlClient, tenantId),
+        listTenantUserGroups(workspaceControlClient, tenantId),
+        // El directorio depende de un permiso de KronIAM; sin él, el resto sigue funcionando.
+        listDirectory(workspaceControlClient, tenantId).then(
+          (loaded) => ({ loaded, error: "" }),
+          (caught) => ({ loaded: [], error: toError(caught).message }),
+        ),
       ]);
-      if (isGlobalAdmin) {
-        const loadedTenants = await listTenants(authClient);
-        if (!current()) return;
-        setTenants(loadedTenants);
-        if (!selectedTenantId && loadedTenants[0])
-          setSelectedTenantId(loadedTenants[0].tenantId);
-      } else if (!selectedTenantId && fallbackTenant) {
-        setSelectedTenantId(fallbackTenant.tenantId);
-      }
       if (!current()) return;
-      setUsers(loadedUsers);
       setAreas(loadedAreas);
       setMemberships(loadedMemberships);
       setTenantGroups(loadedGroups);
       setTenantUserGroups(loadedUserGroups);
+      setPeople(directory.loaded);
+      setDirectoryError(directory.error);
     } catch (caughtError) {
       const requestError = toError(caughtError);
       if (current() && requestError.name !== "AbortError")
@@ -229,7 +220,13 @@ export function AdminPage() {
     } finally {
       if (current()) setIsLoading(false);
     }
-  }, [authClient, canManage, fallbackTenant, isGlobalAdmin, selectedTenantId]);
+  }, [
+    workspaceControlClient,
+    canManage,
+    fallbackTenant,
+    isGlobalAdmin,
+    selectedTenantId,
+  ]);
 
   useEffect(() => {
     loadData();
@@ -276,7 +273,7 @@ export function AdminPage() {
   async function handleCreateTenant(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     await runSave(async (assertCurrent) => {
-      const tenant = await createTenant(authClient, tenantForm);
+      const tenant = await createTenant(workspaceControlClient, tenantForm);
       assertCurrent();
       setTenantForm({ name: "", taxId: "" });
       setSelectedTenantId(tenant.tenantId);
@@ -286,7 +283,7 @@ export function AdminPage() {
   async function handleCreateArea(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     await runSave(async (assertCurrent) => {
-      await createTenantArea(authClient, {
+      await createTenantArea(workspaceControlClient, {
         tenantId: selectedTenant.tenantId,
         name: areaForm.name,
         parentAreaId: areaForm.parentAreaId,
@@ -296,33 +293,44 @@ export function AdminPage() {
     }, "Área creada correctamente.");
   }
 
-  async function handleCreateUser(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    await runSave(async (assertCurrent) => {
-      await provisionTenantUser(authClient, {
-        ...userForm,
+  function handleUpdateMember(
+    member: (typeof memberships)[number],
+    changes: MemberChanges,
+  ) {
+    void runSave(async () => {
+      await updateTenantMembership(
+        workspaceControlClient,
+        member.membershipId,
+        changes,
+      );
+    }, "Acceso actualizado.");
+  }
+
+  function handleAddMember(
+    form: { externalSub: string; role: string; areaId: string },
+    onDone: () => void,
+  ) {
+    void runSave(async (assertCurrent) => {
+      await addTenantMember(workspaceControlClient, {
+        ...form,
         tenantId: selectedTenant.tenantId,
       });
       assertCurrent();
-      setUserForm({
-        username: "",
-        email: "",
-        firstName: "",
-        lastName: "",
-        password: "",
-        role: "USER",
-        areaId: "",
-      });
-    }, "Usuario creado y asignado a la empresa.");
+      onDone();
+    }, "Persona añadida a la empresa.");
   }
 
   async function handleSaveGroup(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     await runSave(async (assertCurrent) => {
       if (groupForm.groupId) {
-        await updateTenantGroup(authClient, groupForm.groupId, groupForm);
+        await updateTenantGroup(
+          workspaceControlClient,
+          groupForm.groupId,
+          groupForm,
+        );
       } else {
-        await createTenantGroup(authClient, {
+        await createTenantGroup(workspaceControlClient, {
           ...groupForm,
           tenantId: selectedTenant.tenantId,
         });
@@ -340,7 +348,7 @@ export function AdminPage() {
   async function handleAssignGroup(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     await runSave(async (assertCurrent) => {
-      await assignTenantUserGroup(authClient, {
+      await assignTenantUserGroup(workspaceControlClient, {
         tenantId: selectedTenant.tenantId,
         userId: assignGroupForm.userId,
         groupId: assignGroupForm.groupId,
@@ -373,7 +381,7 @@ export function AdminPage() {
           className="admin-page-header"
           eyebrow="KronDocs · Gobernanza"
           title="Administración"
-          description="Gestiona empresas, áreas, usuarios, grupos y permisos."
+          description="Gestiona empresas, miembros, áreas, grupos y permisos."
           icon={<Building2 size={20} />}
         />
 
@@ -478,6 +486,13 @@ export function AdminPage() {
                   </AdminPanel>
                 )}
 
+                <MembersPanel
+                  members={memberships}
+                  areas={areas}
+                  disabled={isSaving}
+                  onUpdate={handleUpdateMember}
+                />
+
                 <AdminPanel
                   icon={FolderTree}
                   title="Áreas"
@@ -510,7 +525,7 @@ export function AdminPage() {
                         }
                       >
                         <option value="">Sin área padre</option>
-                        {tenantAreas.map((area) => (
+                        {areas.map((area) => (
                           <option key={area.areaId} value={area.areaId}>
                             {area.name}
                           </option>
@@ -528,7 +543,7 @@ export function AdminPage() {
                     </div>
                   </form>
                   <CompactList
-                    items={tenantAreas.map((area) => ({
+                    items={areas.map((area) => ({
                       id: area.areaId,
                       title: area.name,
                       detail: area.parentAreaId ? "Subárea" : "Área raíz",
@@ -537,135 +552,14 @@ export function AdminPage() {
                   />
                 </AdminPanel>
 
-                <AdminPanel
-                  icon={UserPlus}
-                  title="Usuarios"
-                  subtitle="Crea usuarios y asígnales área/rol tenant."
-                >
-                  <form className="admin-form" onSubmit={handleCreateUser}>
-                    <div className="admin-two-cols">
-                      <label>
-                        Usuario
-                        <input
-                          value={userForm.username}
-                          onChange={(event) =>
-                            setUserForm({
-                              ...userForm,
-                              username: event.target.value,
-                            })
-                          }
-                          placeholder="nombre.usuario"
-                          required
-                        />
-                      </label>
-                      <label>
-                        Correo
-                        <input
-                          value={userForm.email}
-                          onChange={(event) =>
-                            setUserForm({
-                              ...userForm,
-                              email: event.target.value,
-                            })
-                          }
-                          placeholder="correo@empresa.cl"
-                          type="email"
-                        />
-                      </label>
-                    </div>
-                    <div className="admin-two-cols">
-                      <label>
-                        Nombre
-                        <input
-                          value={userForm.firstName}
-                          onChange={(event) =>
-                            setUserForm({
-                              ...userForm,
-                              firstName: event.target.value,
-                            })
-                          }
-                          placeholder="Nombre"
-                        />
-                      </label>
-                      <label>
-                        Apellido
-                        <input
-                          value={userForm.lastName}
-                          onChange={(event) =>
-                            setUserForm({
-                              ...userForm,
-                              lastName: event.target.value,
-                            })
-                          }
-                          placeholder="Apellido"
-                        />
-                      </label>
-                    </div>
-                    <label>
-                      Password inicial
-                      <input
-                        value={userForm.password}
-                        onChange={(event) =>
-                          setUserForm({
-                            ...userForm,
-                            password: event.target.value,
-                          })
-                        }
-                        placeholder="Password inicial"
-                        type="password"
-                        required
-                      />
-                    </label>
-                    <div className="admin-two-cols">
-                      <label>
-                        Rol
-                        <select
-                          value={userForm.role}
-                          onChange={(event) =>
-                            setUserForm({
-                              ...userForm,
-                              role: event.target.value,
-                            })
-                          }
-                        >
-                          {ROLE_OPTIONS.map((role) => (
-                            <option key={role.value} value={role.value}>
-                              {role.label}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                      <label>
-                        Área
-                        <select
-                          value={userForm.areaId}
-                          onChange={(event) =>
-                            setUserForm({
-                              ...userForm,
-                              areaId: event.target.value,
-                            })
-                          }
-                        >
-                          <option value="">Sin área</option>
-                          {tenantAreas.map((area) => (
-                            <option key={area.areaId} value={area.areaId}>
-                              {area.name}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                    </div>
-                    <div className="admin-form-actions">
-                      <button
-                        className="action-button-primary"
-                        type="submit"
-                        disabled={isSaving || !selectedTenant}
-                      >
-                        <UserPlus size={15} /> Crear usuario
-                      </button>
-                    </div>
-                  </form>
-                </AdminPanel>
+                <AddMemberPanel
+                  key={selectedTenant?.tenantId}
+                  people={people}
+                  directoryError={directoryError}
+                  areas={areas}
+                  disabled={isSaving || !selectedTenant}
+                  onAdd={handleAddMember}
+                />
 
                 <AdminPanel
                   icon={ShieldCheck}
@@ -678,7 +572,7 @@ export function AdminPage() {
                       <select
                         value={groupForm.groupId}
                         onChange={(event) => {
-                          const group = tenantScopedGroups.find(
+                          const group = tenantGroups.find(
                             (item) => item.groupId === event.target.value,
                           );
                           setGroupForm(
@@ -699,7 +593,7 @@ export function AdminPage() {
                         }}
                       >
                         <option value="">Nuevo grupo</option>
-                        {tenantScopedGroups.map((group) => (
+                        {tenantGroups.map((group) => (
                           <option key={group.groupId} value={group.groupId}>
                             {group.name}
                           </option>
@@ -786,18 +680,14 @@ export function AdminPage() {
                         required
                       >
                         <option value="">Selecciona usuario</option>
-                        {tenantMemberships.map((membership) => {
-                          const user = usersById.get(membership.userId);
-                          return (
-                            <option
-                              key={membership.membershipId}
-                              value={membership.userId}
-                            >
-                              {user?.username || membership.userId} -{" "}
-                              {membership.role}
-                            </option>
-                          );
-                        })}
+                        {memberships.map((member) => (
+                          <option
+                            key={member.membershipId}
+                            value={member.userId}
+                          >
+                            {member.displayName || member.userId}
+                          </option>
+                        ))}
                       </select>
                     </label>
                     <label>
@@ -813,7 +703,7 @@ export function AdminPage() {
                         required
                       >
                         <option value="">Selecciona grupo</option>
-                        {tenantScopedGroups.map((group) => (
+                        {tenantGroups.map((group) => (
                           <option key={group.groupId} value={group.groupId}>
                             {group.name}
                           </option>
@@ -831,16 +721,12 @@ export function AdminPage() {
                     </div>
                   </form>
                   <CompactList
-                    items={tenantUserGroups
-                      .filter(
-                        (row) => row.tenantId === selectedTenant?.tenantId,
-                      )
-                      .map((row) => ({
-                        id: row.assignmentId || `${row.userId}-${row.groupId}`,
-                        title:
-                          usersById.get(row.userId)?.username || row.userId,
-                        detail: row.groupName,
-                      }))}
+                    items={tenantUserGroups.map((row) => ({
+                      id: row.assignmentId || `${row.userId}-${row.groupId}`,
+                      title:
+                        membersById.get(row.userId)?.displayName || row.userId,
+                      detail: row.groupName,
+                    }))}
                     empty="Sin grupos asignados."
                   />
                 </AdminPanel>

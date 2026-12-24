@@ -1,6 +1,5 @@
 from pathlib import Path
 
-import jwt
 import pytest
 from fastapi import HTTPException
 from sqlalchemy import create_engine, text
@@ -24,36 +23,19 @@ def test_disabled_runtime_and_own_history(client, token, identities, engine):
     assert client.post("/api/v1/google-drive/imports",json={"files":[{"file_id":"synthetic"}]},headers=headers).status_code == 503
     with engine.begin() as c:
         identifier = c.scalar(text("INSERT INTO google_drive_imports(owner_user_id) VALUES(:owner) RETURNING import_id"),
-                              {"owner":str(identities["other"])})
+                              {"owner":identities["other"]})
     assert client.get("/api/v1/google-drive/imports/"+identifier,headers=headers).status_code == 404
     assert client.get("/api/v1/google-drive/imports/"+identifier+"/files",headers=headers).status_code == 404
-    assert client.get("/api/v1/google-drive/imports",headers=token(token_type="refresh")).status_code == 401
     assert client.get("/api/v1/google-drive/imports").status_code == 401
 
 
-@pytest.mark.parametrize("change",[{"user_id":True},{"user_id":"42"},{"user_id":0},{"hash_password":"bad"},
-    {"exp":True},{"iat":-1},{"jti":""},{"sub":"wrong"},{"active_tenant_id":42},{"is_superuser":"true"}])
-def test_malformed_signed_identity_is_rejected(client, token, change):
-    assert client.get("/api/v1/google-drive/imports",headers=token(**change)).status_code == 401
-
-
-@pytest.mark.parametrize("claim",["exp","iat","jti","user_id","hash_password","token_type"])
-def test_missing_claim_is_rejected(client, token, signing_keys, claim):
-    headers = token()
-    payload = jwt.decode(headers["Authorization"].split()[1], options={"verify_signature":False})
-    payload.pop(claim)
-    headers["Authorization"] = "Bearer " + jwt.encode(payload,signing_keys[0],algorithm="RS256")
-    assert client.get("/api/v1/google-drive/imports",headers=headers).status_code == 401
-
-
-@pytest.mark.parametrize("mutation",["password","inactive","delete"])
+@pytest.mark.parametrize("mutation",["suspended","delete"])
 def test_real_database_revocation(client, token, engine, identities, mutation):
     headers=token()
     assert client.get("/api/v1/google-drive/imports",headers=headers).status_code == 200
     with engine.begin() as c:
-        query={"password":"UPDATE auth_user SET password='changed' WHERE id=:id",
-               "inactive":"UPDATE auth_user SET is_active=false WHERE id=:id",
-               "delete":"DELETE FROM auth_user WHERE id=:id"}[mutation]
+        query={"suspended":"UPDATE workspace_principals SET status='SUSPENDED' WHERE principal_id=:id",
+               "delete":"DELETE FROM workspace_principals WHERE principal_id=:id"}[mutation]
         c.execute(text(query),{"id":identities["owner"]})
     assert client.get("/api/v1/google-drive/imports",headers=headers).status_code == 401
 
@@ -69,24 +51,24 @@ def test_current_tenant_permission_not_stale_claims(client, token, engine, ident
         # The FK itself blocks a non-existing tenant, so instead remove the user's group membership.
         if mutation=="foreign_group":
             queries[mutation]="DELETE FROM tenant_user_groups WHERE user_id=:u"
-        c.execute(text(queries[mutation]),{"g":identities["group"],"t":identities["tenant"],"u":str(identities["owner"])})
+        c.execute(text(queries[mutation]),{"g":identities["group"],"t":identities["tenant"],"u":identities["owner"]})
     assert client.get("/api/v1/google-drive/imports",headers=headers).status_code == 403
     assert client.get("/api/v1/google-drive/imports",headers=token(active_tenant_id="wrong")).status_code == 403
 
 
 def test_database_superuser_authority_and_immediate_demotion(client, token, engine, identities):
     with engine.begin() as c:
-        c.execute(text("UPDATE auth_user SET is_superuser=true WHERE id=:id"),{"id":identities["owner"]})
-        c.execute(text("DELETE FROM tenant_user_groups WHERE user_id=:id"),{"id":str(identities["owner"])})
+        c.execute(text("UPDATE workspace_principals SET is_platform_admin=true WHERE principal_id=:id"),{"id":identities["owner"]})
+        c.execute(text("DELETE FROM tenant_user_groups WHERE user_id=:id"),{"id":identities["owner"]})
     headers=token(active_tenant_id=None)
     assert client.get("/api/v1/google-drive/imports",headers=headers).status_code == 200
     with engine.begin() as c:
-        c.execute(text("UPDATE auth_user SET is_superuser=false WHERE id=:id"),{"id":identities["owner"]})
+        c.execute(text("UPDATE workspace_principals SET is_platform_admin=false WHERE principal_id=:id"),{"id":identities["owner"]})
     assert client.get("/api/v1/google-drive/imports",headers=headers).status_code == 403
 
 
 def test_revalidation_between_operations_without_network_lock(runtime_url, identities, engine):
-    user=DriveUser(str(identities["owner"]),identities["fingerprint"],identities["tenant"])
+    user=DriveUser(identities["owner"],identities["tenant"])
     database=Database(runtime_url)
     repo=GoogleDriveRepository(database,user)
     try:
@@ -94,7 +76,7 @@ def test_revalidation_between_operations_without_network_lock(runtime_url, ident
         # This update would block if the guard kept its FOR SHARE lock after returning.
         with engine.begin() as c:
             c.execute(text("SET LOCAL lock_timeout='1s'"))
-            c.execute(text("UPDATE auth_user SET password='changed' WHERE id=:id"),{"id":identities["owner"]})
+            c.execute(text("UPDATE workspace_principals SET status='SUSPENDED' WHERE principal_id=:id"),{"id":identities["owner"]})
         with pytest.raises(HTTPException) as failure:
             repo.get_connection(user.user_id)
         assert failure.value.status_code==401
@@ -103,8 +85,8 @@ def test_revalidation_between_operations_without_network_lock(runtime_url, ident
 
 
 @pytest.mark.parametrize("statement",[
-    "SELECT password FROM auth_user","SELECT * FROM documents","SELECT * FROM document_folders",
-    "UPDATE auth_user SET is_active=false","DELETE FROM google_drive_connections",
+    "SELECT email FROM workspace_principals","SELECT * FROM documents","SELECT * FROM document_folders",
+    "UPDATE workspace_principals SET status='DISABLED'","DELETE FROM google_drive_connections",
     "TRUNCATE google_drive_imports","CREATE TABLE public.drive_forbidden(id int)","SET ROLE drive_helper_owner"])
 def test_actual_runtime_login_forbidden_sql(runtime_url, statement):
     db=create_engine(runtime_url,hide_parameters=True)
@@ -120,7 +102,7 @@ def test_actual_runtime_login_forbidden_sql(runtime_url, statement):
 
 def test_runtime_persistence_positive_and_permissions_verifier(runtime_url, identities, engine):
     db=Database(runtime_url)
-    user=DriveUser(str(identities["owner"]),identities["fingerprint"],identities["tenant"])
+    user=DriveUser(identities["owner"],identities["tenant"])
     try:
         repo=GoogleDriveRepository(db,user)
         from uuid import uuid4
@@ -140,7 +122,7 @@ def test_unexpected_grant_is_detected_and_rolled_back(engine):
     with engine.connect() as c:
         transaction=c.begin()
         try:
-            c.execute(text("GRANT SELECT ON auth_user TO drive_runtime"))
+            c.execute(text("GRANT SELECT ON workspace_principals TO drive_runtime"))
             with pytest.raises(DBAPIError):
                 c.execute(text(Path("/drive-db/verify_role.sql").read_text()))
         finally:
@@ -150,7 +132,7 @@ def test_unexpected_grant_is_detected_and_rolled_back(engine):
 
 
 @pytest.mark.parametrize("revoke", [False, True])
-def test_enabled_callback_checks_current_identity_between_provider_calls(runtime_url, signing_keys, identities, engine, token, monkeypatch, revoke):
+def test_enabled_callback_checks_current_identity_between_provider_calls(runtime_url, identities, engine, token, monkeypatch, revoke):
     from fastapi.testclient import TestClient
     from app.config.settings import Settings
     from app.main import create_app
@@ -159,11 +141,11 @@ def test_enabled_callback_checks_current_identity_between_provider_calls(runtime
 
     def exchange(self, code, verifier):
         called.append("exchange")
-        # A provider call must run without a lock on Auth; revocation can proceed here.
+        # A provider call must run without a lock on the identity; revocation can proceed here.
         if revoke:
             with engine.begin() as c:
                 c.execute(text("SET LOCAL lock_timeout='1s'"))
-                c.execute(text("UPDATE auth_user SET password='changed' WHERE id=:id"), {"id":identities["owner"]})
+                c.execute(text("UPDATE workspace_principals SET status='SUSPENDED' WHERE principal_id=:id"), {"id":identities["owner"]})
         return {"access_token":"synthetic-access", "refresh_token":"synthetic-refresh", "expires_in":300,"token_type":"Bearer"}
 
     def info(self, access):
@@ -172,7 +154,7 @@ def test_enabled_callback_checks_current_identity_between_provider_calls(runtime
 
     monkeypatch.setattr(GoogleDriveClient,"exchange_code",exchange)
     monkeypatch.setattr(GoogleDriveClient,"get_userinfo",info)
-    config=Settings(database_url=runtime_url,auth_jwt_public_key_path=signing_keys[1],google_drive_enabled=True,
+    config=Settings(database_url=runtime_url,google_drive_enabled=True,
                     google_oauth_client_id="synthetic",google_oauth_client_secret="synthetic-secret",google_token_encryption_key="a"*48)
     with TestClient(create_app(config)) as client:
         import base64
@@ -186,7 +168,7 @@ def test_enabled_callback_checks_current_identity_between_provider_calls(runtime
         assert "synthetic-access" not in response.text and "synthetic-refresh" not in response.text
     with engine.begin() as c:
         assert c.scalar(text("SELECT count(*) FROM google_drive_connections WHERE owner_user_id=:owner"),
-                        {"owner":str(identities["owner"])}) == 1
+                        {"owner":identities["owner"]}) == 1
 
 
 def test_pool_timeout_rollback_and_statement_timeout(runtime_url):
@@ -207,18 +189,6 @@ def test_pool_timeout_rollback_and_statement_timeout(runtime_url):
         db.close()
 
 
-def test_key_loss_is_unready_but_live(client, signing_keys):
-    public=signing_keys[1]
-    saved=public.read_bytes()
-    try:
-        public.write_bytes(b"synthetic-invalid-public-key")
-        assert client.get("/api/v1/health/db").json()=={"detail":"Drive dependencies are unavailable."}
-        assert client.get("/api/v1/health/db").status_code==503
-        assert client.get("/api/v1/health").status_code==200
-    finally:
-        public.write_bytes(saved)
-
-
 def test_missing_column_is_unready_and_recovers(client, engine):
     with engine.begin() as c:
         c.execute(text("ALTER TABLE google_drive_imports RENAME COLUMN total_files TO synthetic_missing_total"))
@@ -236,15 +206,15 @@ def test_repository_cannot_mutate_another_owners_import(runtime_url, identities,
     from app.shared.errors import NotFoundError
     with engine.begin() as c:
         identifier=c.scalar(text("INSERT INTO google_drive_imports(owner_user_id) VALUES(:u) RETURNING import_id"),
-                            {"u":str(identities["other"])})
+                            {"u":identities["other"]})
         file_id=c.scalar(text("INSERT INTO google_drive_import_files(import_id,google_file_id,filename,mime_type) VALUES(:i,'synthetic','x.txt','text/plain') RETURNING import_file_id"),{"i":identifier})
     db=Database(runtime_url)
-    repo=GoogleDriveRepository(db,DriveUser(str(identities["owner"]),identities["fingerprint"],identities["tenant"]))
+    repo=GoogleDriveRepository(db,DriveUser(identities["owner"],identities["tenant"]))
     try:
         from types import SimpleNamespace
         from app.shared.errors import DriveConflictError
         foreign=SimpleNamespace(import_id=identifier,version=1,lease_token="synthetic")
-        actions=[lambda:repo.get_connection(str(identities["other"])),lambda:repo.list_import_files(identifier),
+        actions=[lambda:repo.get_connection(identities["other"]),lambda:repo.list_import_files(identifier),
                  lambda:repo.journal_file(foreign,file_id,{"status":"FAILED"}),
                  lambda:repo.complete_operation(foreign)]
         for action in actions:
@@ -257,15 +227,15 @@ def test_repository_cannot_mutate_another_owners_import(runtime_url, identities,
 def test_global_connection_requires_permission_in_each_active_tenant(client, token, engine, identities):
     with engine.begin() as c:
         other_tenant=c.scalar(text("INSERT INTO tenants(name) VALUES('synthetic-other-tenant') RETURNING tenant_id"))
-        c.execute(text("INSERT INTO tenant_memberships(tenant_id,user_id,role) VALUES(:t,:u,'TENANT_ADMIN')"),{"t":other_tenant,"u":str(identities["owner"])})
-        c.execute(text("INSERT INTO google_drive_connections(owner_user_id,access_token_encrypted) VALUES(:u,'synthetic-ciphertext')"),{"u":str(identities["owner"])})
+        c.execute(text("INSERT INTO tenant_memberships(tenant_id,user_id,role) VALUES(:t,:u,'TENANT_ADMIN')"),{"t":other_tenant,"u":identities["owner"]})
+        c.execute(text("INSERT INTO google_drive_connections(owner_user_id,access_token_encrypted) VALUES(:u,'synthetic-ciphertext')"),{"u":identities["owner"]})
     try:
         assert client.get("/api/v1/google-drive/connection",headers=token()).json()["grant_status"] == "LEGACY"
         assert client.get("/api/v1/google-drive/connection",headers=token(active_tenant_id=other_tenant)).status_code==403
         with engine.begin() as c:
             group=c.scalar(text("INSERT INTO tenant_groups(tenant_id,name) VALUES(:t,'synthetic-drive') RETURNING group_id"),{"t":other_tenant})
             c.execute(text("INSERT INTO tenant_group_permissions(group_id,permission_code) VALUES(:g,'use_google_drive')"),{"g":group})
-            c.execute(text("INSERT INTO tenant_user_groups(tenant_id,user_id,group_id) VALUES(:t,:u,:g)"),{"t":other_tenant,"u":str(identities["owner"]),"g":group})
+            c.execute(text("INSERT INTO tenant_user_groups(tenant_id,user_id,group_id) VALUES(:t,:u,:g)"),{"t":other_tenant,"u":identities["owner"],"g":group})
         assert client.get("/api/v1/google-drive/connection",headers=token(active_tenant_id=other_tenant)).json()["grant_status"] == "LEGACY"
         assert client.get("/api/v1/google-drive/connection",headers=token(user_id=identities["other"])).json()["connected"] is False
     finally:

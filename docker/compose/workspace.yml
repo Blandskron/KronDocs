@@ -87,6 +87,8 @@ services:
     environment:
       DATABASE_URL: postgresql+psycopg://workspace_control_runtime@postgres:5432/documents_db
       PGPASSWORD: ${WORKSPACE_CONTROL_DB_PASSWORD:-blandskron-local-workspace-control}
+    volumes:
+      - ../../scripts/database:/database-scripts:ro
     depends_on:
       workspace-control-service:
         condition: service_healthy

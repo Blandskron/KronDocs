@@ -115,8 +115,8 @@ class EmbeddingRelations(unittest.TestCase):
         deleter = psycopg.connect(
             host="postgres",
             dbname=database,
-            user="auth_runtime",
-            password=os.environ["PLAT_TEST_AUTH_PASSWORD"],
+            user="workspace_control_runtime",
+            password=os.environ["PLAT_TEST_CONTROL_PASSWORD"],
         )
         first, second = (writer, deleter) if insert_first else (deleter, writer)
         with first, second, ThreadPoolExecutor(1) as pool:

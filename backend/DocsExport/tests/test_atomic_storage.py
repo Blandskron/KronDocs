@@ -25,8 +25,7 @@ def test_atomic_blob_checksum_idempotency_and_delete(client, token_headers, db_s
     assert sha256(download.content).hexdigest() == saved["sha256"]
     assert download.headers["cache-control"] == "private, no-store" and download.headers["x-content-type-options"] == "nosniff"
     assert not list(settings.export_storage_base_path.glob("*.pdf"))
-    assert client.delete("/api/v1/exports/" + saved["export_id"], headers=token_headers(user_id=2**63-1)).status_code == 401
-    assert client.delete("/api/v1/exports/" + saved["export_id"], headers=token_headers(user_id=int(other_id), is_superadmin=True)).status_code == 404
+    assert client.delete("/api/v1/exports/" + saved["export_id"], headers=token_headers(user_id=other_id, is_superadmin=True)).status_code == 404
     assert client.delete("/api/v1/exports/" + saved["export_id"], headers=token_headers()).json() == {"deleted": True}
     assert client.get(saved["download_url"], headers=token_headers()).status_code == 404
     assert db_session.scalar(text("SELECT count(*) FROM document_exports WHERE export_id=:id"), {"id": saved["export_id"]}) == 0

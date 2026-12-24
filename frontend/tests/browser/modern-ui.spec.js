@@ -34,7 +34,7 @@ async function prepare(page, { authenticated = true, theme = "light" } = {}) {
   await page.addInitScript(
     ({ user, raw, authenticated, theme }) => {
       const names = [
-        "AUTH", "WORKSPACE_CONTROL",
+        "WORKSPACE_CONTROL",
         "PROFILE",
         "RAG_CHAT",
         "RAG_DOCUMENT",
@@ -145,13 +145,6 @@ async function prepare(page, { authenticated = true, theme = "light" } = {}) {
     if (path.endsWith("/messages")) return json([]);
     if (path.includes("/conversations/") && path.endsWith("/documents"))
       return json({ document_ids: [] });
-    if (path.endsWith("/setup-status/"))
-      return json({
-        needs_setup: false,
-        google_login_enabled: false,
-        google_client_id: null,
-        smtp_configured: false,
-      });
     if (path.endsWith("/tenants/"))
       return json([
         {
@@ -160,15 +153,8 @@ async function prepare(page, { authenticated = true, theme = "light" } = {}) {
           status: "ACTIVE",
         },
       ]);
-    if (
-      [
-        "crud/",
-        "tenant-areas/",
-        "tenant-memberships/",
-        "tenant-groups/",
-        "tenant-user-groups/",
-      ].some((name) => path.endsWith(`/${name}`))
-    )
+    if (path.endsWith("/directory/")) return json({ members: [] });
+    if (/\/workspace\/(areas|members|groups|user-groups)\/$/.test(path))
       return json([]);
     throw new Error(`Fixture missing: ${method} ${path}`);
   });
@@ -193,11 +179,12 @@ test("login has clear labels, keyboard focus and accessible contrast", async ({
   const errors = await prepare(page, { authenticated: false });
   await page.goto("/login");
   await expect(
-    page.getByRole("heading", { level: 1, name: "Bienvenido de nuevo" }),
+    page.getByRole("heading", { level: 1, name: "Iniciar sesión" }),
   ).toBeVisible();
-  await page.getByLabel("Usuario", { exact: true }).focus();
   await page.keyboard.press("Tab");
-  await expect(page.getByLabel("Contraseña", { exact: true })).toBeFocused();
+  await expect(
+    page.getByRole("button", { name: "Continuar con KronIAM" }),
+  ).toBeFocused();
   await checkAccessibility(page);
   await page.screenshot({ path: info.outputPath("login-light.png") });
   expect(errors).toEqual([]);

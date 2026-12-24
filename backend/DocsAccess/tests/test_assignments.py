@@ -66,7 +66,7 @@ def test_identical_assignment_retry_has_no_duplicate_effects(workflow):
 def test_assignment_authority_is_scoped_to_document(workflow, actor, document, allowed):
     response = workflow.post(f"{workflow.documents[document]}/assignments", actor, {
         "assigned_to_user_id": workflow.users["recipient"],
-    }, active_role="TENANT_ADMIN", is_superadmin=actor != "super", tenant_id=workflow.tenant)
+    }, active_role="TENANT_ADMIN", is_superadmin=actor != "super")
     assert response.status_code == (200 if allowed else 404)
     assert counts(workflow) == ((1, 1, 1, 1) if allowed else (0, 0, 0, 0))
 
@@ -74,7 +74,7 @@ def test_assignment_authority_is_scoped_to_document(workflow, actor, document, a
 @pytest.mark.parametrize("entity", ["actor", "membership", "role", "tenant"])
 def test_stale_actor_authority_cannot_assign(workflow, entity):
     if entity == "actor":
-        change(workflow, "UPDATE auth_user SET is_active = false WHERE id = :id", id=int(workflow.users["manager"]))
+        change(workflow, "UPDATE workspace_principals SET status = 'SUSPENDED' WHERE principal_id = :id", id=workflow.users["manager"])
     elif entity == "tenant":
         change(workflow, "UPDATE tenants SET status = 'SUSPENDED' WHERE tenant_id = :id", id=workflow.tenant)
     else:
@@ -88,7 +88,7 @@ def test_stale_actor_authority_cannot_assign(workflow, entity):
 def test_recipient_requires_active_account_and_membership(workflow, recipient):
     target = "recipient"
     if recipient == "inactive":
-        change(workflow, "UPDATE auth_user SET is_active = false WHERE id = :id", id=int(workflow.users[target]))
+        change(workflow, "UPDATE workspace_principals SET status = 'SUSPENDED' WHERE principal_id = :id", id=workflow.users[target])
     elif recipient == "disabled":
         change(workflow, "UPDATE tenant_memberships SET status = 'DISABLED' WHERE user_id = :id", id=workflow.users[target])
     elif recipient == "noncanonical":
@@ -246,7 +246,7 @@ def test_concurrent_mutations_serialize_without_partial_effects(workflow, race):
     def run(index):
         actor = "manager" if race == "create" or (race == "cancel_sign" and index == 0) else "recipient"
         with Session(workflow.runtime_engine) as session:
-            repository = DocumentAccessRepositoryPg(session, {"user_id": int(workflow.users[actor])})
+            repository = DocumentAccessRepositoryPg(session, {"user_id": workflow.users[actor], "active_tenant_id": workflow.tenant})
             barrier.wait(timeout=10)
             try:
                 if race == "create":

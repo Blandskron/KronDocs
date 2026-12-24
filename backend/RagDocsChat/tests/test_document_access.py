@@ -1,22 +1,17 @@
 import json
 from os import environ
-from time import time
 from uuid import uuid4
 
-import jwt
 import pytest
-from cryptography.hazmat.primitives import serialization
-from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi import HTTPException
-from fastapi.security import HTTPAuthorizationCredentials
 from pydantic import ValidationError
 from sqlalchemy import create_engine, text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session
 
+from identity_support import identity
 from app.application.chat.use_cases.ask_document_chat import AskDocumentChat
 from app.application.embeddings.use_cases.search_similar_chunks import SearchSimilarChunks
-from app.config.security import require_authenticated_user
 from app.config.settings import Settings
 from app.domain.embeddings import SearchResult
 from app.infrastructure.database.repositories.chat_history_repository_pg import ChatHistoryRepositoryPg
@@ -63,48 +58,11 @@ def test_group_sharing_respects_tenants_and_canonical_identity(session, question
     assert {source.document_id for source in answer.sources} == expected
 
 
-@pytest.fixture(scope="module")
-def signing_key():
-    return rsa.generate_private_key(public_exponent=65537, key_size=2048)
-
-
-@pytest.mark.parametrize("claims", [
-    {},
-    {"user_id": 42},
-    {"user_id": True, "exp": 4102444800},
-    {"user_id": "42", "exp": 4102444800},
-    {"user_id": 0, "exp": 4102444800},
-    {"user_id": 42, "exp": 0},
-    {"user_id": 42, "exp": []},
-    {"user_id": 42, "exp": "4102444800"},
-    {"user_id": 42, "exp": 4102444800, "token_type": "refresh"},
-])
-def test_invalid_tokens(signing_key, tmp_path, claims):
+def test_service_claim_does_not_grant_chat_permission():
     with pytest.raises(HTTPException) as error:
-        authenticate(signing_key, tmp_path, claims)
-    assert error.value.status_code == 401
-    assert error.value.headers == {"WWW-Authenticate": "Bearer"}
-
-
-def authenticate(signing_key, tmp_path, claims):
-    public_key = tmp_path / "public.pem"
-    public_key.write_bytes(signing_key.public_key().public_bytes(
-        serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo,
-    ))
-    token = jwt.encode(
-        {"token_type": "access", "sub": "42", "username": "42", **claims}, signing_key, algorithm="RS256",
-    )
-    return require_authenticated_user(
-        HTTPAuthorizationCredentials(scheme="Bearer", credentials=token),
-        Settings(database_url="fixture", auth_jwt_public_key_path=str(public_key)),
-    )
-
-
-def test_service_claim_does_not_grant_chat_permission(signing_key, tmp_path):
-    user = authenticate(signing_key, tmp_path, {"user_id": 42, "exp": int(time()) + 60, "is_service": True})
-    assert user["user_id"] == 42
-    with pytest.raises(HTTPException) as error:
-        get_ask_document_chat(session=None, settings=Settings(database_url="fixture"), current_user=user)
+        get_ask_document_chat(
+            session=None, settings=Settings(database_url="fixture"), current_user=identity(is_service=True),
+        )
     assert error.value.status_code == 403
 
 
@@ -159,7 +117,7 @@ def test_revoked_documents_and_previous_answers_are_excluded(session, question, 
     ])
     session.execute(text("SET LOCAL ROLE rag_chat_runtime"))
 
-    current_user = {"user_id": actor, "username": str(actor + 1)}
+    current_user = identity(actor, email=str(actor + 1), active_tenant_id=tenant)
     history = ChatHistoryRepositoryPg(session, current_user)
     history.save_turn(chat_id, "Synthetic earlier question", "Synthetic legacy answer with revoked material", [])
     ChatHistoryRepositoryPg(session, {"user_id": actor + 1}).save_turn(chat_id, "Synthetic foreign question", "Answer", [])

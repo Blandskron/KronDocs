@@ -1,61 +1,55 @@
-import {
-  renewKronIam,
-  fetchOidcDiscovery,
-  buildRpInitiatedLogoutUrl,
-} from "../lib/kroniam-oidc";
-import { env } from "@/app/config/env.ts";
-import type {
-  AuthSession,
-  BearerAuthSession,
-  Credentials,
-} from "@/entities/auth/model/types.ts";
-import { toError } from "@/shared/lib/errors.ts";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { restoreAuthSession } from "@/entities/auth/model/auth.session.ts";
 import {
   clearAuthSession,
   loadAuthSession,
   saveAuthSession,
 } from "@/entities/auth/model/auth.storage";
 import {
-  createCookieSession,
-  isCookieSession,
-  restoreAuthSession,
-} from "@/entities/auth/model/auth.session.ts";
-import {
   normalizeAuthUser,
-  userFromAccessToken,
   userStorageScope,
 } from "@/entities/auth/model/auth.user";
+import type { AuthSession } from "@/entities/auth/model/types.ts";
 import {
-  cookieLoginRequest,
-  cookieLogoutRequest,
-  cookieRefreshRequest,
-  googleOidcLoginRequest,
-  loginRequest,
-  logoutRequest,
-  meRequest,
-  refreshTokenRequest,
-  registerRequest,
-  type RegisterPayload,
-} from "@/features/auth/api/auth.api";
+  authorizationUrl,
+  completeAuthorization,
+  currentUserRequest,
+  endSession,
+  renewTokens,
+} from "@/features/auth/api/auth.api.ts";
+import { errorStatus, toError } from "@/shared/lib/errors.ts";
 
-// En modo cookie no hay token que devolver: este valor solo indica a los
-// clientes HTTP que la renovación funcionó y pueden reintentar.
-export const COOKIE_SESSION_REFRESHED = "cookie-session-refreshed";
+// KronIAM cambia el token de renovación en cada uso: dos pestañas no pueden usar el mismo.
+function withRefreshLock<T>(task: () => Promise<T>): Promise<T> {
+  return navigator.locks
+    ? (navigator.locks.request("blandskron.auth.refresh", task) as Promise<T>)
+    : task();
+}
+
+// Se lee al cargar, antes de que el enrutador cambie la dirección. El código es de
+// un solo uso y no debe quedar en el historial.
+function takeCallback() {
+  if (window.location.pathname !== "/auth/callback") return null;
+  const params = new URLSearchParams(window.location.search);
+  window.history.replaceState(null, "", "/login");
+  return params;
+}
+let pendingCallback = takeCallback();
 
 export function useAuth() {
   const [auth, setAuth] = useState<AuthSession | null>(() =>
-    restoreAuthSession(loadAuthSession(), env.authSessionMode),
+    restoreAuthSession(loadAuthSession()),
   );
   const [loginError, setLoginError] = useState("");
+  const [accessDenied, setAccessDenied] = useState(false);
   const [isAuthenticating, setIsAuthenticating] = useState(false);
   const authRef = useRef(auth);
   authRef.current = auth;
   const generation = useRef(0);
   const mounted = useRef(false);
   const refreshPending = useRef<{
-    key: string;
+    sessionId: string;
     promise: Promise<string | null>;
   } | null>(null);
   const readAuthSession = useCallback(() => authRef.current, []);
@@ -75,335 +69,140 @@ export function useAuth() {
     }
   }, [auth]);
 
-  const login = useCallback(async (credentials: Credentials) => {
-    const operation = ++generation.current;
-    setIsAuthenticating(true);
-    setLoginError("");
-
-    try {
-      if (env.authSessionMode === "cookie") {
-        const payload = await cookieLoginRequest(credentials);
-        if (!mounted.current || operation !== generation.current) return false;
-        const next = createCookieSession(payload, credentials.username);
-        authRef.current = next;
-        setAuth(next);
-        return true;
-      }
-      const payload = await loginRequest(credentials);
-      if (!mounted.current || operation !== generation.current) return false;
-      const user = normalizeAuthUser(payload, credentials.username);
-      const next: BearerAuthSession = {
-        sessionId: crypto.randomUUID(),
-        access: payload.access,
-        refresh: payload.refresh,
-        username: user.username,
-        user,
-      };
-      authRef.current = next;
-      setAuth(next);
-      return true;
-    } catch (caughtError) {
-      const error = toError(caughtError);
-      if (!mounted.current || operation !== generation.current) return false;
-      setLoginError(error.message);
-      return false;
-    } finally {
-      if (mounted.current && operation === generation.current)
-        setIsAuthenticating(false);
-    }
+  const replaceSession = useCallback((next: AuthSession | null) => {
+    authRef.current = next;
+    setAuth(next);
   }, []);
 
-  const refreshAccessToken = useCallback(
-    (rejectedAccess?: string | null): Promise<string | null> => {
-      const expected = authRef.current;
-      if (isCookieSession(expected)) {
-        const key = `cookie:${expected.sessionId}`;
-        if (refreshPending.current?.key === key)
-          return refreshPending.current.promise;
-        const operation = generation.current;
-        const isCurrent = () =>
-          mounted.current &&
-          operation === generation.current &&
-          authRef.current?.sessionId === expected.sessionId;
-        const promise: Promise<string | null> = Promise.resolve().then(
-          async () => {
-            try {
-              await cookieRefreshRequest();
-              return isCurrent() ? COOKIE_SESSION_REFRESHED : null;
-            } catch {
-              if (isCurrent()) {
-                authRef.current = null;
-                setAuth((current) =>
-                  current?.sessionId === expected.sessionId ? null : current,
-                );
-              }
-              return null;
-            } finally {
-              if (refreshPending.current?.promise === promise)
-                refreshPending.current = null;
-            }
-          },
-        );
-        refreshPending.current = { key, promise };
-        return promise;
+  const authenticate = useCallback(
+    async (task: (isCurrent: () => boolean) => Promise<void>) => {
+      const operation = ++generation.current;
+      const isCurrent = () =>
+        mounted.current && operation === generation.current;
+      setIsAuthenticating(true);
+      setLoginError("");
+      setAccessDenied(false);
+      try {
+        await task(isCurrent);
+      } catch (caught) {
+        if (!isCurrent()) return;
+        setAccessDenied(errorStatus(caught) === 403);
+        setLoginError(toError(caught).message);
       }
-      if (!expected?.refresh) return Promise.resolve(null);
-      if (rejectedAccess && rejectedAccess !== expected.access)
-        return Promise.resolve(expected.access);
-      if (refreshPending.current?.key === expected.refresh)
-        return refreshPending.current.promise;
-      const operation = generation.current;
-      const promise: Promise<string | null> = Promise.resolve().then(
-        async () => {
-          try {
-            const payload =
-              env.authProvider === "kroniam"
-                ? await renewKronIam(
-                    env.kroniamIssuer,
-                    env.kroniamClientId,
-                    expected.refresh,
-                  )
-                : await refreshTokenRequest(expected.refresh);
-            if (
-              !mounted.current ||
-              operation !== generation.current ||
-              authRef.current?.sessionId !== expected.sessionId
-            )
-              return null;
-            const nextAuth: BearerAuthSession = {
-              ...expected,
-              access: payload.access,
-              refresh: payload.refresh || expected.refresh,
-              user: payload.user
-                ? normalizeAuthUser(payload.user)
-                : env.authProvider === "kroniam"
-                  ? expected.user
-                  : userFromAccessToken(payload.access, expected.username),
-            };
-            authRef.current = nextAuth;
-            setAuth((current) =>
-              current?.refresh === expected.refresh ? nextAuth : current,
-            );
-            return nextAuth.access;
-          } catch {
-            if (
-              mounted.current &&
-              operation === generation.current &&
-              authRef.current?.refresh === expected.refresh
-            ) {
-              authRef.current = null;
-              setAuth((current) =>
-                current?.refresh === expected.refresh ? null : current,
-              );
-            }
-            return null;
-          } finally {
-            if (refreshPending.current?.promise === promise)
-              refreshPending.current = null;
-          }
-        },
-      );
-      refreshPending.current = { key: expected.refresh, promise };
-      return promise;
+      if (isCurrent()) setIsAuthenticating(false);
     },
     [],
   );
 
-  // Modo cookie: valida la sesión al cargar (y tras el login) con /me; si la
-  // cookie de acceso venció, renueva una vez y vuelve a preguntar.
-  const cookieSessionId = isCookieSession(auth) ? auth.sessionId : null;
-  useEffect(() => {
-    if (!cookieSessionId) return;
-    const applyUser = (user: Parameters<typeof normalizeAuthUser>[0]) => {
-      if (!mounted.current) return;
-      setAuth((current) =>
-        current?.sessionId === cookieSessionId
-          ? { ...current, user: normalizeAuthUser(user) }
-          : current,
-      );
-    };
-    meRequest()
-      .then(applyUser)
-      .catch(async (error) => {
-        if (
-          error.status !== 401 ||
-          authRef.current?.sessionId !== cookieSessionId
-        )
-          return;
-        if (!(await refreshAccessToken())) return;
-        await meRequest().then(applyUser);
-      })
-      .catch(() => {});
-  }, [cookieSessionId, refreshAccessToken]);
+  const login = useCallback(
+    () =>
+      authenticate(async (isCurrent) => {
+        const url = await authorizationUrl();
+        if (isCurrent()) window.location.assign(url);
+      }),
+    [authenticate],
+  );
 
-  const bearerAccess = isCookieSession(auth) ? null : auth?.access;
+  const completeLogin = useCallback(
+    (params: URLSearchParams) =>
+      authenticate(async (isCurrent) => {
+        const tokens = await completeAuthorization(params);
+        const user = normalizeAuthUser(await currentUserRequest(tokens.access));
+        if (!isCurrent()) return;
+        replaceSession({ ...tokens, sessionId: crypto.randomUUID(), user });
+      }),
+    [authenticate, replaceSession],
+  );
+
   useEffect(() => {
-    if (!bearerAccess || env.authProvider === "kroniam") return;
-    meRequest(bearerAccess)
+    if (!pendingCallback) return;
+    const params = pendingCallback;
+    pendingCallback = null;
+    void completeLogin(params);
+  }, [completeLogin]);
+
+  const refreshAccessToken = useCallback(
+    (rejectedAccess?: string | null): Promise<string | null> => {
+      const expected = authRef.current;
+      if (!expected?.refresh) return Promise.resolve(null);
+      if (rejectedAccess && rejectedAccess !== expected.access)
+        return Promise.resolve(expected.access);
+      const { sessionId } = expected;
+      if (refreshPending.current?.sessionId === sessionId)
+        return refreshPending.current.promise;
+      const isCurrent = () =>
+        mounted.current && authRef.current?.sessionId === sessionId;
+      const promise = withRefreshLock(async () => {
+        if (!isCurrent()) return null;
+        const stored = restoreAuthSession(loadAuthSession());
+        const renewed =
+          stored?.sessionId === sessionId && stored.access !== expected.access
+            ? { access: stored.access, refresh: stored.refresh }
+            : await renewTokens(expected.refresh);
+        if (!isCurrent() || !authRef.current) return null;
+        const next = { ...authRef.current, ...renewed };
+        saveAuthSession(next);
+        replaceSession(next);
+        return next.access;
+      })
+        .catch(() => {
+          if (isCurrent()) replaceSession(null);
+          return null;
+        })
+        .finally(() => {
+          if (refreshPending.current?.promise === promise)
+            refreshPending.current = null;
+        });
+      refreshPending.current = { sessionId, promise };
+      return promise;
+    },
+    [replaceSession],
+  );
+
+  // El espacio, el rol y los permisos vigentes: al cargar y en cada renovación.
+  const access = auth?.access;
+  useEffect(() => {
+    if (!access) return;
+    const isCurrent = () =>
+      mounted.current && authRef.current?.access === access;
+    currentUserRequest(access)
       .then((user) => {
-        if (!mounted.current) return;
-        setAuth((current) =>
-          current?.access === bearerAccess
-            ? { ...current, user: normalizeAuthUser(user) }
-            : current,
-        );
+        if (isCurrent() && authRef.current)
+          replaceSession({ ...authRef.current, user: normalizeAuthUser(user) });
       })
       .catch((error) => {
-        if (error.status === 401 && authRef.current?.access === bearerAccess)
-          refreshAccessToken(bearerAccess);
+        if (!isCurrent()) return;
+        if (errorStatus(error) === 401) void refreshAccessToken(access);
+        if (errorStatus(error) === 403) {
+          generation.current++;
+          replaceSession(null);
+          setAccessDenied(true);
+          setLoginError(toError(error).message);
+        }
       });
-  }, [bearerAccess, refreshAccessToken]);
+  }, [access, refreshAccessToken, replaceSession]);
 
   const logout = useCallback(() => {
-    const previous = authRef.current;
-    generation.current++;
-    authRef.current = null;
-    setAuth(null);
+    const refresh = authRef.current?.refresh;
+    const operation = ++generation.current;
+    replaceSession(null);
+    clearAuthSession();
     setIsAuthenticating(false);
     setLoginError("");
-    if (env.authProvider === "kroniam") {
-      clearAuthSession();
-      const operation = generation.current;
-      void fetchOidcDiscovery(env.kroniamIssuer)
-        .then((doc) => {
-          const url = buildRpInitiatedLogoutUrl(
-            doc,
-            window.location.origin + "/login",
-            env.kroniamClientId,
-          );
-          if (url && operation === generation.current)
-            window.location.assign(url);
-        })
-        .catch(() => {});
-      return;
-    }
-    if (isCookieSession(previous)) {
-      cookieLogoutRequest()
-        .catch(async (error) => {
-          if (error.status !== 401) return;
-          await cookieRefreshRequest();
-          await cookieLogoutRequest();
-        })
-        .catch(() => {});
-      return;
-    }
-    if (!previous?.refresh) return;
-
-    logoutRequest(previous.access, previous.refresh)
-      .catch(async (error) => {
-        if (error.status !== 401) return;
-        const { access } = await refreshTokenRequest(previous.refresh);
-        await logoutRequest(access, previous.refresh);
+    setAccessDenied(false);
+    Promise.resolve()
+      .then(() => endSession(refresh))
+      .then((url) => {
+        if (url && operation === generation.current)
+          window.location.assign(url);
       })
       .catch(() => {});
-  }, []);
+  }, [replaceSession]);
 
-  const currentUser = useMemo(() => {
-    return auth?.user || userFromAccessToken(auth?.access, auth?.username);
-  }, [auth]);
-
-  const storageScope = useMemo(() => {
-    return userStorageScope(currentUser);
-  }, [currentUser]);
-
-  const register = useCallback(async (payload: RegisterPayload) => {
-    const operation = ++generation.current;
-    setIsAuthenticating(true);
-    setLoginError("");
-    try {
-      const response = await registerRequest(payload);
-      if (!mounted.current || operation !== generation.current) return false;
-      const user = normalizeAuthUser(
-        response,
-        payload.username || payload.email,
-      );
-      if (env.authSessionMode === "cookie") {
-        // El registro devuelve tokens en el cuerpo; en modo cookie se descartan
-        // y la sesión se abre por el login con cookie.
-        const login = await cookieLoginRequest({
-          username: user.username,
-          password: payload.password,
-        });
-        if (!mounted.current || operation !== generation.current) return false;
-        const next = createCookieSession(login, user.username);
-        authRef.current = next;
-        setAuth(next);
-        return true;
-      }
-      const next: BearerAuthSession = {
-        sessionId: crypto.randomUUID(),
-        access: response.access,
-        refresh: response.refresh,
-        username: user.username,
-        user,
-      };
-      authRef.current = next;
-      setAuth(next);
-      return true;
-    } catch (caughtError) {
-      const error = toError(caughtError);
-      if (!mounted.current || operation !== generation.current) return false;
-      setLoginError(error.message);
-      return false;
-    } finally {
-      if (mounted.current && operation === generation.current)
-        setIsAuthenticating(false);
-    }
-  }, []);
-
-  const loginWithGoogle = useCallback(
-    async (
-      idToken: string,
-      options: { nonce?: string; redirectUri?: string } = {},
-    ) => {
-      const operation = ++generation.current;
-      setIsAuthenticating(true);
-      setLoginError("");
-      try {
-        const response = await googleOidcLoginRequest(idToken, options);
-        if (!mounted.current || operation !== generation.current) return false;
-        if ("authenticated" in response) {
-          if (
-            env.authSessionMode !== "cookie" ||
-            !response.authenticated ||
-            !response.user
-          ) {
-            throw new Error("No se pudo abrir la sesión de Google.");
-          }
-          const next = createCookieSession(response, "google-user");
-          authRef.current = next;
-          setAuth(next);
-          return true;
-        }
-        if (
-          env.authSessionMode !== "bearer" ||
-          !response.access ||
-          !response.refresh
-        ) {
-          throw new Error("No se pudo abrir la sesión de Google.");
-        }
-        const user = normalizeAuthUser(response, "google-user");
-        const next: BearerAuthSession = {
-          sessionId: crypto.randomUUID(),
-          access: response.access,
-          refresh: response.refresh,
-          username: user.username,
-          user,
-        };
-        authRef.current = next;
-        setAuth(next);
-        return true;
-      } catch (caughtError) {
-        const error = toError(caughtError);
-        if (!mounted.current || operation !== generation.current) return false;
-        setLoginError(error.message);
-        return false;
-      } finally {
-        if (mounted.current && operation === generation.current)
-          setIsAuthenticating(false);
-      }
-    },
-    [],
+  const currentUser = auth?.user ?? null;
+  const storageScope = useMemo(
+    () => userStorageScope(currentUser),
+    [currentUser],
   );
 
   return useMemo(
@@ -414,9 +213,8 @@ export function useAuth() {
       isAuthenticated: Boolean(auth),
       isAuthenticating,
       loginError,
+      accessDenied,
       login,
-      register,
-      loginWithGoogle,
       refreshAccessToken,
       logout,
       readAuthSession,
@@ -427,9 +225,8 @@ export function useAuth() {
       storageScope,
       isAuthenticating,
       loginError,
+      accessDenied,
       login,
-      register,
-      loginWithGoogle,
       refreshAccessToken,
       logout,
       readAuthSession,

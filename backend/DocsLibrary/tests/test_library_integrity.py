@@ -1,12 +1,12 @@
 from uuid import uuid4
 
-import jwt
 import psycopg
 import pytest
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from identity_support import bearer
 from app.config.database import get_session
 from app.main import app
 from app.infrastructure.database.repositories.library_repository_pg import LibraryRepositoryPg
@@ -110,12 +110,11 @@ def test_structural_violations_are_rejected(migrated_database, mutation):
                 connection.execute(text(f"UPDATE document_folders SET {field}=:value WHERE folder_id='root'"), {"value": value})
 
 
-def test_name_conflicts_return_409_and_session_recovers(migrated_database, configured_client, signing_key, monkeypatch):
+def test_name_conflicts_return_409_and_session_recovers(migrated_database, configured_client, monkeypatch):
     client, _ = configured_client
     with Session(migrated_database) as session:
         monkeypatch.setitem(app.dependency_overrides, get_session, lambda: session)
-        token = jwt.encode({"user_id": 42, "exp": 4102444800, "token_type": "access"}, signing_key, algorithm="RS256")
-        headers = {"Authorization": f"Bearer {token}"}
+        headers = bearer(42)
         first = client.post("/api/v1/folders", json={"name": "Root"}, headers=headers)
         assert first.status_code == 201
         identifier = first.json()["folder_id"]
@@ -132,7 +131,7 @@ def test_name_conflicts_return_409_and_session_recovers(migrated_database, confi
         assert client.patch(f"/api/v1/folders/{identifier}", json={"name": "Renamed", "metadata": {"synthetic": True}}, headers=headers).status_code == 200
 
 
-def test_legacy_inconsistent_association_remains_private(legacy_database, configured_client, signing_key, monkeypatch):
+def test_legacy_inconsistent_association_remains_private(legacy_database, configured_client, monkeypatch):
     client, _ = configured_client
     with legacy_database.begin() as connection:
         folder(connection, "foreign", owner="43")
@@ -140,8 +139,8 @@ def test_legacy_inconsistent_association_remains_private(legacy_database, config
         connection.execute(text("INSERT INTO document_folder_items VALUES ('foreign', :id, '42', now())"), {"id": identifier})
     with Session(legacy_database) as session:
         monkeypatch.setitem(app.dependency_overrides, get_session, lambda: session)
-        token = jwt.encode({"user_id": 42, "exp": 4102444800, "token_type": "access"}, signing_key, algorithm="RS256")
-        response = client.get("/api/v1/folders/foreign/documents", headers={"Authorization": f"Bearer {token}"})
+        headers = bearer(42)
+        response = client.get("/api/v1/folders/foreign/documents", headers=headers)
         assert response.status_code == 404
 
 

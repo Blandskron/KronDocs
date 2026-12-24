@@ -1,18 +1,18 @@
-import jwt
 import pytest
 from sqlalchemy import event, text
 from sqlalchemy.orm import Session
 
+from identity_support import bearer
 from app.config.database import get_session
 from app.main import app
 
 
 @pytest.fixture
-def pages(migrated_database, configured_client, signing_key, monkeypatch):
+def pages(migrated_database, configured_client, monkeypatch):
     engine = migrated_database
     client, _ = configured_client
-    token = jwt.encode({"user_id": 42, "exp": 4102444800, "token_type": "access"}, signing_key, algorithm="RS256")
-    client.headers["Authorization"] = f"Bearer {token}"
+    headers = bearer(42)
+    client.headers.update(headers)
     with engine.begin() as connection:
         connection.execute(text("INSERT INTO tenants(tenant_id,name) VALUES ('pages','Synthetic pages')"))
         for i in range(7):

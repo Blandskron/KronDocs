@@ -16,8 +16,9 @@ import json
 import os
 from pathlib import Path
 import secrets
-import sys
 from urllib.parse import parse_qs, urlencode, urljoin, urlsplit
+
+WEB_CLIENT_ID = Path("/run/krondocs-web/client_id")
 
 
 class Form(HTMLParser):
@@ -116,11 +117,10 @@ def login(issuer: str, connect: str, client_id: str, email: str, password: str,
     return json.loads(body)
 
 
-if __name__ == "__main__":
-    tokens = login(
+def sign_in(email: str) -> str:
+    """Access token of a synthetic person: all of them share the owner's generated password."""
+    return login(
         os.environ.get("KRONIAM_ISSUER", "http://localhost:8085"),
         os.environ.get("KRONIAM_CONNECT", "kroniam:8000"),
-        os.environ.get("KRONIAM_WEB_CLIENT_ID") or Path("/run/krondocs-web/client_id").read_text().strip(),
-        os.environ["KRONIAM_LOGIN_EMAIL"], os.environ["KRONIAM_LOGIN_PASSWORD"],
-    )
-    sys.stdout.write(tokens["access_token"])
+        WEB_CLIENT_ID.read_text().strip(), email, os.environ["INITIAL_ADMIN_PASSWORD"],
+    )["access_token"]

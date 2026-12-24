@@ -13,6 +13,8 @@ services:
   kroniam:
     container_name: !reset null
     ports: !reset []
+    volumes:
+      - ../scripts/release:/verification:ro
   workspace-control-service:
     container_name: !reset null
     ports: !reset []
@@ -71,8 +73,11 @@ services:
   export-tests:
     environment:
       RELEASE_VERIFICATION: bd-final-check
+      INITIAL_ADMIN_EMAIL: ${INITIAL_ADMIN_EMAIL}
+      INITIAL_ADMIN_PASSWORD: ${INITIAL_ADMIN_PASSWORD}
     volumes:
       - ../scripts/release:/verification:ro
+      - identity_web:/run/krondocs-web:ro
 
 volumes:
   verification_documents:

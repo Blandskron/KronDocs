@@ -4,7 +4,7 @@ import { attachApiMocks } from "../../../scripts/screenshots/capture_showcase_lo
 test.use({ serviceWorkers: "block" });
 
 const routes = [
-  ["/login", "Bienvenido de nuevo"],
+  ["/login", "Iniciar sesión"],
   ["/", "Pregunta documental", "textbox"],
   ["/documents", "Documentos"],
   ["/documents/assignments", "Documentos"],

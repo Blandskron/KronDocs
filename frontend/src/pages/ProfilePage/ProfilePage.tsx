@@ -6,7 +6,6 @@ import {
   Building,
   CheckCircle2,
   Globe,
-  KeyRound,
   Loader2,
   Lock,
   Mail,
@@ -24,7 +23,6 @@ import { useEffect, useRef, useState } from "react";
 import { env } from "@/app/config/env.ts";
 import { useAuthContext } from "@/app/providers/AuthProvider.tsx";
 import { appRoutes } from "@/app/router/routes.ts";
-import { changePassword } from "@/features/auth/api/user-management.api";
 import { buildKronIamAccountUrl } from "@/features/auth/lib/kroniam-oidc.ts";
 import { AppearanceSettings } from "./AppearanceSettings.tsx";
 import { ProfilePermissions } from "@/features/profile/components/ProfilePermissions.tsx";
@@ -41,21 +39,16 @@ export function ProfilePage(props: PageProps) {
 function ProfileEditor({ onNavigate }: PageProps) {
   const {
     currentUser,
-    logout,
     profileClient,
-    authClient,
     setProfile: setGlobalProfile,
   } = useAuthContext();
   const identityDisplayName = useRef(currentUser?.displayName || "");
-  const passwordPending = useRef(false);
-  const passwordRequest = useRef<AbortController | null>(null);
   const avatarInput = useRef<HTMLInputElement>(null);
   const mounted = useRef(false);
   useEffect(() => {
     mounted.current = true;
     return () => {
       mounted.current = false;
-      passwordRequest.current?.abort();
     };
   }, []);
   const [activeTab, setActiveTab] = useState(() => {
@@ -77,14 +70,6 @@ function ProfileEditor({ onNavigate }: PageProps) {
   const [department, setDepartment] = useState("");
   const [preferredLanguage, setPreferredLanguage] = useState("es");
   const [bio, setBio] = useState("");
-
-  // Security / Change Password Form local state
-  const [oldPassword, setOldPassword] = useState("");
-  const [newPassword, setNewPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
-  const [passwordError, setPasswordError] = useState("");
-  const [passwordSuccess, setPasswordSuccess] = useState("");
-  const [changingPassword, setChangingPassword] = useState(false);
 
   // Hook to connect with Profile microservice
   const {
@@ -195,58 +180,6 @@ function ProfileEditor({ onNavigate }: PageProps) {
     await save(payload);
   }
 
-  async function handlePasswordChange(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    if (passwordPending.current) return;
-    setPasswordError("");
-    setPasswordSuccess("");
-
-    if (!oldPassword || !newPassword || !confirmPassword) {
-      setPasswordError("Todos los campos de contraseña son requeridos.");
-      return;
-    }
-
-    if (newPassword !== confirmPassword) {
-      setPasswordError("Las contraseñas no coinciden.");
-      return;
-    }
-
-    if (newPassword.length < 8) {
-      setPasswordError("La contraseña debe tener al menos 8 caracteres.");
-      return;
-    }
-
-    try {
-      passwordPending.current = true;
-      passwordRequest.current = new AbortController();
-      setChangingPassword(true);
-      await changePassword(
-        authClient,
-        oldPassword,
-        newPassword,
-        passwordRequest.current.signal,
-      );
-      if (!mounted.current) return;
-      setPasswordSuccess(
-        "Contraseña actualizada. Vuelve a iniciar sesión con la nueva contraseña.",
-      );
-      setOldPassword("");
-      setNewPassword("");
-      setConfirmPassword("");
-    } catch (caughtError) {
-      const err = toError(caughtError);
-      if (mounted.current)
-        setPasswordError(
-          err.message ||
-            "No se pudo actualizar la contraseña. Verifica tu contraseña actual.",
-        );
-    } finally {
-      passwordPending.current = false;
-      passwordRequest.current = null;
-      if (mounted.current) setChangingPassword(false);
-    }
-  }
-
   function handleCancel() {
     onNavigate?.(appRoutes.chat);
   }
@@ -285,8 +218,6 @@ function ProfileEditor({ onNavigate }: PageProps) {
               aria-pressed={activeTab === "security"}
               onClick={() => {
                 setActiveTab("security");
-                setPasswordError("");
-                setPasswordSuccess("");
               }}
             >
               <Lock size={16} />
@@ -649,205 +580,33 @@ function ProfileEditor({ onNavigate }: PageProps) {
                 </div>
               )}
 
-              {/* TAB 2: SEGURIDAD Y CONTRASENA */}
+              {/* TAB 2: SEGURIDAD */}
               {activeTab === "security" && (
-                <div className="profile-tab-pane security-tab-grid">
-                  {/* Form Block */}
+                <div className="profile-tab-pane">
                   <div className="profile-card">
                     <div className="profile-card-header">
-                      <h3>Cambiar Contraseña</h3>
+                      <h3>Contraseña y sesiones</h3>
                       <p>
-                        Actualiza tu contraseña periódicamente para mantener tu
-                        cuenta segura
+                        Tu contraseña, tus sesiones abiertas y la verificación
+                        en dos pasos se gestionan en tu cuenta de KronIAM.
                       </p>
                     </div>
-
-                    {passwordError && (
-                      <div className="alert-message alert-error" role="alert">
-                        <AlertCircle size={18} />
-                        <span>{passwordError}</span>
-                      </div>
-                    )}
-
-                    {passwordSuccess && (
-                      <div
-                        className="alert-message alert-success"
-                        role="status"
+                    <div className="profile-form-actions">
+                      <a
+                        href={buildKronIamAccountUrl(env.kroniamIssuer)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="btn-flat-primary"
                       >
-                        <CheckCircle2 size={18} />
-                        <span>{passwordSuccess}</span>
-                        <button type="button" onClick={logout}>
-                          Cerrar sesión para volver a ingresar
-                        </button>
-                      </div>
-                    )}
-
-                    {env.authProvider === "kroniam" && env.kroniamIssuer ? (
-                      <div className="profile-form">
-                        <p>
-                          Tu contraseña, sesiones activas y verificación en dos
-                          pasos se administran de forma centralizada en{" "}
-                          <strong>KronIAM</strong>.
-                        </p>
-                        <div className="profile-form-actions">
-                          <a
-                            href={buildKronIamAccountUrl(env.kroniamIssuer)}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="btn-flat-primary"
-                            style={{
-                              width: "100%",
-                              textAlign: "center",
-                              display: "inline-block",
-                              textDecoration: "none",
-                            }}
-                          >
-                            Gestionar seguridad y sesiones en KronIAM
-                          </a>
-                        </div>
-                      </div>
-                    ) : (
-                      <form
-                        onSubmit={handlePasswordChange}
-                        className="profile-form"
-                      >
-                        <div className="profile-form-group">
-                          <label htmlFor="oldPassword">Contraseña Actual</label>
-                          <div className="input-with-icon">
-                            <KeyRound size={16} className="input-icon" />
-                            <input
-                              id="oldPassword"
-                              type="password"
-                              autoComplete="current-password"
-                              className="profile-input"
-                              value={oldPassword}
-                              onChange={(e) => setOldPassword(e.target.value)}
-                              placeholder="Escribe tu contraseña actual"
-                              disabled={changingPassword}
-                              required
-                            />
-                          </div>
-                        </div>
-
-                        <div className="profile-form-group">
-                          <label htmlFor="newPassword">Nueva Contraseña</label>
-                          <div className="input-with-icon">
-                            <Lock size={16} className="input-icon" />
-                            <input
-                              id="newPassword"
-                              type="password"
-                              autoComplete="new-password"
-                              className="profile-input"
-                              value={newPassword}
-                              onChange={(e) => setNewPassword(e.target.value)}
-                              placeholder="Nueva contraseña (mínimo 8 caracteres)"
-                              disabled={changingPassword}
-                              required
-                            />
-                          </div>
-                        </div>
-
-                        <div className="profile-form-group">
-                          <label htmlFor="confirmPassword">
-                            Confirmar Nueva Contraseña
-                          </label>
-                          <div className="input-with-icon">
-                            <Lock size={16} className="input-icon" />
-                            <input
-                              id="confirmPassword"
-                              type="password"
-                              autoComplete="new-password"
-                              className="profile-input"
-                              value={confirmPassword}
-                              onChange={(e) =>
-                                setConfirmPassword(e.target.value)
-                              }
-                              placeholder="Reescribe tu nueva contraseña"
-                              disabled={changingPassword}
-                              required
-                            />
-                          </div>
-                        </div>
-
-                        <div className="profile-form-actions">
-                          <button
-                            type="submit"
-                            className="btn-flat-primary"
-                            disabled={changingPassword}
-                            style={{ width: "100%" }}
-                          >
-                            {changingPassword ? (
-                              <>
-                                <Loader2 className="animate-spin" size={15} />
-                                Cambiando contraseña...
-                              </>
-                            ) : (
-                              "Actualizar contraseña"
-                            )}
-                          </button>
-                        </div>
-                      </form>
-                    )}
-                  </div>
-
-                  {/* Recommendations Block */}
-                  <div className="profile-card recommendations-card">
-                    <div className="profile-card-header">
-                      <h3>Recomendaciones de Seguridad</h3>
-                      <p>
-                        Sigue estos lineamientos para mantener tu información a
-                        salvo
-                      </p>
+                        Abrir mi cuenta de KronIAM
+                      </a>
                     </div>
-
-                    <ul className="security-guidelines-list">
-                      <li>
-                        <span className="dot"></span>
-                        <div>
-                          <strong>Longitud robusta</strong>
-                          <p>
-                            Tu contraseña debe tener al menos 8 caracteres de
-                            largo. Mientras más larga, mejor.
-                          </p>
-                        </div>
-                      </li>
-                      <li>
-                        <span className="dot"></span>
-                        <div>
-                          <strong>Combina caracteres</strong>
-                          <p>
-                            Usa una mezcla de letras mayúsculas, minúsculas,
-                            números y símbolos especiales (como @, #, $, %).
-                          </p>
-                        </div>
-                      </li>
-                      <li>
-                        <span className="dot"></span>
-                        <div>
-                          <strong>Evita información personal</strong>
-                          <p>
-                            No uses nombres de familiares, mascotas, fechas de
-                            nacimiento o palabras obvias.
-                          </p>
-                        </div>
-                      </li>
-                      <li>
-                        <span className="dot"></span>
-                        <div>
-                          <strong>Contraseña única</strong>
-                          <p>
-                            No reutilices la contraseña que usas para esta
-                            plataforma en otros servicios web externos.
-                          </p>
-                        </div>
-                      </li>
-                    </ul>
                   </div>
                 </div>
               )}
 
               {/* TAB 3: PERMISOS Y ACCESOS */}
-              {activeTab === "permissions" && (
+              {activeTab === "permissions" && currentUser && (
                 <div className="profile-tab-pane permissions-tab-pane">
                   <ProfilePermissions user={currentUser} />
                 </div>

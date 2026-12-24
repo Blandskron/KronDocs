@@ -1,25 +1,6 @@
-import type { AuthPayload, AuthUser } from "./types.ts";
-function decodeJwtPayload(token: string): AuthPayload {
-  try {
-    const payload = token.split(".")[1];
-    const normalized = payload.replace(/-/g, "+").replace(/_/g, "/");
-    const decoded = decodeURIComponent(
-      atob(normalized)
-        .split("")
-        .map((char) => `%${`00${char.charCodeAt(0).toString(16)}`.slice(-2)}`)
-        .join(""),
-    );
-    return JSON.parse(decoded);
-  } catch {
-    return {};
-  }
-}
+import type { AuthUser, AuthUserPayload } from "./types.ts";
 
-export function normalizeAuthUser(
-  payload: AuthPayload = {},
-  fallbackUsername = "",
-) {
-  const source = payload.user || payload;
+export function normalizeAuthUser(source: AuthUserPayload = {}) {
   const groups = source.groups || source.grupos || [];
   const memberships = source.tenant_memberships || source.memberships || [];
   const activeTenant =
@@ -33,7 +14,7 @@ export function normalizeAuthUser(
     null;
   const permissions =
     source.active_permissions ?? activeTenant?.permissions ?? [];
-  const username = source.username || fallbackUsername;
+  const username = source.username || source.email || "";
   const displayName =
     source.display_name ||
     [source.first_name, source.last_name].filter(Boolean).join(" ") ||
@@ -72,16 +53,6 @@ export function normalizeAuthUser(
       activeTenant?.area ||
       null,
   };
-}
-
-export function userFromAccessToken(
-  accessToken: string | null | undefined,
-  fallbackUsername = "",
-) {
-  return normalizeAuthUser(
-    decodeJwtPayload(accessToken || ""),
-    fallbackUsername,
-  );
 }
 
 export function userStorageScope(user: AuthUser | null | undefined) {

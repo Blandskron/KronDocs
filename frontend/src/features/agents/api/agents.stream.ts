@@ -58,8 +58,7 @@ export interface StreamAgentRunOptions {
 }
 
 /**
- * Streams SSE events from GET /api/v1/agents/runs/{runId}/stream using Authorization: Bearer,
- * or the session cookie through the same-origin gateway when no token is given.
+ * Streams SSE events from GET /api/v1/agents/runs/{runId}/stream using Authorization: Bearer.
  */
 export async function streamAgentRunEvents({
   baseUrl,
@@ -75,7 +74,6 @@ export async function streamAgentRunEvents({
   const response = await fetchImpl(url, {
     method: "GET",
     headers,
-    credentials: accessToken ? undefined : "same-origin",
     signal,
   });
 

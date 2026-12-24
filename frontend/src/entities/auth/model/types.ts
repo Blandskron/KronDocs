@@ -34,33 +34,10 @@ export interface AuthUserPayload {
   active_tenant_role?: string;
   active_area_id?: string;
 }
-export interface AuthPayload extends AuthUserPayload {
-  user?: AuthUserPayload;
-}
-export interface TokenPayload extends AuthPayload {
-  access: string;
-  refresh: string;
-}
-export interface Credentials {
-  username: string;
-  password: string;
-}
 export type AuthUser = ReturnType<typeof normalizeAuthUser>;
-export interface BearerAuthSession {
-  mode?: "bearer";
+export interface AuthSession {
   sessionId: string;
   access: string;
   refresh: string;
-  username: string;
   user: AuthUser;
 }
-// Modo cookie: los tokens viven en cookies HttpOnly; aquí solo hay metadatos.
-export interface CookieAuthSession {
-  mode: "cookie";
-  sessionId: string;
-  username: string;
-  user: AuthUser;
-  access?: undefined;
-  refresh?: undefined;
-}
-export type AuthSession = BearerAuthSession | CookieAuthSession;

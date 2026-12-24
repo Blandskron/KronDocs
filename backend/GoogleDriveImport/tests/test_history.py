@@ -58,7 +58,7 @@ def test_stable_owner_pages_and_new_insert(client, token, engine, identities, hi
             text(
                 "INSERT INTO google_drive_imports(owner_user_id,status) VALUES(:u,'COMPLETED')"
             ),
-            {"u": str(identities["owner"])},
+            {"u": identities["owner"]},
         )
     while page["next_cursor"]:
         response = client.get(

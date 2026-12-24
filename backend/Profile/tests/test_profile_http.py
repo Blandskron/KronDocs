@@ -71,14 +71,13 @@ def test_external_cors_denied(client):
     assert "access-control-allow-origin" not in response.headers
 
 
-def test_authentication_baseline(client, token_headers):
+def test_authentication_baseline(client):
     assert client.get("/api/v1/profile").status_code == 401
-    assert client.get("/api/v1/profile", headers=token_headers(token_type="refresh")).status_code == 401
     assert client.get("/api/v1/profile", headers={"Authorization": "Bearer invalid"}).status_code == 401
 
 
 def test_own_profile_roundtrip(client, token_headers, profile_id, db_session):
-    headers = token_headers(groups=["synthetic"], permissions=["synthetic.read"])
+    headers = token_headers(roles=["synthetic"], active_permissions=["synthetic.read"])
     empty = client.get("/api/v1/profile", headers=headers)
     assert empty.status_code == 200 and empty.json()["profile_id"] is None
     assert empty.headers["cache-control"] == "no-store"

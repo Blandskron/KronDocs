@@ -18,7 +18,6 @@ BACKEND_SERVICES = [
         "audit_service": "",
         "role_service": "conversation-db-role",
         "app_service": "conversation-service",
-        "needs_auth": False,
         "extra_ruff_paths": "",
     },
     {
@@ -28,7 +27,6 @@ BACKEND_SERVICES = [
         "audit_service": "",
         "role_service": "rag-chat-db-role",
         "app_service": "rag-document-chat-service",
-        "needs_auth": False,
         "extra_ruff_paths": "",
     },
     {
@@ -38,7 +36,6 @@ BACKEND_SERVICES = [
         "audit_service": "",
         "role_service": "embedding-db-role",
         "app_service": "rag-document-embedding-service",
-        "needs_auth": False,
         "extra_ruff_paths": "",
     },
     {
@@ -48,7 +45,6 @@ BACKEND_SERVICES = [
         "audit_service": "",
         "role_service": "search-db-role",
         "app_service": "document-search-service",
-        "needs_auth": False,
         "extra_ruff_paths": "",
     },
     {
@@ -58,7 +54,6 @@ BACKEND_SERVICES = [
         "audit_service": "access-audit",
         "role_service": "access-db-role",
         "app_service": "document-access-service",
-        "needs_auth": True,
         "extra_ruff_paths": "",
     },
     {
@@ -68,7 +63,6 @@ BACKEND_SERVICES = [
         "audit_service": "library-audit",
         "role_service": "library-db-role",
         "app_service": "document-library-service",
-        "needs_auth": False,
         "extra_ruff_paths": "",
     },
     {
@@ -78,7 +72,6 @@ BACKEND_SERVICES = [
         "audit_service": "transfer-audit",
         "role_service": "transfer-db-role",
         "app_service": "document-transfer-service",
-        "needs_auth": False,
         "extra_ruff_paths": "",
     },
     {
@@ -88,8 +81,7 @@ BACKEND_SERVICES = [
         "audit_service": "profile-audit",
         "role_service": "profile-db-role",
         "app_service": "profile-service",
-        "needs_auth": True,
-        "extra_ruff_paths": "/profile-checks",
+        "extra_ruff_paths": "",
     },
     {
         "name": "export",
@@ -98,7 +90,6 @@ BACKEND_SERVICES = [
         "audit_service": "export-audit",
         "role_service": "export-db-role",
         "app_service": "document-export-service",
-        "needs_auth": True,
         "extra_ruff_paths": "/export-checks",
     },
     {
@@ -108,7 +99,6 @@ BACKEND_SERVICES = [
         "audit_service": "drive-audit",
         "role_service": "drive-db-role",
         "app_service": "google-drive-import-service",
-        "needs_auth": True,
         "extra_ruff_paths": "/drive-checks",
     },
     {
@@ -118,13 +108,12 @@ BACKEND_SERVICES = [
         "audit_service": "workspace-control-audit",
         "role_service": "workspace-control-db-role",
         "app_service": "workspace-control-service",
-        "needs_auth": True,
         "extra_ruff_paths": "",
     },
 ]
 
 SERVICE_SCRIPT_PREFIXES = {
-    "profile": ("scripts/profile/", "scripts/database/profile/"),
+    "profile": ("scripts/database/profile/",),
     "export": ("scripts/export/", "scripts/database/export/"),
     "drive": ("scripts/drive/", "scripts/database/drive/"),
     "workspace-control": ("scripts/database/workspace-control/",),
@@ -174,7 +163,6 @@ def compute_scopes(files: list[str], force_all: bool) -> dict[str, object]:
         return {
             "docs": True,
             "compose": True,
-            "auth": True,
             "frontend": True,
             "postgres": True,
             "rag_groq": True,
@@ -192,9 +180,8 @@ def compute_scopes(files: list[str], force_all: bool) -> dict[str, object]:
 
     global_infra = any_starts(*GLOBAL_INFRA_PREFIXES)
     sql_or_pg = any_starts("scripts/database/", "docker/postgres/")
-    compose = global_infra or any_starts("docker/", "backend/Auth/Dockerfile")
+    compose = global_infra or any_starts("docker/")
     database = sql_or_pg
-    auth = global_infra or sql_or_pg or any_starts("backend/Auth/")
     frontend = global_infra or any_starts("frontend/")
     postgres = sql_or_pg or any_starts("scripts/release/verify_postgres_upgrade.mjs")
     rag_groq = global_infra or any_starts("backend/RagDocsChat/")
@@ -226,7 +213,6 @@ def compute_scopes(files: list[str], force_all: bool) -> dict[str, object]:
     return {
         "docs": docs,
         "compose": compose,
-        "auth": auth,
         "frontend": frontend,
         "postgres": postgres,
         "rag_groq": rag_groq,
@@ -241,7 +227,6 @@ def write_outputs(scopes: dict[str, object], github_output: str | None) -> None:
     lines = [
         f"docs={'true' if scopes['docs'] else 'false'}",
         f"compose={'true' if scopes['compose'] else 'false'}",
-        f"auth={'true' if scopes['auth'] else 'false'}",
         f"frontend={'true' if scopes['frontend'] else 'false'}",
         f"postgres={'true' if scopes['postgres'] else 'false'}",
         f"rag_groq={'true' if scopes['rag_groq'] else 'false'}",
