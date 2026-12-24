@@ -48,12 +48,13 @@ def test_group_sharing_respects_tenants_and_canonical_identity(session, question
         session.execute(text("""INSERT INTO document_embeddings(document_id,chunk_index,chunk_content,embedding)
             VALUES(:id,0,'Synthetic chunk',CAST(:vector AS vector))"""), {"id": identifier, "vector": str(VECTOR)})
     session.execute(text("SET LOCAL ROLE rag_chat_runtime"))
-    user = {"user_id": actor, "groups": [group], "tenant_memberships": [{"tenant_id": own_tenant, "role": role}]}
+    user = {"user_id": actor, "groups": [group], "active_tenant_id": own_tenant,
+            "tenant_memberships": [{"tenant_id": own_tenant, "role": role}]}
     repository = VectorRepositoryPgVector(session, user)
     provider = RecordingProvider()
     chat = AskDocumentChat(SearchSimilarChunks(FixedEmbedding(), repository, limit=24), provider)
     answer = chat.execute(question, document_ids=list(documents.values()))
-    expected = {documents[kind] for kind in ("local", "global", "legacy")}
+    expected = {documents[kind] for kind in ("local", "legacy")}
     assert provider.document_ids == expected
     assert {source.document_id for source in answer.sources} == expected
 

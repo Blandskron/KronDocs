@@ -70,6 +70,8 @@ jobs:
           trap '"${compose[@]}" exec -T postgres psql -U postgres -d documents_db -v ON_ERROR_STOP=1 -c "DROP DATABASE plat_assignments_ci WITH (FORCE)"' EXIT
           "${compose[@]}" run --rm --no-deps database-schema psql -h postgres -U postgres -d plat_assignments_ci -v ON_ERROR_STOP=1 -f /schema/run_all.sql
           "${compose[@]}" run --rm --no-deps -T -e PLAT_TEST_DATABASE=plat_assignments_ci -e PLAT_TEST_ADMIN_PASSWORD="$POSTGRES_PASSWORD" workspace-control-tests python /database-scripts/tests/test_tenant_assignments.py
+          "${compose[@]}" run --rm --no-deps database-schema psql -h postgres -U postgres -d plat_assignments_ci -v ON_ERROR_STOP=1 -f /schema/workspace-control/permissions.sql
+          "${compose[@]}" run --rm --no-deps -T -e WORKSPACE_TEST_DATABASE_URL="postgresql+psycopg://postgres:$POSTGRES_PASSWORD@postgres:5432/plat_assignments_ci" -e DATABASE_URL=postgresql+psycopg://workspace_control_runtime@postgres:5432/plat_assignments_ci workspace-control-tests
           "${compose[@]}" run --rm --no-deps database-schema psql -h postgres -U postgres -d plat_assignments_ci -v ON_ERROR_STOP=1 -f /schema/run_all.sql
           "${compose[@]}" run --rm --no-deps database-schema psql -h postgres -U postgres -d plat_assignments_ci -v ON_ERROR_STOP=1 -f /schema/migrations/003_tenant_assignments.sql
       - name: Probar relaciones de áreas, documentos y carreras de ingesta

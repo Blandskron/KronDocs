@@ -13,7 +13,7 @@ const services = { 3000: "blandskron-frontend:8080", 8085: "kroniam:8000", 8002:
   8003: "rag-document-embedding-service:8000", 8004: "document-search-service:8000", 8005: "document-access-service:8000",
   8006: "document-library-service:8000", 8007: "document-transfer-service:8000", 8008: "conversation-service:8000",
   8015: "profile-service:8000", 8016: "document-export-service:8000", 8017: "google-drive-import-service:8000",
-  8020: "workspace-control-service:8015" };
+  8020: "workspace-control-service:8000" };
 
 function startContainer() {
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");

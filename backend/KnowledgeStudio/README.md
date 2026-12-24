@@ -12,7 +12,7 @@ Puerto local **8018**.
 
 ## Componentes implementados
 
-- `app/config/security.py`: verificación JWT RS256 usando la clave pública de `Auth`.
+- `app/config/identity.py`: cliente común de [identidad](../../docs/identidad.md).
 - `app/domain/artifacts.py`: envelope Pydantic v2 (`ArtifactContent`, `FactualClaim`, `EvidenceRow`, `ProposedTask`), 4 familias P0 (12 plantillas), validador de groundedness (`validate_groundedness`) y exportador CSV anti *formula-injection* con procedencia.
 - `app/domain/visuals_and_learning.py`: sanitizador Mermaid, grafo conceptual desde `[[wikilinks]]`, series de gráficos desde celdas verificadas, validador de quizzes citados y SM-2 offline sin telemetría.
 - `app/application/studio_runner.py` y `app/application/quota_guard.py`: ejecución con revalidación de acceso (`ACCESS_REVOKED`), cancelación, máximo 1 reparación acotada y cuotas diarias/concurrencia por empresa.

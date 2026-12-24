@@ -148,9 +148,10 @@ def test_download_requires_its_own_permission(client, records):
         response = client.get(f"/api/v1/documents/{ids[kind]}/download", headers=headers)
         assert response.status_code == 200
         assert response.text == "Synthetic document"
-    for kind in ("no_download", "group", "global_group", "managed"):
+    for kind in ("no_download", "group", "managed"):
         assert client.get(f"/api/v1/documents/{ids[kind]}/download", headers=headers).status_code == 400
-    assert client.get(f"/api/v1/documents/{ids['foreign']}/download", headers=headers).status_code == 404
+    for kind in ("foreign", "global_group"):
+        assert client.get(f"/api/v1/documents/{ids[kind]}/download", headers=headers).status_code == 404
     session.execute(text("UPDATE document_assignments SET allow_download = false WHERE document_id = :id"), {"id": ids["assigned"]})
     assert client.get(f"/api/v1/documents/{ids['assigned']}/preview", headers=headers).status_code == 200
     assert client.get(f"/api/v1/documents/{ids['assigned']}/download", headers=headers).status_code == 400
@@ -488,4 +489,6 @@ def test_delete_legacy_owner_with_orphaned_tenant_metadata(client, records):
         UPDATE documents SET tenant_id = NULL, metadata = jsonb_build_object('owner_user_id', 42, 'tenant_id', 'orphan')
         WHERE document_id = :id
     """), {"id": ids["legacy"]})
-    assert client.delete(f"/api/v1/documents/{ids['legacy']}", headers=authorization(records)).status_code == 200
+    path = f"/api/v1/documents/{ids['legacy']}"
+    assert client.delete(path, headers=authorization(records)).status_code == 404
+    assert client.delete(path, headers=authorization(records, active_tenant_id="orphan")).status_code == 200

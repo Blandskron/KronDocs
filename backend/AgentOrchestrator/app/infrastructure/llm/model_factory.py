@@ -1,4 +1,4 @@
-"""Tenant-aware LLM adapter reusing Auth/RagDocsChat ai_router (AG-006).
+"""Tenant-aware LLM adapter reusing the RagDocsChat ai_router (AG-006).
 
 Supports Groq, local Ollama and OpenAI-compatible endpoints with:
 - SSRF validation (`validate_provider_base_url`)

@@ -9,7 +9,7 @@ Consulta la auditoría por operación y la [referencia HTTP](docs/REFERENCE.md).
 ```mermaid
 flowchart LR
     web["Vista previa, descarga o borrado"] --> access["API de acceso"]
-    access --> auth["Auth e identidad vigente"]
+    access --> auth["WorkspaceControl: identidad vigente"]
     access -->|"Permisos y referencias"| db[("PostgreSQL")]
     access -->|"Leer o retirar original"| volume[("Volumen documental")]
 ```

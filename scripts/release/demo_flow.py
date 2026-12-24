@@ -15,7 +15,7 @@ import psycopg
 from kroniam_login import sign_in
 from pypdf import PdfReader
 
-CONTROL = "workspace-control-service:8015"
+CONTROL = "workspace-control-service:8000"
 PEOPLE = ("synthetic-demo-owner@example.com", "synthetic-demo-observer@example.com")
 
 

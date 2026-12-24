@@ -192,8 +192,7 @@ def test_owner_audit_is_aggregate_and_nonmutating(engine):
             owners = ["42", "42", "unknown", "042", "0", "-1", "True", "synthetic-username", ""]
             connection.execute(text("INSERT INTO pg_temp.transfer_events VALUES (:owner)"), [{"owner": owner} for owner in owners])
             counts = dict(connection.execute(text(query.replace("public.transfer_events", "pg_temp.transfer_events"))).all())
-            assert counts == {"canonical_numeric_unverified": 2, "unresolved_unknown": 1,
-                              "noncanonical_numeric": 2, "noncanonical_other": 4}
+            assert counts == {"unresolved_unknown": 1, "without_current_account": 8}
             assert connection.scalars(text("SELECT owner_user_id FROM pg_temp.transfer_events")).all() == owners
         finally:
             transaction.rollback()

@@ -11,4 +11,4 @@ Lee las [instrucciones del ámbito](../../../backend/DocsTransfer/AGENTS.md) y a
 2. Conserva el orden de locks y el alcance de la función de referencias documentales.
 3. Verifica que el fallo del diario no repita ni bloquee la transferencia y que la limpieza conserve activos.
 4. Consulta el registro de auditoría antes de retomar trabajo: lista endpoints validados, hallazgos y riesgos residuales.
-5. Tras cambios de contrato ejecuta la suite `transfer-tests`, `tests/e2e_flow.py` y `npx playwright test transfers`; registra la evidencia en AUDIT.md.
+5. Tras cambios de contrato ejecuta la suite `transfer-tests` y `npx playwright test transfers`; registra la evidencia en AUDIT.md.

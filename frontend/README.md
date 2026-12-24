@@ -7,7 +7,7 @@ flowchart LR
     app["App, sesión y rutas"] --> pages["Páginas y widgets"]
     pages --> features["Controladores y adaptadores por función"]
     features --> shared["Cliente HTTP, sesión y Design System"]
-    shared --> api["APIs locales (8001–8019)"]
+    shared --> api["APIs locales (8002–8020)"]
 ```
 
 ## Desarrollo local

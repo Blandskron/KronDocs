@@ -26,7 +26,7 @@ def run(phase):
                 raise AssertionError(f"Synthetic persistence operation failed: {service} {route} ({response.status_code})")
             return response
 
-        person = request("workspace-control-service:8015", "GET", "/api/workspace/me/").json()
+        person = request("workspace-control-service:8000", "GET", "/api/workspace/me/").json()
         if phase == "prepare":
             uploaded = request("rag-document-embedding-service:8000", "POST", "/api/v1/documents/upload",
                                files={"file": ("synthetic-persistence.txt", b"Synthetic persistence sentinel 97 days.", "text/plain")},

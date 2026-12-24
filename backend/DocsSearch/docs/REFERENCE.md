@@ -3,14 +3,14 @@
 > Evidencia transversal fechada: [verificación de entrega](../../../docs/release/README.md). Runtime Python sin pip/ensurepip; comprobación del grafo durante el build, herramientas en test/audit. Los escaneos fechados anteriores conservan su valor histórico y no describen esta imagen.
 
 ## Overview
-DocsSearch es un microservicio basado en FastAPI que proporciona endpoints para la búsqueda, consulta y selección de documentos y sus fragmentos (chunks). Permite búsquedas avanzadas, obtención de detalles, paginación de resultados y selección de documentos para contexto de chat, integrándose en una arquitectura de microservicios con autenticación JWT y persistencia en PostgreSQL.
+DocsSearch es un microservicio basado en FastAPI que proporciona endpoints para la búsqueda, consulta y selección de documentos y sus fragmentos (chunks). Permite búsquedas avanzadas, obtención de detalles, paginación de resultados y selección de documentos para contexto de chat, integrándose en una arquitectura de microservicios con autenticación de KronIAM y persistencia en PostgreSQL.
 
 ## Features
 - Búsqueda avanzada de documentos con filtros y paginación
 - Consulta de detalles de documentos
 - Acceso a fragmentos (chunks) de documentos
 - Selección de documentos para contexto de chat
-- Endpoints autenticados vía JWT
+- Endpoints autenticados con KronIAM
 - Health checks
 - CORS para integración frontend
 
@@ -34,7 +34,7 @@ La búsqueda devuelve un extracto de hasta 360 caracteres del fragmento con mayo
 
 Los campos `metadata` y `processing_error` se retiraron del contrato público. El estado del documento sigue disponible en `status`. Un documento inexistente o inaccesible devuelve HTTP 404 en detalle y fragmentos. Una selección que incluya cualquiera de esos documentos o un documento sin procesar devuelve HTTP 400.
 
-Documentos y Studio consumen la búsqueda paginada. La herramienta `search_documents_fts` de AgentOrchestrator solicita hasta 20 resultados con el JWT del usuario. Documentos confirma la selección antes de abrir el chat. El detalle y los fragmentos son consultas independientes para clientes de API. La selección no persiste una conversación ni llama a un modelo.
+Documentos y Studio consumen la búsqueda paginada. La herramienta `search_documents_fts` de AgentOrchestrator solicita hasta 20 resultados con el token del usuario. Documentos confirma la selección antes de abrir el chat. El detalle y los fragmentos son consultas independientes para clientes de API. La selección no persiste una conversación ni llama a un modelo.
 
 Las respuestas llevan `Cache-Control: no-store`. El registro HTTP usa la plantilla de ruta, estado y duración. La indisponibilidad de conexión y los tiempos de espera de PostgreSQL devuelven 503. El pool conserva hasta `DB_POOL_MIN_SIZE` conexiones (1) y permite hasta `DB_POOL_MAX_SIZE` simultáneas (10). `DB_TIMEOUT_SECONDS` (30) limita por separado conexión, espera de pool y ejecución de cada sentencia. Estos ajustes de proceso admiten enteros entre 1 y 300.
 
@@ -80,7 +80,7 @@ Las respuestas llevan `Cache-Control: no-store`. El registro HTTP usa la plantil
 - `suggested_prompt`: str
 
 ## Authentication
-Las rutas documentales requieren un token de acceso de Auth en `Authorization: Bearer <token>`, con firma RSA válida, `user_id` entero positivo y `exp` entero vigente.
+Las rutas documentales requieren un token de acceso de KronIAM en `Authorization: Bearer <token>`.
 
 La búsqueda, el detalle, los fragmentos y la selección para el chat aplican la misma regla documental. El acceso puede venir de la propiedad, la administración del tenant, un grupo compartido, una asignación vigente o el rol de superadministrador. Si el documento pertenece a un tenant, el acceso por grupo también exige pertenecer a ese tenant. Las asignaciones canceladas o expiradas dejan de conceder acceso.
 
@@ -114,11 +114,11 @@ docker compose -f docker/docker-compose.yml up -d --build --wait document-search
 curl http://localhost:8004/api/v1/health/db
 ```
 
-Compose pasa las variables de búsqueda explícitamente. El chequeo de arranque verifica el acceso a PostgreSQL y a la clave pública JWT. CORS admite `http://localhost:3000` y `http://127.0.0.1:3000` por defecto. Configura `SEARCH_CORS_ORIGINS` como arreglo JSON si necesitas otro origen.
+Compose pasa las variables de búsqueda explícitamente. El chequeo de arranque verifica el acceso a PostgreSQL. CORS admite `http://localhost:3000` y `http://127.0.0.1:3000` por defecto. Configura `SEARCH_CORS_ORIGINS` como arreglo JSON si necesitas otro origen.
 
 Después de aplicar el esquema, Compose aprovisiona `document_search_runtime` mediante `search-db-role`. El rol solo puede leer las columnas necesarias de documentos, fragmentos y asignaciones. Los permisos por documento se aplican en el servicio. Define `SEARCH_DB_PASSWORD` en `.env` para cambiar la contraseña local. El contenedor se ejecuta con UID y GID 10005.
 
-Fuera de Compose, provisiona el rol con [el script SQL](../../../scripts/database/search/provision_role.sql) usando una cuenta administrativa y `SEARCH_DB_PASSWORD` en el entorno de `psql`. Instala `requirements.txt` desde este directorio, configura `DATABASE_URL` para el rol de lectura y `AUTH_JWT_PUBLIC_KEY_PATH`, y ejecuta `python -m uvicorn app.main:app --port 8004`. Para personalizar CORS en este modo, usa `CORS_ORIGINS`.
+Fuera de Compose, provisiona el rol con [el script SQL](../../../scripts/database/search/provision_role.sql) usando una cuenta administrativa y `SEARCH_DB_PASSWORD` en el entorno de `psql`. Instala `requirements.txt` desde este directorio, configura `DATABASE_URL` para el rol de lectura y `AUTH_IDENTITY_URL`, y ejecuta `python -m uvicorn app.main:app --port 8004`. Para personalizar CORS en este modo, usa `CORS_ORIGINS`.
 
 Con el servicio iniciado, ejecuta las pruebas de permisos, paginación y contrato HTTP sobre PostgreSQL y pgvector. La imagen de pruebas incluye HTTPX, pytest y Ruff. Las pruebas preparan registros sintéticos en una transacción, ejecutan las consultas con el rol de lectura y revierten los cambios al terminar.
 
@@ -166,4 +166,4 @@ Este proyecto está licenciado bajo los términos del archivo LICENSE del reposi
 
 ## Identidad vigente
 
-Antes de autorizar, el servicio valida el JWT y consulta el perfil actual de Auth en `AUTH_IDENTITY_URL` (Compose: `http://auth-service:8001/api/users/me/`; ejecución directa: loopback 8001). Usa grupos, membresías y privilegios actuales, incluidos sus alias heredados. Auth rechaza cuentas inactivas, eliminadas o con contraseña cambiada. Error de autenticación: 401; Auth indisponible o respuesta inválida: 503. No hay caché, proxies de entorno ni redirecciones del Bearer. El timeout de socket es de cinco segundos. Las pruebas unitarias simulan Auth; la verificación transversal comprueba revocación con Auth/PostgreSQL reales.
+La identidad viene de KronIAM a través de WorkspaceControl. El contrato común, sus respuestas 401, 403 y 503 y `AUTH_IDENTITY_URL` están en [Identidad y acceso](../../../docs/identidad.md).

@@ -209,7 +209,7 @@
               <span class="badge">Multiempresa</span>
               <h3>Control de acceso RBAC</h3>
               <p>
-                Identidad JWT RS256, roles de privilegios mínimos en PostgreSQL, aislamiento por empresa/área/grupo, registro inicial transaccional y Google Login OIDC opcional.
+                Acceso con KronIAM (OAuth 2.0 y PKCE), roles de privilegios mínimos en PostgreSQL y aislamiento por empresa, área y grupo.
               </p>
             </article>
 
@@ -874,7 +874,7 @@
                   <strong>12. Acceso y bootstrap inicial</strong>
                   <span class="gallery-theme-badge gallery-theme-badge--dark">Modo Oscuro</span>
                 </div>
-                <span>Identidad KronDocs <em>Floating Glass</em> en tema oscuro con bootstrap transaccional y JWT RS256.</span>
+                <span>Identidad KronDocs <em>Floating Glass</em> en tema oscuro, con acceso mediante KronIAM.</span>
               </figcaption>
             </figure>
 
@@ -898,7 +898,7 @@
                   <strong>12. Acceso y bootstrap inicial</strong>
                   <span class="gallery-theme-badge">Modo Claro</span>
                 </div>
-                <span>Bootstrap transaccional de la primera cuenta administradora, login JWT RS256 y Google OIDC opcional.</span>
+                <span>Acceso mediante KronIAM y primera cuenta administradora creada al instalar.</span>
               </figcaption>
             </figure>
           </div>
@@ -1011,7 +1011,7 @@ docker compose up -d --build</code></pre>
             </div>
             <div class="arch-layer">
               <h3>2. Identidad, Gobernanza y Auditoría</h3>
-              <p><code>WorkspaceControl</code> (<code>8020</code>): gobernanza de áreas, grupos documentales, configuración IA (Groq/Ollama) y <code>audit_logs</code>; identidad con soporte de <strong>KronIAM</strong> (OIDC / OAuth 2.0 PKCE S256 + RFC 7662) y transición compatible desde <code>Auth</code> (<code>8001</code>).</p>
+              <p><code>WorkspaceControl</code> (<code>8020</code>): gobernanza de áreas, grupos documentales, configuración IA (Groq/Ollama) y <code>audit_logs</code>; identidad con <strong>KronIAM</strong> (OIDC / OAuth 2.0 PKCE S256 + RFC 7662).</p>
             </div>
             <div class="arch-layer">
               <h3>3. Dominio Documental, RAG y Agentes (FastAPI + Deno Sandbox)</h3>

@@ -12,7 +12,7 @@ RagDocsEmbedding es un microservicio FastAPI que ingiere documentos para el sist
 - `GET /api/v1/health/db`: PostgreSQL y privilegios de `embedding_runtime`. Comprueba las columnas que el servicio lee y que puede insertar, actualizar y reemplazar fragmentos. El contenido de los fragmentos no es legible para este rol, por diseño. Si algo falla responde `503` y registra el tipo y el SQLSTATE, sin SQL.
 - `GET /api/v1/health/ai`: comprueba que existen los archivos del modelo E5 (`config.json`, `modules.json`, `model.safetensors` y `tokenizer.json`) y que está el binario de Tesseract, sin cargar los pesos. Si falta algo responde `503`.
 
-### Documentos (JWT de Auth)
+### Documentos (token de KronIAM)
 - `POST /api/v1/documents/upload`: sube un documento (multipart).
   - **Campos:** `file`, `metadata` (JSON opcional, hasta 64 KiB) y `process` (por defecto `true`).
   - **Cabecera opcional:** `Idempotency-Key`. Con la misma clave y el mismo propietario, o con el mismo `content_sha256`, devuelve el documento existente.
@@ -55,7 +55,7 @@ Los esquemas completos están en `/openapi.json`.
 - `BatchImportResponse`: `batch_id`, `created`, `reused`, `rejected`, `failed` e `items` (`path_rel`, `status` ∈ `created`, `reused`, `rejected`, `failed`, `document_id` y `reason`).
 
 ## Authentication
-Las rutas documentales requieren un JWT de acceso de Auth con firma RSA válida, `user_id` entero positivo y `exp` entero vigente. Cargar, por archivo o por lote, requiere el permiso activo `upload_documents`, administración del tenant activo o acceso de superadministrador. Google Drive reenvía el JWT del usuario y se rige por la misma regla.
+Las rutas documentales requieren un token de acceso de KronIAM. Cargar, por archivo o por lote, requiere el permiso activo `upload_documents`, administración del tenant activo o acceso de superadministrador. Google Drive reenvía el token del usuario y se rige por la misma regla.
 
 El propietario, los administradores del tenant documental y quienes tengan `manage_documents` en ese tenant activo pueden procesar y reindexar. Los superadministradores tienen acceso global. Compartir un grupo da acceso al estado dentro del tenant, sin conceder permiso de reindexación. Las columnas de propiedad y tenant tienen prioridad sobre los metadatos históricos. La sincronización de carpetas exige administración del tenant activo o superadministrador.
 
@@ -88,9 +88,9 @@ curl http://localhost:8003/api/v1/health/db
 curl http://localhost:8003/api/v1/health/ai
 ```
 
-Compose pasa las variables de ingesta explícitamente y comprueba el acceso a PostgreSQL y a la clave JWT pública antes de declarar el servicio sano. CORS admite `http://localhost:3000` y `http://127.0.0.1:3000` por defecto, con los métodos `GET` y `POST` y las cabeceras `Authorization`, `Content-Type`, `Idempotency-Key` y `X-CSRFToken`. Para otro origen, configura `EMBEDDING_CORS_ORIGINS` como arreglo JSON.
+Compose pasa las variables de ingesta explícitamente y comprueba el acceso a PostgreSQL antes de declarar el servicio sano. CORS admite `http://localhost:3000` y `http://127.0.0.1:3000` por defecto, con los métodos `GET` y `POST` y las cabeceras `Authorization`, `Content-Type`, `Idempotency-Key` y `X-CSRFToken`. Para otro origen, configura `EMBEDDING_CORS_ORIGINS` como arreglo JSON.
 
-`MAX_CHUNK_SIZE` y `CHUNK_OVERLAP` se expresan en caracteres. El tamaño debe ser positivo y el solapamiento debe estar entre cero y el tamaño del fragmento menos uno. Fuera de Compose, ejecuta desde este directorio con las dependencias instaladas. Configura `DATABASE_URL`, `DOCUMENT_STORAGE_BASE_PATH` y `AUTH_JWT_PUBLIC_KEY_PATH` en el entorno o en el `.env` del servicio, y `E5_MODEL_DIR` si los pesos no están en `/opt/e5-model`. Inicia con `python -m uvicorn app.main:app --port 8003`.
+`MAX_CHUNK_SIZE` y `CHUNK_OVERLAP` se expresan en caracteres. El tamaño debe ser positivo y el solapamiento debe estar entre cero y el tamaño del fragmento menos uno. Fuera de Compose, ejecuta desde este directorio con las dependencias instaladas. Configura `DATABASE_URL`, `DOCUMENT_STORAGE_BASE_PATH` y `AUTH_IDENTITY_URL` en el entorno o en el `.env` del servicio, y `E5_MODEL_DIR` si los pesos no están en `/opt/e5-model`. Inicia con `python -m uvicorn app.main:app --port 8003`.
 
 Compose provisiona el rol `embedding_runtime` después del esquema. El servicio puede registrar documentos, actualizar su estado y reemplazar sus fragmentos. Para cambiar su contraseña local, configura `EMBEDDING_DB_PASSWORD` y vuelve a ejecutar el comando de arranque.
 
@@ -118,11 +118,7 @@ Con el servicio levantado, ejecuta la suite en su imagen de pruebas, que tiene 1
 docker compose -f docker/docker-compose.yml run --build --rm embedding-tests
 ```
 
-El recorrido E2E usa login real de Auth, el servicio en ejecución, E5 y OCR: carga, 415, permisos, estado, reindexación, lote, rutas desactivadas y CORS. Crea y retira un tenant y tres usuarios sintéticos, e imprime `CLEANUP_FILE` por cada original que debes borrar de `documents/`. Nunca lo ejecutes contra producción.
-
-```sh
-docker compose -f docker/docker-compose.yml run --rm --no-deps embedding-tests python tests/e2e_flow.py
-```
+La demo de entrega recorre la carga, el procesamiento con E5 y la reindexación con KronIAM real ([verificación de entrega](../../../docs/release/README.md)).
 
 ### Verificación de la imagen
 
@@ -182,6 +178,4 @@ Solo ese código garantiza que el rechazo no creó ningún documento. Otros conf
 
 ## Identidad vigente
 
-Antes de autorizar, el servicio valida el JWT y consulta el perfil actual en `AUTH_IDENTITY_URL` de Auth. En Compose es `http://auth-service:8001/api/users/me/`; en ejecución directa, loopback 8001. Usa los grupos, membresías y privilegios actuales, incluidos sus alias heredados.
-
-Auth rechaza las cuentas inactivas, eliminadas o con contraseña cambiada. Un error de autenticación responde 401, y Auth no disponible o una respuesta inválida responden 503. No hay caché, ni proxies de entorno, ni redirecciones del Bearer, y el timeout de socket es de cinco segundos. Las pruebas unitarias simulan Auth; el E2E y la verificación transversal comprueban la identidad con Auth y PostgreSQL reales.
+La identidad viene de KronIAM a través de WorkspaceControl. El contrato común, sus respuestas 401, 403 y 503 y `AUTH_IDENTITY_URL` están en [Identidad y acceso](../../../docs/identidad.md).

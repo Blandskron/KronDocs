@@ -67,6 +67,8 @@ def database():
     if not url:
         pytest.skip("WORKSPACE_TEST_DATABASE_URL is required for PostgreSQL tests.")
     engine = create_engine(url)
+    if not (engine.url.database or "").startswith("plat_"):
+        raise RuntimeError("These tests empty the database: use a disposable plat_* one.")
     clean = "TRUNCATE public.tenants, public.workspace_principals, public.audit_logs CASCADE"
     with engine.begin() as connection:
         connection.execute(text(clean))

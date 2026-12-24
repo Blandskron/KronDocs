@@ -1,6 +1,8 @@
 # Validación de KronIAM 1.0.0 en KronDocs
 
-22 de diciembre de 2026 · [Plan de migración](roadmaps/kroniam/README.md) · [Contrato de la versión](https://github.com/Blandskron/KronIAM/blob/v1.0.0/docs/guias/contrato.md) · [Importación](https://github.com/Blandskron/KronIAM/blob/v1.0.0/docs/guias/importar.md)
+> Evidencia histórica, anterior a la retirada de Auth. Describe el proyecto en `90ab8e5`. El funcionamiento vigente está en [Identidad y acceso](identidad.md).
+
+22 de diciembre de 2026 · [Plan de migración](https://github.com/Blandskron/KronDocs/blob/90ab8e5/docs/roadmaps/kroniam/README.md) · [Contrato de la versión](https://github.com/Blandskron/KronIAM/blob/v1.0.0/docs/guias/contrato.md) · [Importación](https://github.com/Blandskron/KronIAM/blob/v1.0.0/docs/guias/importar.md)
 
 **Decisión**. Mantener `AUTH_PROVIDER=legacy` y `VITE_AUTH_PROVIDER=legacy`. La validación de identidad permite continuar las pruebas aisladas. El corte general y la eliminación de Auth siguen bloqueados. La implementación evaluada quedó recogida en `63ec5a8` a partir de `48cc7ea`.
 
@@ -30,7 +32,7 @@ Se usaron Chromium, Playwright, la SPA compilada servida en 127.0.0.1:3000 y las
 
 | Prueba | Estado | Evidencia |
 | --- | --- | --- |
-| Claim obligatorio y privilegios | Pasa | [Suite de límites](../scripts/ci/test_kroniam_boundaries.py) con introspección simulada en 13 servicios. Se probaron superadmin, SUPERADMIN, comodín y flags inyectados, falta de issuer, audience, organization, sub o exp y configuración incompleta. WorkspaceControl consulta el principal por (iss, sub) y filtra membresías. |
+| Claim obligatorio y privilegios | Pasa | [Suite de límites](https://github.com/Blandskron/KronDocs/blob/90ab8e5/scripts/ci/test_kroniam_boundaries.py) con introspección simulada en 13 servicios. Se probaron superadmin, SUPERADMIN, comodín y flags inyectados, falta de issuer, audience, organization, sub o exp y configuración incompleta. WorkspaceControl consulta el principal por (iss, sub) y filtra membresías. |
 | Empresas A y B | Pasa | PostgreSQL temporal con el mismo sujeto en dos empresas y un tercer recurso de otro dueño. Las consultas reales de DocsAccess para leer y borrar, DocsSearch para buscar, DocsLibrary, DocsTransfer y DocsExport solo devolvieron el recurso propio de la empresa activa. Se probaron filtros de repositorio, sin ejecutar un borrado destructivo. |
 | Todas las operaciones HTTP de los 13 servicios | No probada | Los 13 verificadores pasaron la matriz de claims. Solo cinco repositorios ejecutaron consultas multitenant. Queda verificar cada operación aplicable por HTTP con el mapeo real de principal y tenant. |
 | Regresión | Pasa | 23 casos de límites y migración con PostgreSQL sintético. Ruff F401, F841 y E721 sin hallazgos en archivos revisados. Frontend con format, lint, typecheck, format:check, 205 tests y build correctos. Las pruebas de jose rechazan clave ajena, issuer, audiencia, nonce, organización o expiración inválidos. |
@@ -46,4 +48,4 @@ Se usaron Chromium, Playwright, la SPA compilada servida en 127.0.0.1:3000 y las
 1. Usar un volumen vacío, un issuer fijo de loopback y la imagen por digest. Registrar los retornos y la audiencia del manifiesto. Configurar KRONIAM_ISSUER, KRONIAM_AUDIENCE, KRONIAM_CLIENT_ID y KRONIAM_CLIENT_SECRET_FILE en el backend y los valores públicos correspondientes en la SPA. Usar los identificadores emitidos por la instalación. Nunca exponer el secreto API a la web.
 2. Desde la raíz, con KI_TEST_DATABASE_URL dirigido exclusivamente al PostgreSQL sintético, ejecutar `python -m pytest -q scripts/ci/test_kroniam_boundaries.py scripts/migration/test_export_auth_users_for_kroniam.py`. Sin esa variable se omiten las cinco pruebas de repositorio. Desde frontend ejecutar `npm test` y `npm run build`.
 3. Ejecutar `python scripts/migration/export_auth_users_for_kroniam.py --jsonl personas.jsonl` con DATABASE_URL sintética. Proteger salida y resultados fuera de Git. Ensayar import-users con origen estable y --dry-run antes de importar. Convertir la salida con `--import-results resultados.jsonl --issuer URL --output mapa.json`. Revisar `--reconcile-mapping mapa.json` sin --apply. Bloquear conflictos, duplicados y cuentas sin empresa.
-4. Repetir los pasos de la matriz con dos usuarios independientes. Ante errores, conservar legacy como autoridad única y aislar el despliegue de ensayo. La [fase 1](roadmaps/kroniam/KI-12.md) mantiene pendientes la línea base legacy, el inventario operativo completo y la aprobación de objetivos.
+4. Repetir los pasos de la matriz con dos usuarios independientes. Ante errores, conservar legacy como autoridad única y aislar el despliegue de ensayo. La [fase 1](https://github.com/Blandskron/KronDocs/blob/90ab8e5/docs/roadmaps/kroniam/KI-12.md) mantiene pendientes la línea base legacy, el inventario operativo completo y la aprobación de objetivos.

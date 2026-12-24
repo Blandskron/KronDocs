@@ -1,10 +1,10 @@
 # Esquema y operación de PostgreSQL
 
-`run_all.sql` coordina el esquema compartido; Django gestiona identidad/sesión de Auth. No ejecutar migraciones individuales fuera del orden y las condiciones documentadas por su servicio. [Auth](../../../backend/Auth/README.md) y [reglas del repositorio](../../../AGENTS.md).
+`run_all.sql` coordina el esquema compartido; KronIAM gestiona las cuentas en su propia base. No ejecutar migraciones individuales fuera del orden y las condiciones documentadas por su servicio. [Identidad y acceso](../../../docs/identidad.md) y [reglas del repositorio](../../../AGENTS.md).
 
 ## Activación vigente
 
-El arranque final activa por defecto asignaciones, áreas/documentos y jerarquía desde `run_all.sql`. Después de `auth-migrate`, el job `tenant-integrity` ejecuta `migrations/006_tenant_user_links.sql` y solo entonces arranca Auth HTTP. La referencia a identidad no puede ejecutarse antes de Django. Las secciones siguientes detallan las restricciones y los comandos versionados 003–006.
+El arranque final activa por defecto asignaciones, áreas/documentos y jerarquía desde `run_all.sql`, junto con las personas (`migrations/009_workspace_principals.sql`) y su vínculo con las membresías (`010_tenant_principal_links.sql`). Las secciones siguientes detallan las restricciones.
 
 Para actualizar datos existentes: respaldar PostgreSQL/documentos/claves de forma coherente, detener escritores, ejecutar el preflight sobre el esquema anterior y revisar todos sus conteos antes de reconstruir/levantar Compose. No se reparan ni reasignan históricos automáticamente. Si el preflight detecta referencias inconsistentes, ciclos o profundidad no demostrada, resolverlas con una disposición explícita antes de activar el nuevo arranque. DDL verifica deriva y falla sin reemplazar restricciones inesperadas. El borrado de usuario retira membresías/asignaciones y conserva documentos históricos; suspender conserva configuración. El borrado de área/empresa conserva documentos y storage mediante las acciones documentadas abajo.
 
@@ -12,7 +12,7 @@ La [verificación de entrega](../../../docs/release/README.md) ejecuta preflight
 
 ## Preflight multiempresa — PLAT-001A
 
-Después de cargar el esquema y las migraciones de Auth, el preflight consulta una instantánea repeatable-read, read-only, con timeout de sentencia de 30 s y espera de locks de 5 s. Devuelve un objeto JSON versión 1 con trece conteos, suma `issues` y `requires_review`. No escribe, repara, elimina ni devuelve IDs/nombres/metadata. No se ejecuta automáticamente durante bootstrap ni solicita nuevas concesiones para roles de servicio.
+Después de cargar el esquema, el preflight consulta una instantánea repeatable-read, read-only, con timeout de sentencia de 30 s y espera de locks de 5 s. Devuelve un objeto JSON versión 1 con trece conteos, suma `issues` y `requires_review`. No escribe, repara, elimina ni devuelve IDs/nombres/metadata. No se ejecuta automáticamente durante bootstrap ni solicita nuevas concesiones para roles de servicio.
 
 Desde la raíz, contra el PostgreSQL de la configuración elegida:
 
@@ -26,7 +26,7 @@ El comando Compose usa las credenciales de desarrollo de `database-schema`. Fuer
 | --- | --- |
 | area/membership/group/document tenant_missing | Empresa referenciada ausente; tenant nulo de documento global sigue admitido. |
 | area_parent_invalid, membership_area_invalid, document_area_invalid | Referencia ausente o de otra empresa. Un documento con área y sin empresa requiere revisión. |
-| membership_user_missing | No coincide con un ID canónico de Auth (`id::text`), incluidos usuarios eliminados. No presume una reparación ni borra historia. |
+| membership_user_missing | No coincide con una persona de `workspace_principals`. No presume una reparación ni borra historia. |
 | permission_group_missing, assignment_group_invalid | Grupo inexistente o asignación en otra empresa. |
 | assignment_without_membership | Falta la membresía de ese usuario en esa misma empresa; no exige que esté activa para conservar una asignación deshabilitada. |
 | area_cycle_reachable | Áreas que llegan a un ciclo, incluidos sus descendientes; no es el número de ciclos. |
@@ -38,18 +38,18 @@ El código de éxito de psql solo confirma que la consulta terminó: revisar `re
 
 | Frontera | Escritores actuales y contrato que debe conservarse |
 | --- | --- |
-| Empresas, áreas, membresías y grupos | Auth: `users/views.py`, serializadores `TenantScopedSerializer`/provision y modelos no gestionados. API impide cambiar empresa y valida relaciones; asignaciones/borrado de membresía comparten lock. SQL todavía permite cruces/ciclos. |
-| Permisos y asignaciones de grupos | Auth administra permisos y exige membresía al asignar. Helpers de otros servicios leen esas relaciones; no son sus escritores funcionales. |
+| Empresas, áreas, membresías y grupos | WorkspaceControl. La API impide cambiar empresa y valida relaciones; asignaciones/borrado de membresía comparten lock. SQL todavía permite cruces/ciclos. |
+| Permisos y asignaciones de grupos | WorkspaceControl administra permisos y exige membresía al asignar. Helpers de otros servicios leen esas relaciones; no son sus escritores funcionales. |
 | Documento, empresa y área | Ingesta estampa identidad/empresa/área en `DocumentWriterPg.create`; el bootstrap también recupera columnas desde metadata heredada. Borrados de áreas/empresas y sus acciones FK afectan estas referencias. Documentos globales sin área siguen siendo válidos. |
 | SQL operativo y pruebas | `run_all.sql`, provisionadores, sondas y fixtures escriben tablas compartidas. Deben revisarse junto con los contratos; no retirar pruebas de datos heredados para ocultar una incompatibilidad. |
 
 Las restricciones vigentes usan claves compuestas por empresa para padre de área, área de membresía/documento y grupo de asignación, y una FK de asignación a membresía. Conservan documentos al borrar áreas/empresas y retiran las asignaciones al borrar membresías. Las secciones siguientes explican su aplicación, repetibilidad y acciones de borrado.
 
-La jerarquía usa coordinación concurrente por versión de tenant; la identidad tipada de membresía se aplica después de Django. Ningún reporte autoriza cambiar históricos: inventariar fuera de Git, decidir cualquier reparación explícitamente, respaldar y verificar el esquema resultante. La verificación de entrega prueba los escritores y las carreras con logins reales.
+La jerarquía usa coordinación concurrente por versión de tenant. Ningún reporte autoriza cambiar históricos: inventariar fuera de Git, decidir cualquier reparación explícitamente, respaldar y verificar el esquema resultante. La verificación de entrega prueba los escritores y las carreras con logins reales.
 
 ## Validación sintética
 
-Solo en un proyecto/DB de pruebas dedicado con Auth inicializado:
+Solo en un proyecto/DB de pruebas dedicado:
 
 ```sh
 docker compose --env-file .env.example -p <proyecto-aislado> -f docker/docker-compose.yml run --rm --no-deps database-schema psql -h postgres -U postgres -d documents_db -X -q -v ON_ERROR_STOP=1 -f /schema/tests/tenant_preflight.sql
@@ -67,9 +67,9 @@ Con respaldo y escritores detenidos, ejecutar primero el preflight y revisar cua
 docker compose -f docker/docker-compose.yml run --rm --no-deps database-schema psql -h postgres -U postgres -d documents_db -v ON_ERROR_STOP=1 -f /schema/migrations/003_tenant_assignments.sql
 ```
 
-La migración 004 añade áreas/documentos y se describe abajo. El arranque vigente incluye sus restricciones en run_all.sql; revisar históricos antes de actualizar. Auth ya verifica empresa/membresía y serializa asignación/borrado de membresía; esta capa impide también SQL directo inconsistente. Otros servicios solo leen estas asignaciones. Las carreras pueden producir 23503: consumidores que activen la migración deben tratarlo como conflicto y recargar, sin reintento ciego. Auth e ingesta traducen los conflictos conocidos según la sección siguiente; la activación general y la validación integral están comprobadas en la evidencia de entrega.
+La migración 004 añade áreas/documentos y se describe abajo. El arranque vigente incluye sus restricciones en run_all.sql; revisar históricos antes de actualizar. WorkspaceControl ya verifica empresa/membresía y serializa asignación/borrado de membresía; esta capa impide también SQL directo inconsistente. Otros servicios solo leen estas asignaciones. Las carreras pueden producir 23503: consumidores que activen la migración deben tratarlo como conflicto y recargar, sin reintento ciego. WorkspaceControl e ingesta traducen los conflictos conocidos según la sección siguiente; la activación general y la validación integral están comprobadas en la evidencia de entrega.
 
-Las pruebas de test_tenant_assignments.py usan una DB separada cuyo nombre empieza por plat_assignments_, login real auth_runtime, bloqueos observados en pg_stat_activity y ambos órdenes entre inserción y borrado de grupo/membresía. Verifican repetibilidad, rechazo de deriva y preservación de datos ante preflight fallido. Nunca apuntarlas a documents_db; CI crea y elimina su DB sintética.
+Las pruebas de test_tenant_assignments.py usan una DB separada cuyo nombre empieza por plat_assignments_, login real workspace_control_runtime, bloqueos observados en pg_stat_activity y ambos órdenes entre inserción y borrado de grupo/membresía. Verifican repetibilidad, rechazo de deriva y preservación de datos ante preflight fallido. Nunca apuntarlas a documents_db; CI crea y elimina su DB sintética.
 
 ## Áreas y documentos — segundo incremento PLAT-001B
 
@@ -85,9 +85,9 @@ Las áreas padre y de membresía usan SET NULL únicamente en la referencia opci
 
 Se conserva y verifica el SET NULL original de owner_area_id. La FK compuesta documental usa NO ACTION diferido porque PostgreSQL 16 no permite SET NULL en una FK que contiene una columna generada; las acciones originales limpian las referencias antes de comprobar el estado final. Así, borrar área conserva empresa/documento; borrar empresa conserva documento/propietario/storage y deja empresa/área nulas. No se añade función privilegiada ni permisos nuevos. [Columnas generadas](https://www.postgresql.org/docs/16/ddl-generated-columns.html) y [FK, MATCH FULL y diferibilidad](https://www.postgresql.org/docs/16/sql-createtable.html).
 
-Auth devuelve 409 saneado solo para las violaciones conocidas de estas relaciones (también asignaciones); otros errores conservan su manejo. OpenAPI documenta ese conflicto. Ingesta revierte flush/commit, devuelve ConflictError/HTTP409 y la capa de carga retira el storage recién creado. No repite cargas ni inicia procesamiento tras el conflicto. Drive reconoce solo el 409 document_relation_changed como rechazo sin creación, tras rollback y compensación; respuestas downstream no clasificadas conservan revisión por incertidumbre.
+WorkspaceControl devuelve 409 saneado solo para las violaciones conocidas de estas relaciones (también asignaciones); otros errores conservan su manejo. OpenAPI documenta ese conflicto. Ingesta revierte flush/commit, devuelve ConflictError/HTTP409 y la capa de carga retira el storage recién creado. No repite cargas ni inicia procesamiento tras el conflicto. Drive reconoce solo el 409 document_relation_changed como rechazo sin creación, tras rollback y compensación; respuestas downstream no clasificadas conservan revisión por incertidumbre.
 
-Pruebas nuevas: doce casos PostgreSQL/Auth (API con actor sintético y login DB real), seis de ingesta con embedding_runtime/auth_runtime y carreras entre carga y borrado en ambos órdenes. Comprueban nulos válidos/indebidos, conservación documental al borrar por SQL/HTTP, rollback y sesión reutilizable, atomicidad combinada, deriva de FK/columna generada y bloqueo real observado. El arnés local liviano ejecuta el código real de ingesta sin OCR/IA; CI usa su imagen de pruebas completa. La FK por sí sola permite ciclos del mismo tenant; la migración siguiente añade su protección.
+Pruebas nuevas: casos PostgreSQL con login DB real y seis de ingesta con embedding_runtime/workspace_control_runtime y carreras entre carga y borrado en ambos órdenes. Comprueban nulos válidos/indebidos, conservación documental al borrar por SQL/HTTP, rollback y sesión reutilizable, atomicidad combinada, deriva de FK/columna generada y bloqueo real observado. El arnés local liviano ejecuta el código real de ingesta sin OCR/IA; CI usa su imagen de pruebas completa. La FK por sí sola permite ciclos del mismo tenant; la migración siguiente añade su protección.
 
 ## Jerarquía concurrente — primer incremento PLAT-001C
 
@@ -101,28 +101,16 @@ El preflight rechaza ciclos existentes y cadenas cuyo final no demuestra en 256 
 
 Las áreas conservan movimientos y separación del padre. Su identidad y empresa son inmutables; cada padre debe existir previamente en la misma empresa, por lo que los importadores deben insertar padres antes que hijos. El trigger BEFORE comprueba los ancestros con UNION, que termina incluso frente a un ciclo heredado. La eliminación de una relación no puede crear ciclos y respeta los SET NULL/cascadas existentes. Se conservan documentos, propietario histórico y storage al borrar áreas/empresas.
 
-Cada relación nueva o modificada con padre incrementa `tenants.area_revision` en la misma transacción, antes de consultar ancestros. Ese UPDATE serializa cambios de topología de una empresa; empresas distintas usan filas distintas. También actualiza `tenants.updated_at` por el trigger existente. El contador es interno: no se añade al modelo/API ni necesita permisos nuevos. La función es VOLATILE, SECURITY INVOKER, con search_path fijado y EXECUTE público revocado; usa los permisos existentes de Auth. Los operadores que escriban áreas directamente necesitan SELECT de áreas y UPDATE de tenants; no ampliar roles lectores para ello.
+Cada relación nueva o modificada con padre incrementa `tenants.area_revision` en la misma transacción, antes de consultar ancestros. Ese UPDATE serializa cambios de topología de una empresa; empresas distintas usan filas distintas. También actualiza `tenants.updated_at` por el trigger existente. El contador es interno: no se añade al modelo/API ni necesita permisos nuevos. La función es VOLATILE, SECURITY INVOKER, con search_path fijado y EXECUTE público revocado; usa los permisos existentes de WorkspaceControl. Los operadores que escriban áreas directamente necesitan SELECT de áreas y UPDATE de tenants; no ampliar roles lectores para ello.
 
 Repetir el bootstrap base y la activación conserva los campos documentales de contenido, identidad y storage. El bootstrap existente sí modifica `documents.updated_at` mediante sus UPDATE de normalización; una comparación de conservación debe distinguir esa marca temporal. La migración 005 no normaliza documentos ni repara históricos.
 
-En Read Committed, las consultas VOLATILE posteriores a la espera ven el cambio confirmado del primer escritor. En Repeatable Read/Serializable el UPDATE real del contador rechaza al contendiente con snapshot anterior mediante 40001. Un mero lock sin cambio de versión no ofrece esa garantía. Véanse [visibilidad de funciones](https://www.postgresql.org/docs/16/xfunc-volatility.html) y [aislamiento](https://www.postgresql.org/docs/16/transaction-iso.html). Pueden producirse deadlocks con otras mutaciones: PostgreSQL aborta una transacción y no se hace reintento implícito. Auth devuelve 409 saneado para ciclos/identidad inmutable y SQLSTATE 40001/40P01/55P03; revisar una relación válida y recargar antes de una nueva mutación. Errores desconocidos conservan su manejo.
+En Read Committed, las consultas VOLATILE posteriores a la espera ven el cambio confirmado del primer escritor. En Repeatable Read/Serializable el UPDATE real del contador rechaza al contendiente con snapshot anterior mediante 40001. Un mero lock sin cambio de versión no ofrece esa garantía. Véanse [visibilidad de funciones](https://www.postgresql.org/docs/16/xfunc-volatility.html) y [aislamiento](https://www.postgresql.org/docs/16/transaction-iso.html). Pueden producirse deadlocks con otras mutaciones: PostgreSQL aborta una transacción y no se hace reintento implícito. WorkspaceControl devuelve 409 saneado para ciclos/identidad inmutable y SQLSTATE 40001/40P01/55P03; revisar una relación válida y recargar antes de una nueva mutación. Errores desconocidos conservan su manejo.
 
-`tests/test_tenant_hierarchy.py` exige DB `plat_hierarchy_*` sintética, logins postgres/auth_runtime de prueba, bootstrap y migración 005. CI copia cuerpo/prueba a `/tmp/tenant-hierarchy.sql` y `/tmp/test_tenant_hierarchy.py` en Auth, ejecuta con POSTGRES_DB/PLAT_TEST_DATABASE apuntando a esa DB y retira la base al terminar. Son 19 pruebas: movimientos/ciclos/identidad, carreras observadas en los tres aislamientos y rollback, empresas independientes, conservación documental, HTTP 409/conexión reutilizable, repetibilidad, permisos, deriva e historia corrupta/profunda sin reparación. Las fixtures rotas se revierten dentro de su transacción. La entrega final valida también identidad Auth, Drive y activación transversal con las suites y el recorrido reproducibles.
+`tests/test_tenant_hierarchy.py` exige DB `plat_hierarchy_*` sintética, logins postgres/workspace_control_runtime de prueba, bootstrap y migración 005. CI la ejecuta en `workspace-control-tests` con PLAT_TEST_DATABASE apuntando a esa DB y retira la base al terminar. Comprueba movimientos/ciclos/identidad, carreras observadas en los tres aislamientos y rollback, empresas independientes, conservación documental, repetibilidad, permisos, deriva e historia corrupta/profunda sin reparación. Las fixtures rotas se revierten dentro de su transacción. La entrega final valida también identidad, Drive y activación transversal con las suites y el recorrido reproducibles.
 
-## Identidad Auth y membresías — segundo incremento PLAT-001C
+## Personas y membresías
 
-`migrations/006_tenant_user_links.sql` activa las restricciones anteriores y vincula las membresías a Auth. Se ejecuta **después de las migraciones Django**, como operador del esquema, con respaldo, preflight revisado y escritores detenidos. No se incluye en run_all.sql porque Auth todavía no existe en ese paso; Compose la ejecuta automáticamente con tenant-integrity después de Django.
+`workspace_principals` contiene una fila por persona, identificada por emisor y `sub`. `migrations/010_tenant_principal_links.sql` vincula las membresías con esa tabla mediante una clave foránea y retira la columna y las restricciones que dependían de `auth_user`. Ambas migraciones forman parte de `run_all.sql` y se pueden repetir.
 
-```sh
-docker compose -f docker/docker-compose.yml run --rm --no-deps database-schema psql -h postgres -U postgres -d documents_db -v ON_ERROR_STOP=1 -f /schema/migrations/006_tenant_user_links.sql
-```
-
-El `user_id` textual conserva modelo/API y lectores existentes. Una columna interna STORED `auth_user_id bigint` calcula el entero solo para IDs decimales positivos canónicos de hasta diez dígitos; una CHECK impide los casos restantes y una FK validada exige la cuenta real de `auth_user`. La columna no puede sobrescribirse desde SQL ni se publica en el DTO. El tipo bigint evita overflow durante la conversión de entradas de diez dígitos; el destino sigue siendo el ID integer de Django. No se modifica la definición/propiedad de tablas Django ni se conceden privilegios nuevos. Un índice B-tree de la referencia limita el coste de localizar membresías al borrar cuentas. [Columnas generadas](https://www.postgresql.org/docs/16/ddl-generated-columns.html), [FK y acciones de borrado](https://www.postgresql.org/docs/16/ddl-constraints.html).
-
-ON DELETE CASCADE retira todas las membresías de una cuenta eliminada; la FK de asignación a membresía retira las asignaciones de grupos. Conserva grupos, documentos, propietario histórico y storage. Deshabilitar cuenta o membresía conserva su configuración. La FK serializa inserción de membresía y borrado de usuario: si el borrado gana se rechaza la inserción; si la inserción confirma primero, el borrado posterior elimina esa membresía. Auth valida el ID existente con 400 y traduce la desaparición concurrente a 409 saneado; no repite mutaciones.
-
-La migración toma locks antes de consultar datos, espera hasta cinco segundos y limita cada sentencia a 60 s. Un huérfano o ID no canónico aborta con un conteo sin IDs: inventariar y decidir su disposición fuera de Git; no se borra ni normaliza historia automáticamente. Una columna STORED puede reescribir la tabla: reservar ventana/capacidad. Se verifican tipos de identidad, expresión generada, CHECK/FK validada, cuatro triggers de FK activos e índice; una FK adicional sobre la identidad o una definición inesperada exige revisar la deriva. Cualquier fallo revierte todo el incremento combinado.
-
-No reutilizar IDs Auth eliminados ni reiniciar la secuencia al importar/restaurar cuentas: documentos y otros históricos conservan esos IDs intencionalmente. Las altas normales usan la secuencia existente; la FK no bloquea una reutilización manual privilegiada. Restaurar un conjunto coherente de identidad/documentos y conservar el avance de secuencia según la guía de operación de Auth. No convertir esta restricción en una FK de documentos a usuarios: su historia debe sobrevivir a la baja.
-
-`tests/test_tenant_user_links.py` usa una DB `plat_identity_*` dedicada con Django migrado y credenciales sintéticas postgres/auth_migrate/auth_runtime. CI la prepara, ejecuta 18 casos y repite bootstrap/provisión/migraciones/activación antes de retirarla. Cubre baja SQL/HTTP y sesión Auth, suspensión, referencias canónicas, concurrencia con esperas observadas y rollback, primera activación con datos, preservación documental y deriva sin reparación. Las fixtures rotas se revierten. La suite general Auth suma 40 pruebas. La evidencia de Drive, despliegue general y consumidores del conjunto se conserva en docs/release/.
+En una instalación que venía de Auth, la migración 009 copia sus cuentas como personas históricas para que los documentos conserven su dueño. Las tablas `auth_*` no se modifican ni se borran y los roles de los servicios pierden el acceso a ellas. Un identificador de persona no se reutiliza. No conviertas esta relación en una clave foránea de documentos a personas: su historia debe sobrevivir a la baja.

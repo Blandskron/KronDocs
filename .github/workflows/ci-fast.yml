@@ -136,7 +136,7 @@ jobs:
           for name, (role, provisioner, own) in domain.items():
               env = services[name]["environment"]
               assert set(env) == common | own, (name, set(env) ^ (common | own))
-              assert env["AUTH_IDENTITY_URL"] == "http://workspace-control-service:8015/api/workspace/me/", name
+              assert env["AUTH_IDENTITY_URL"] == "http://workspace-control-service:8000/api/workspace/me/", name
               assert env["DATABASE_URL"] == f"postgresql+psycopg://{role}@postgres:5432/documents_db", name
               assert json.loads(env["CORS_ORIGINS"]) == origins, name
               depends(name, provisioner, "service_completed_successfully")
@@ -220,7 +220,7 @@ jobs:
           services = json.loads(Path("/tmp/blandskron-compose-optional.json").read_text())["services"]
           for name in ("agent-orchestrator-service", "knowledge-studio-service"):
               identity = services[name]["environment"]["AUTH_IDENTITY_URL"]
-              assert identity == "http://workspace-control-service:8015/api/workspace/me/", name
+              assert identity == "http://workspace-control-service:8000/api/workspace/me/", name
           ollama = services["ollama"]
           assert str(ollama["ports"][0]["published"]) == "11435"
           assert ollama["ports"][0]["host_ip"] == "127.0.0.1"

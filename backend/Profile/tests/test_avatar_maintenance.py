@@ -87,7 +87,7 @@ def test_import_does_not_guess_ownership_or_overwrite(db_session, profile_id, tm
     db_session.execute(text("INSERT INTO user_profiles(user_id,profile_picture_url) VALUES (:id,:url)"),
                        {"id": profile_id, "url": entry.legacy_url})
     if condition == "inactive":
-        db_session.execute(text("UPDATE workspace_principals SET status='DISABLED' WHERE principal_id=:id"), {"id": profile_id})
+        db_session.execute(text("UPDATE workspace_principals SET status='SUSPENDED' WHERE principal_id=:id"), {"id": profile_id})
     elif condition == "version":
         entry = entry.model_copy(update={"expected_version": 2})
     else:
@@ -99,7 +99,7 @@ def test_prune_only_reviewed_orphans_keeps_metadata_and_inactive_accounts(db_ses
     entry = PruneEntry(user_id=profile_id, expected_version=1)
     db_session.execute(text("INSERT INTO user_profiles(user_id,avatar_ready,avatar_data,additional_info) VALUES (:id,TRUE,:data,'{\"bio\":\"synthetic\"}')"),
                        {"id": profile_id, "data": image_bytes()})
-    db_session.execute(text("UPDATE workspace_principals SET status='DISABLED' WHERE principal_id=:id"), {"id": profile_id})
+    db_session.execute(text("UPDATE workspace_principals SET status='SUSPENDED' WHERE principal_id=:id"), {"id": profile_id})
     assert prune_avatars(db_session, [entry], apply=True)["cleared"] == 0
     db_session.execute(text("DELETE FROM workspace_principals WHERE principal_id=:id"), {"id": profile_id})
     assert prune_avatars(db_session, [entry])["eligible"] == 1

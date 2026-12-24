@@ -7,7 +7,7 @@ from test_assignments import change, counts
 
 
 @pytest.mark.parametrize("fields", [
-    {"assigned_to_user_id": "0"}, {"assigned_to_user_id": "x"}, {"assigned_to_user_id": "1" * 20},
+    {"assigned_to_user_id": ""}, {"assigned_to_user_id": "two people"}, {"assigned_to_user_id": "1" * 129},
     {"assigned_to_user_id": "1\x00"}, {"metadata": {"key": "é" * 8192}},
     {"metadata": {"key": "\x00"}}, {"metadata": {"\x00": "value"}},
     {"metadata": {"nested": ["\x00"]}}, {"unexpected": True},

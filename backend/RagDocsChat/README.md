@@ -7,7 +7,7 @@ Recuperación híbrida autorizada (`pgvector` HNSW + búsqueda léxica FTS fusio
 ```mermaid
 flowchart LR
     web["Pregunta y documentos seleccionados"] --> chat["Chat RAG"]
-    chat -->|"Identidad vigente"| auth["Auth"]
+    chat -->|"Identidad vigente"| auth["WorkspaceControl"]
     chat -->|"HNSW + FTS + RRF y filtro de acceso"| db[("PostgreSQL y pgvector")]
     chat -->|"Proveedor activo (Groq u Ollama)"| llm["Groq / Ollama local"]
     chat -->|"Respuesta con citas [Fuente N]"| web

@@ -39,9 +39,11 @@ def change(workflow, statement, **parameters):
 
 
 def test_assignment_uses_document_tenant_and_current_database_role(workflow):
-    response = workflow.post(f"{workflow.documents['owned']}/assignments", payload={
-        "assigned_to_user_id": workflow.users["recipient"],
-    }, active_tenant_id=workflow.foreign_tenant, active_role="USER")
+    path, payload = f"{workflow.documents['owned']}/assignments", {"assigned_to_user_id": workflow.users["recipient"]}
+    # A document is only reachable while its tenant is the active one.
+    assert workflow.post(path, payload=payload, active_tenant_id=workflow.foreign_tenant).status_code == 404
+    assert counts(workflow) == (0, 0, 0, 0)
+    response = workflow.post(path, payload=payload, active_role="USER")
     assert response.status_code == 200
     assert response.json()["tenant_id"] == workflow.tenant
     assert response.json()["assigned_by_role"] == "TENANT_ADMIN"
@@ -95,7 +97,7 @@ def test_recipient_requires_active_account_and_membership(workflow, recipient):
         target = f"0{workflow.users[target]}"
     else:
         target = recipient
-    assert workflow.assign(recipient=target).status_code == (422 if recipient in ("unknown", "noncanonical") else 400)
+    assert workflow.assign(recipient=target).status_code == 400
     assert counts(workflow) == (0, 0, 0, 0)
 
 

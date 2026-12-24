@@ -14,7 +14,7 @@ from tests.test_avatars import image_bytes, upload
 @pytest.mark.parametrize("statement", [
     "SELECT email FROM public.workspace_principals",
     "SELECT count(*) FROM public.documents",
-    "UPDATE public.workspace_principals SET status='DISABLED' WHERE FALSE",
+    "UPDATE public.workspace_principals SET status='SUSPENDED' WHERE FALSE",
     "UPDATE public.user_profiles SET user_id='forbidden' WHERE FALSE",
     "UPDATE public.user_profiles SET profile_id='forbidden' WHERE FALSE",
     "UPDATE public.user_profiles SET created_at=NOW() WHERE FALSE",
