@@ -85,7 +85,7 @@ def run():
         checks.append("real KronIAM sign-in: the first administrator enters, two unknown people wait for approval")
 
         group = request(CONTROL, "POST", "/api/workspace/groups/", admin, expected=201, json={
-            "name": marker, "permissions": ["view_documents", "upload_documents", "download_documents", "use_chat"],
+            "name": marker, "permissions": ["view_documents", "upload_documents", "download_documents", "use_chat", "use_google_drive"],
         }).json()["group_id"]
         members = {member["email"]: member for member in request(CONTROL, "GET", "/api/workspace/members/", admin).json()}
         for email in PEOPLE:
@@ -93,7 +93,7 @@ def run():
             request(CONTROL, "PATCH", f"/api/workspace/members/{members[email]['membership_id']}/", admin,
                     json={"status": "ACTIVE"})
             request(CONTROL, "POST", "/api/workspace/user-groups/", admin, expected=201,
-                    json={"user_id": members[email]["user_id"], "group_id": group})
+                    json={"user_id": members[email]["principal_id"], "group_id": group})
         for token in tokens:
             request(CONTROL, "GET", "/api/workspace/me/", token)
             for service, method, route in read_only_routes():

@@ -306,6 +306,7 @@ def test_version_numbers_shared_by_concurrent_editors(runtime, catalog, monkeypa
         with Session(engine) as session:
             repo = LibraryRepositoryPg(session, {
                 "user_id": editor,
+                "active_tenant_id": tenant,
                 "tenant_memberships": [{"tenant_id": tenant, "role": "TENANT_ADMIN"}],
             })
             ready.wait()

@@ -369,11 +369,34 @@ def assign_user_to_group(
 # --- Workspace Member Directory (via workspace_principals) ---
 
 
+def _can_assign_documents(session: Session, principal: PrincipalContext, tenant_id: str) -> bool:
+    return bool(session.scalar(
+        text(
+            """
+            SELECT EXISTS (
+                SELECT 1 FROM public.tenant_user_groups ug
+                JOIN public.tenant_group_permissions gp ON gp.group_id = ug.group_id
+                WHERE ug.tenant_id = :tenant_id AND ug.user_id = :user_id
+                  AND gp.permission_code IN ('assign_documents', '*')
+            )
+            """
+        ),
+        {"tenant_id": tenant_id, "user_id": principal.principal_id},
+    ))
+
+
 def list_workspace_members(
     session: Session, principal: PrincipalContext, tenant_id: str | None = None
 ) -> list[dict[str, Any]]:
+    """Administrators see everyone; whoever assigns documents only sees the active people."""
     tid = _resolve_tenant(principal, tenant_id)
     _require_tenant_member(principal, tid)
+    manages = principal.is_platform_admin or tid in principal.tenant_admin_ids
+    if not manages and not _can_assign_documents(session, principal, tid):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="No tienes permiso para ver a las personas de este espacio.",
+        )
     rows = session.execute(
         text(
             """
@@ -404,6 +427,7 @@ def list_workspace_members(
             "is_platform_admin": bool(r["is_platform_admin"]),
         }
         for r in rows
+        if manages or (r["status"] == "ACTIVE" and r["principal_status"] == "ACTIVE")
     ]
 
 

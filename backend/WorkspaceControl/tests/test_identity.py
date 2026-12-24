@@ -95,6 +95,25 @@ def test_group_permissions_reach_the_profile_without_becoming_sharing_groups(cli
     assert client.get("/api/workspace/groups/", headers=owner).json() == []
 
 
+def test_only_administrators_and_document_assigners_see_the_people(client, identity):
+    owner, person = identity.sign_in("owner"), identity.sign_in("ana")
+    client.get(ME, headers=owner)
+    client.get(ME, headers=person)
+    client.get(ME, headers=identity.sign_in("pending"))
+    member = access(client, owner)["ana"]
+    client.patch(f"/api/workspace/members/{member['membership_id']}/", headers=owner, json={"status": "ACTIVE"})
+    assert client.get(ME, headers=person).status_code == 200
+    assert client.get("/api/workspace/members/", headers=person).status_code == 403
+
+    group = client.post("/api/workspace/groups/", headers=owner,
+                        json={"name": "Asignación", "permissions": ["assign_documents"]}).json()
+    client.post("/api/workspace/user-groups/", headers=owner,
+                json={"user_id": member["principal_id"], "group_id": group["group_id"]})
+    seen = client.get("/api/workspace/members/", headers=person).json()
+    assert {item["status"] for item in seen} == {"ACTIVE"} and len(seen) == 2
+    assert len(client.get("/api/workspace/members/", headers=owner).json()) == 3
+
+
 def test_tenant_admin_cannot_leave_their_tenant_or_change_themselves(client, identity):
     owner = identity.sign_in("owner")
     client.get(ME, headers=owner)
