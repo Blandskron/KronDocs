@@ -80,6 +80,7 @@ def list_audit_logs(
     *,
     action_filter: str = "",
     resource_type_filter: str = "",
+    oldest_first: bool = False,
     limit: int = 25,
     offset: int = 0,
 ) -> dict[str, Any]:
@@ -118,6 +119,7 @@ def list_audit_logs(
         ).scalar_one()
     )
 
+    direction = "ASC" if oldest_first else "DESC"
     items: list[dict[str, Any]] = []
     if clamped_offset < total:
         rows = session.execute(
@@ -127,7 +129,7 @@ def list_audit_logs(
                        resource_id, target_user_id, metadata, created_at
                 FROM public.audit_logs
                 {where_sql}
-                ORDER BY created_at DESC, audit_id DESC
+                ORDER BY created_at {direction}, audit_id {direction}
                 LIMIT :limit OFFSET :offset
                 """
             ),

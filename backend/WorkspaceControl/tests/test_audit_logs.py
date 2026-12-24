@@ -1,6 +1,7 @@
 from datetime import datetime, timezone
 from unittest.mock import MagicMock
 
+import pytest
 from fastapi.testclient import TestClient
 
 from app.config.security import PrincipalContext, TenantMembershipContext, get_current_principal, get_db_session
@@ -74,5 +75,20 @@ def test_audit_logs_scoped_for_tenant_admin() -> None:
         assert body["limit"] == 100
         assert body["offset"] == 0
         assert body["items"][0]["metadata"] == {"provider": "groq"}
+    finally:
+        app.dependency_overrides.clear()
+
+
+@pytest.mark.parametrize(("query", "direction"), [("", "DESC"), ("?order=asc", "ASC"), ("?order=desc", "DESC")])
+def test_audit_logs_are_ordered_by_date(query: str, direction: str) -> None:
+    session = MagicMock()
+    session.execute.return_value.scalar_one.return_value = 1
+    session.execute.return_value.mappings.return_value.all.return_value = []
+    app.dependency_overrides[get_current_principal] = lambda: PrincipalContext(principal_id="a", is_platform_admin=True)
+    app.dependency_overrides[get_db_session] = lambda: session
+    try:
+        assert TestClient(app).get(f"/api/audit-logs/{query}").status_code == 200
+        assert f"ORDER BY created_at {direction}, audit_id {direction}" in str(session.execute.call_args.args[0])
+        assert TestClient(app).get("/api/audit-logs/?order=created_at;--").status_code == 422
     finally:
         app.dependency_overrides.clear()
