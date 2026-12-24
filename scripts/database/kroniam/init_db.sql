@@ -3,6 +3,10 @@
 
 -- Provision isolated PostgreSQL role and database for KronIAM (ADR-008, KIAM-F0-T02).
 -- CREATE DATABASE cannot execute inside a transaction block.
+-- Same lock as the other role provisioners, which change the ACL of the same schema in parallel.
+-- Held by the session, so it is released when psql ends.
+SELECT pg_advisory_lock(hashtextextended('blandskron.database.role_provisioning', 0));
+
 SELECT 'CREATE ROLE kroniam_runtime'
 WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'kroniam_runtime') \gexec
 

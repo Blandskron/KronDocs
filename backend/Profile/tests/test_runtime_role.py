@@ -57,7 +57,7 @@ def test_password_login_and_startup_use_the_actual_runtime_role(committed_engine
             assert connection.scalar(text("SELECT current_user")) == "profile_runtime"
             # SET ROLE is checked against session_user, so this must use a real login,
             # not a superuser connection temporarily executing SET LOCAL ROLE.
-            for role in ("export_helper_owner", "postgres"):
+            for role in ("pg_read_all_data", "postgres"):
                 nested = connection.begin_nested()
                 try:
                     with pytest.raises(DBAPIError) as error:
