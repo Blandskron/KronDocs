@@ -1,4 +1,13 @@
 @layer krondocs-extensions {
+  .document-search-page {
+    block-size: 100dvh;
+    overflow: auto;
+  }
+  .document-search-content {
+    inline-size: min(1280px, 100%);
+    margin-inline: auto;
+    padding: 28px 32px 44px;
+  }
   .kron .library-header-actions {
     display: flex;
     flex-wrap: wrap;
@@ -48,6 +57,28 @@
   }
   .kron .library-controls > form {
     flex: 1 1 20rem;
+  }
+  .kron .library-search {
+    display: flex;
+    gap: var(--kron-space-2);
+    min-inline-size: 0;
+  }
+  .kron .library-search-field {
+    position: relative;
+    flex: 1;
+    min-inline-size: 0;
+  }
+  .kron .library-search-field > svg {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: var(--kron-space-3);
+    margin-block: auto;
+    color: var(--kron-secondary);
+    pointer-events: none;
+  }
+  .kron .library-search-field > .k-input {
+    inline-size: 100%;
+    padding-inline-start: 2.25rem;
   }
   .kron .library-controls .segmented-option {
     min-inline-size: 2.5rem;
@@ -182,6 +213,29 @@
     border-color: var(--kron-brand-foreground);
     background: var(--kron-brand-selected);
   }
+  .kron .folder-tile:disabled {
+    opacity: var(--kron-disabled);
+  }
+  .kron .document-preview > .k-alert {
+    margin: var(--kron-space-4) var(--kron-space-6) 0;
+  }
+  .kron .document-preview > iframe,
+  .kron .document-preview-image {
+    flex: 1;
+    inline-size: 100%;
+    min-block-size: 0;
+    border: 0;
+    background: var(--kron-surface);
+  }
+  .kron .document-preview-image {
+    display: grid;
+    place-items: center;
+    padding: var(--kron-space-4);
+  }
+  .kron .document-preview-image > img {
+    max-block-size: 100%;
+    min-block-size: 0;
+  }
   .kron .library-actions {
     display: flex;
     flex-wrap: wrap;
@@ -223,6 +277,12 @@
     }
   }
   @media (max-width: 760px) {
+    .document-search-content {
+      padding: 20px 16px;
+    }
+    .kron .library-controls > form {
+      flex-basis: 100%;
+    }
     .kron .library-header-actions {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));

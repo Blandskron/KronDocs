@@ -108,6 +108,11 @@ kbd {
   color: var(--foreground-muted);
 }
 
+/* Las clases de layout del autor no deben mostrar un diálogo nativo cerrado. */
+dialog:not([open]) {
+  display: none;
+}
+
 svg {
   flex-shrink: 0;
 }

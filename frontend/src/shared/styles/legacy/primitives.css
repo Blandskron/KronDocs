@@ -1,55 +1,23 @@
-/* Shared Buttons & Icon Controls */
-.btn-primary,
-.btn-secondary,
-.btn-danger,
-.action-button-primary,
-.action-button-secondary,
-.logout-button,
-.sidebar-back,
-.export-history button,
-.export-history-trigger,
-.move-folder-list button,
-.assign-document-form footer button {
+/* Botón primario de Administración fuera de Button. */
+.action-button-primary {
   min-height: 40px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
   padding: 9px 16px;
-  border: 1px solid var(--border);
+  border: 1px solid transparent;
   border-radius: var(--radius-sm);
-  background: var(--surface);
-  color: var(--foreground);
+  background: var(--primary);
+  color: var(--primary-foreground);
+  box-shadow: var(--shadow-sm);
   font-weight: 600;
   text-decoration: none;
 }
 
-.btn-secondary:hover:not(:disabled),
-.action-button-secondary:hover:not(:disabled),
-.logout-button:hover:not(:disabled) {
-  background: var(--surface-hover);
-  border-color: var(--border-strong);
-}
-
-.btn-primary,
-.action-button-primary,
-.assign-document-form footer button[type="submit"] {
-  background: var(--primary);
-  color: var(--primary-foreground);
-  border-color: transparent;
-  box-shadow: var(--shadow-sm);
-}
-
-.btn-primary:hover:not(:disabled),
 .action-button-primary:hover:not(:disabled) {
   background: var(--primary-hover);
   transform: translateY(-1px);
-}
-
-.btn-danger {
-  background: var(--danger-subtle);
-  color: var(--danger);
-  border-color: color-mix(in srgb, var(--danger) 55%, var(--border));
 }
 
 /* Densidad que pasan los consumidores de Button. Se retira al migrar AgentRunPanel. */
@@ -57,24 +25,6 @@
   min-height: 32px;
   padding: 5px 11px;
   font-size: 0.78rem;
-}
-
-.icon-action-button,
-.icon-action-button-v2 {
-  display: inline-grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  color: var(--foreground);
-}
-
-.icon-action-button:hover:not(:disabled),
-.icon-action-button-v2:hover:not(:disabled) {
-  background: var(--surface-hover);
-  border-color: var(--border-strong);
 }
 
 .hidden-file {

@@ -64,9 +64,15 @@ export async function getDocumentPreview(
     },
   );
 
+  // El visor decide por este tipo: el blob lleva el mismo y nunca otro
+  // que el navegador pudiera interpretar como HTML con nuestro origen.
+  const contentType = response.contentType
+    .split(/[;,]/)[0]
+    .trim()
+    .toLowerCase();
   return {
-    url: URL.createObjectURL(response.blob),
-    contentType: response.contentType,
+    url: URL.createObjectURL(new Blob([response.blob], { type: contentType })),
+    contentType,
     filename: readFilenameFromDisposition(
       response.contentDisposition,
       document.filename,

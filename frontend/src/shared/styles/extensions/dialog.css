@@ -27,3 +27,158 @@
   justify-content: flex-end;
   gap: var(--kron-space-3);
 }
+
+/* ConfirmModal: el aviso de error va entre el mensaje y las acciones. */
+.kron .confirm-modal .k-alert {
+  margin-block-end: var(--kron-space-4);
+}
+
+/* Panel con cabecera fija, cuerpo y acciones. El relleno va en cada parte. */
+.kron .k-dialog[data-size] {
+  inline-size: min(35rem, calc(100vw - 24px));
+  padding: 0;
+  overflow: auto;
+  scroll-padding-block: 5rem 1rem;
+}
+
+.kron .k-dialog[data-size="wide"] {
+  inline-size: min(53rem, calc(100vw - 24px));
+}
+
+.kron .k-dialog[data-size="full"][open] {
+  display: flex;
+  flex-direction: column;
+  inline-size: min(68.75rem, calc(100vw - 24px));
+  block-size: 85dvh;
+}
+
+.kron .dialog-header {
+  position: sticky;
+  z-index: 1;
+  inset-block-start: 0;
+  display: flex;
+  gap: var(--kron-space-4);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--kron-space-4) var(--kron-space-6);
+  border-block-end: 1px solid var(--kron-divider);
+  background: inherit;
+}
+
+.kron .dialog-heading {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.kron .dialog-heading > * {
+  margin: 0;
+}
+
+.kron .dialog-heading p {
+  color: var(--kron-secondary);
+  font-size: var(--kron-small);
+}
+
+.kron .dialog-heading h2 {
+  font-size: 1.125rem;
+}
+
+.kron .dialog-header-actions {
+  display: flex;
+  flex: none;
+  gap: var(--kron-space-2);
+}
+
+.kron .dialog-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--kron-space-4);
+  padding: var(--kron-space-6);
+}
+
+.kron .dialog-body > :is(p, h3) {
+  margin: 0;
+}
+
+.kron .dialog-note {
+  color: var(--kron-secondary);
+  font-size: var(--kron-small);
+}
+
+.kron .dialog-footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--kron-space-2);
+  justify-content: flex-end;
+  padding: 0 var(--kron-space-6) var(--kron-space-6);
+}
+
+/* Registros de un historial: transferencias, PDF e importaciones. */
+.kron .record-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kron .record-list > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--kron-space-3);
+  padding-block: var(--kron-space-4);
+  border-block-end: 1px solid var(--kron-divider);
+}
+
+.kron .record-list > li:first-child {
+  padding-block-start: 0;
+}
+
+.kron .record {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--kron-space-2) var(--kron-space-3);
+  align-items: center;
+}
+
+.kron .record > svg {
+  flex: none;
+  color: var(--kron-secondary);
+}
+
+.kron .record-body {
+  display: grid;
+  flex: 1 1 12rem;
+  gap: 2px;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.kron .record-body small {
+  color: var(--kron-secondary);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.kron .record-body small[data-error] {
+  color: var(--kron-error);
+}
+
+.kron .record-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--kron-space-2);
+}
+
+@media (max-width: 480px) {
+  .kron .dialog-header {
+    padding-inline: var(--kron-space-4);
+  }
+
+  .kron .dialog-body {
+    padding: var(--kron-space-4);
+  }
+
+  .kron .dialog-footer {
+    padding: 0 var(--kron-space-4) var(--kron-space-4);
+  }
+}

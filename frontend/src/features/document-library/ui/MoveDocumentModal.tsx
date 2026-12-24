@@ -2,96 +2,93 @@ import type {
   DocumentItem,
   Folder as FolderItem,
 } from "@/entities/document/model/types.ts";
-import { ModalDialog } from "@/shared/components/ModalDialog.tsx";
-import { Folder, X } from "lucide-react";
+import { InlineAlert } from "@/shared/ui/kds/Alert.tsx";
+import { Button } from "@/shared/ui/kds/Button.tsx";
+import {
+  Dialog,
+  DialogBody,
+  DialogFooter,
+  DialogHeader,
+} from "@/shared/ui/kds/Dialog.tsx";
+import { useRef, useState } from "react";
 import type { LibraryPage } from "../library-controller.ts";
+import { FolderTile } from "./FolderTile.tsx";
 import { LibraryPagination } from "./LibraryPagination.tsx";
+
 export function MoveDocumentModal({
   document,
   folders,
   page,
   error,
   onLoadMore,
-  isOpen,
   onClose,
   onMove,
 }: {
-  document: DocumentItem | null;
+  document: DocumentItem;
   folders: FolderItem[];
   page: LibraryPage<FolderItem>;
   error: string;
   onLoadMore: () => void;
-  isOpen: boolean;
   onClose: () => void;
-  onMove: (folderId: string | null) => void;
+  /** `true` si se movió: entonces el diálogo se cierra. */
+  onMove: (folderId: string | null) => Promise<boolean>;
 }) {
-  if (!isOpen) return null;
-
+  const [busy, setBusy] = useState(false);
+  const pending = useRef(false);
+  async function move(folderId: string | null) {
+    if (pending.current) return;
+    pending.current = true;
+    setBusy(true);
+    try {
+      if (await onMove(folderId)) onClose();
+    } finally {
+      pending.current = false;
+      setBusy(false);
+    }
+  }
   return (
-    <div
-      className="move-document-backdrop"
-      role="presentation"
-      onClick={onClose}
+    <Dialog
+      size="medium"
+      aria-labelledby="move-document-title"
+      aria-busy={busy}
+      onClose={onClose}
     >
-      <ModalDialog
+      <DialogHeader
+        titleId="move-document-title"
+        eyebrow="Mover documento"
+        title={document.filename}
         onClose={onClose}
-        className="move-document-modal"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="move-document-title"
-        onClick={(event) => event.stopPropagation()}
-      >
-        <header>
-          <div>
-            <p>Mover documento</p>
-            <h3 id="move-document-title">
-              {document?.filename || "Documento"}
-            </h3>
-          </div>
-          <button
-            className="icon-action-button"
-            type="button"
-            onClick={onClose}
-            aria-label="Cerrar"
-          >
-            <X size={17} />
-          </button>
-        </header>
-        <div className="move-folder-list">
-          {error && <p role="alert">{error}</p>}
-          {folders.map((folder) => (
-            <button
-              key={folder.folderId}
-              type="button"
-              onClick={() => onMove(folder.folderId)}
-            >
-              <Folder size={18} />
-              <span>{folder.name}</span>
-              <small>{formatFolderCount(folder)} archivos</small>
-            </button>
-          ))}
-          {!folders.length && !page.loading && !page.error && (
-            <p>No tienes carpetas raíz creadas.</p>
-          )}
-          <LibraryPagination
-            page={page}
-            label="carpetas raíz cargadas"
-            onLoadMore={onLoadMore}
+      />
+      <DialogBody>
+        {/* El fallo de la lista ya lo muestra la paginación. */}
+        {error && error !== page.error && (
+          <InlineAlert status="error" urgent>
+            {error}
+          </InlineAlert>
+        )}
+        {folders.map((folder) => (
+          <FolderTile
+            key={folder.folderId}
+            folder={folder}
+            disabled={busy}
+            onSelect={() => move(folder.folderId)}
           />
-        </div>
-        <footer>
-          <button type="button" onClick={() => onMove(null)}>
-            Sacar de carpetas
-          </button>
-          <button type="button" onClick={onClose}>
-            Cancelar
-          </button>
-        </footer>
-      </ModalDialog>
-    </div>
+        ))}
+        {!folders.length && !page.loading && !page.error && (
+          <p>No tienes carpetas raíz creadas.</p>
+        )}
+        <LibraryPagination
+          page={page}
+          label="carpetas raíz cargadas"
+          onLoadMore={onLoadMore}
+        />
+      </DialogBody>
+      <DialogFooter>
+        <Button disabled={busy} onClick={() => move(null)}>
+          Sacar de carpetas
+        </Button>
+        <Button onClick={onClose}>Cancelar</Button>
+      </DialogFooter>
+    </Dialog>
   );
-}
-
-export function formatFolderCount(folder: FolderItem) {
-  return Number(folder.documentCount || 0);
 }

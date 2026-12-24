@@ -1,6 +1,7 @@
 import { Button } from "@/shared/ui/kds/Button.tsx";
+import { Icon } from "@/shared/ui/kds/Icon.tsx";
+import { TextInput } from "@/shared/ui/kds/TextInput.tsx";
 import { Search } from "lucide-react";
-import type { FormEvent } from "react";
 
 export function DocumentSearchBar({
   isLoading,
@@ -13,23 +14,22 @@ export function DocumentSearchBar({
   onQueryChange: (query: string) => void;
   onSearch: () => void;
 }) {
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    onSearch();
-  }
-
   return (
     <form
       role="search"
       aria-busy={isLoading}
-      className="document-search-bar"
-      onSubmit={handleSubmit}
+      className="library-search"
+      onSubmit={(event) => {
+        event.preventDefault();
+        onSearch();
+      }}
     >
-      <div className="document-search-input">
-        <Search aria-hidden="true" size={18} />
-        <input
+      <div className="library-search-field">
+        <Icon icon={Search} size="compact" />
+        <TextInput
           aria-label="Buscar documentos"
           type="search"
+          autoComplete="off"
           maxLength={256}
           value={query}
           onChange={(event) => onQueryChange(event.target.value)}
@@ -37,7 +37,7 @@ export function DocumentSearchBar({
         />
       </div>
       <Button type="submit" busy={isLoading}>
-        {isLoading ? "Buscando..." : "Buscar"}
+        {isLoading ? "Buscando…" : "Buscar"}
       </Button>
     </form>
   );

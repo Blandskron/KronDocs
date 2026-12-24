@@ -15,6 +15,8 @@ import { useDocumentUpload } from "@/features/documents/hooks/useDocumentUpload.
 import { useTransfers } from "@/features/transfers/hooks/useTransfers.ts";
 import { TransferModal } from "@/shared/components/TransferModal/TransferModal.tsx";
 import { TransferWarning } from "@/shared/components/TransferModal/TransferWarning.tsx";
+import { Button } from "@/shared/ui/kds/Button.tsx";
+import { Icon } from "@/shared/ui/kds/Icon.tsx";
 import { useScrollToBottom } from "@/shared/hooks/useScrollToBottom.ts";
 import { ChatComposer } from "@/widgets/ChatComposer/ChatComposer.tsx";
 import { ChatMessages } from "@/widgets/ChatMessages/ChatMessages.tsx";
@@ -183,17 +185,16 @@ export function ChatPage() {
                 : activeConversation?.title || "Conversación"}
             </span>
           </div>
-          <button
-            type="button"
+          <Button
             className="export-history-trigger"
             onClick={() => {
               setExportsOpen(true);
               pdfExports.controller.refresh();
             }}
           >
-            <FileDown size={16} aria-hidden="true" />
+            <Icon icon={FileDown} size="compact" />
             Mis PDFs
-          </button>
+          </Button>
           <AgentModeSelector
             mode={executionMode}
             capabilities={agentCapabilities}
@@ -234,9 +235,12 @@ export function ChatPage() {
           messagesRef={messagesRef}
         />
         {pdfExports.busyKey && (
-          <button type="button" onClick={pdfExports.controller.cancelPending}>
+          <Button
+            className="chat-cancel-pdf"
+            onClick={pdfExports.controller.cancelPending}
+          >
             Cancelar PDF
-          </button>
+          </Button>
         )}
 
         {agentCapabilities?.agents_enabled && (

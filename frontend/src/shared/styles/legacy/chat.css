@@ -525,6 +525,10 @@ button.citation-chip:hover {
   font-size: 12.5px;
 }
 
+.chat-cancel-pdf {
+  align-self: center;
+}
+
 .message-history-controls {
   width: min(920px, 100%);
   margin-inline: auto;

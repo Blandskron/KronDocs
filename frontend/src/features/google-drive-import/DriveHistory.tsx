@@ -1,13 +1,18 @@
 import type { MaybeClient } from "@/shared/api/types.ts";
 import { toError } from "@/shared/lib/errors.ts";
+import { InlineAlert } from "@/shared/ui/kds/Alert.tsx";
+import { Badge } from "@/shared/ui/kds/Badge.tsx";
 import { Button } from "@/shared/ui/kds/Button.tsx";
-import { Dialog } from "@/shared/ui/kds/Dialog.tsx";
+import { Inset } from "@/shared/ui/kds/Card.tsx";
+import { Dialog, DialogBody, DialogHeader } from "@/shared/ui/kds/Dialog.tsx";
+import { formatDate } from "@/shared/utils/format.ts";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   getGoogleDriveImport,
   listGoogleDriveImportFiles,
   listGoogleDriveImports,
 } from "./api/google-drive-import.api.ts";
+import { driveStatus } from "./drive-status.ts";
 import type { DriveImport, DriveImportFile } from "./types.ts";
 
 interface State {
@@ -169,121 +174,195 @@ function HistoryDialog({
     load("imports");
     return stop;
   }, [load, stop]);
+  const { items, files, selected, busy, error } = state;
   return (
     <Dialog
+      size="wide"
       onClose={close}
       aria-labelledby="drive-history-title"
       className="drive-history-dialog"
     >
-      <h2 id="drive-history-title">Historial de Drive</h2>
-      <p>
-        Historial propio, compartido entre tus espacios de trabajo. Cerrar esta
-        ventana solo detiene la consulta.
-      </p>
-      <div className="drive-history-actions">
-        <Button onClick={close} autoFocus>
-          Cerrar historial
-        </Button>
-        <Button onClick={() => load("imports")} disabled={state.busy}>
-          Actualizar historial
-        </Button>
-      </div>
-      {state.error && (
-        <div>
-          <p role="alert">{state.error}</p>
-          <Button disabled={state.busy} onClick={() => retry.current?.()}>
-            Reintentar consulta
+      <DialogHeader
+        titleId="drive-history-title"
+        eyebrow="Google Drive"
+        title="Historial de Drive"
+        closeLabel="Cerrar historial"
+        onClose={close}
+      />
+      <DialogBody>
+        <p className="dialog-note">
+          Historial propio, compartido entre tus espacios de trabajo. Cerrar
+          esta ventana solo detiene la consulta.
+        </p>
+        {error && (
+          <InlineAlert
+            status="error"
+            urgent
+            action={
+              <Button disabled={busy} onClick={() => retry.current?.()}>
+                Reintentar consulta
+              </Button>
+            }
+          >
+            {error}
+          </InlineAlert>
+        )}
+        <div className="record">
+          <p className="record-body" role="status">
+            {busy
+              ? "Consultando historial…"
+              : !items.length && !error
+                ? "Aún no hay importaciones de Drive."
+                : items.length === 1
+                  ? "1 importación cargada"
+                  : `${items.length} importaciones cargadas`}
+          </p>
+          <Button onClick={() => load("imports")} disabled={busy}>
+            Actualizar historial
           </Button>
         </div>
+        <ul className="record-list">
+          {items.map((row) => (
+            <li key={row.importId}>
+              <ImportRow
+                row={row}
+                selected={selected?.importId === row.importId}
+                onSelect={() => load("files", false, row)}
+              />
+              {selected?.importId === row.importId && (
+                <ImportDetail
+                  row={selected}
+                  files={files}
+                  idle={!busy && !error}
+                  onMore={
+                    state.filesCursor ? () => load("files", true) : undefined
+                  }
+                  busy={busy}
+                />
+              )}
+            </li>
+          ))}
+        </ul>
+        {state.nextCursor && (
+          <Button disabled={busy} onClick={() => load("imports", true)}>
+            Cargar más importaciones
+          </Button>
+        )}
+      </DialogBody>
+    </Dialog>
+  );
+}
+
+function ImportRow({
+  row,
+  selected,
+  onSelect,
+}: {
+  row: DriveImport;
+  selected: boolean;
+  onSelect: () => void;
+}) {
+  const name = row.createdAt ? formatDate(row.createdAt) : row.importId;
+  return (
+    <div className="record">
+      <div className="record-body">
+        <strong>{name}</strong>
+        <small>
+          {row.processedFiles ?? 0} de {row.totalFiles ?? 0} archivos
+        </small>
+      </div>
+      <DriveStatus status={row.status} />
+      <Button
+        aria-expanded={selected}
+        aria-label={`Ver archivos de ${name}`}
+        onClick={onSelect}
+      >
+        Ver archivos
+      </Button>
+    </div>
+  );
+}
+
+function ImportDetail({
+  row,
+  files,
+  idle,
+  busy,
+  onMore,
+}: {
+  row: DriveImport;
+  files: DriveImportFile[];
+  /** Sin consulta en curso ni error: el recuento es definitivo. */
+  idle: boolean;
+  busy: boolean;
+  onMore?: () => void;
+}) {
+  const purged = row.status === "PURGED";
+  return (
+    <Inset role="region" aria-label="Archivos de la importación">
+      <small className="dialog-note">
+        Operación: {row.operationId || "anterior al diario"}
+      </small>
+      {row.status === "REVIEW_REQUIRED" && (
+        <InlineAlert status="warning" urgent title="Resultado incierto">
+          Revisa los documentos existentes. No repitas la carga hasta confirmar
+          su resultado.
+        </InlineAlert>
       )}
-      <p role="status">
-        {state.busy
-          ? "Consultando historial…"
-          : !state.items.length && !state.error
-            ? "Aún no hay importaciones de Drive."
-            : `${state.items.length} importaciones cargadas`}
-      </p>
-      <ul>
-        {state.items.map((row) => (
-          <li key={row.importId}>
-            <Button
-              variant="ghost"
-              onClick={() => load("files", false, row)}
-              aria-pressed={state.selected?.importId === row.importId}
-            >
-              {row.createdAt
-                ? new Date(row.createdAt).toLocaleString()
-                : row.importId}{" "}
-              · {row.status} · {row.processedFiles ?? 0}/{row.totalFiles ?? 0}{" "}
-              archivos
-            </Button>
+      {purged && (
+        <p>
+          Detalles compactados por retención. Se conservan los marcadores para
+          evitar cargas repetidas.
+        </p>
+      )}
+      {!purged && idle && (
+        <p role="status">
+          {files.length
+            ? `${files.length} ${files.length === 1 ? "archivo cargado" : "archivos cargados"}`
+            : "La importación aún no tiene archivos registrados."}
+        </p>
+      )}
+      <ul className="record-list">
+        {files.map((file) => (
+          <li key={file.importFileId}>
+            <ImportedFile file={file} />
           </li>
         ))}
       </ul>
-      {state.nextCursor && (
-        <Button disabled={state.busy} onClick={() => load("imports", true)}>
-          Cargar más importaciones
+      {onMore && (
+        <Button disabled={busy} onClick={onMore}>
+          Cargar más archivos
         </Button>
       )}
-      {state.selected && (
-        <section aria-label="Archivos de la importación">
-          <h3>Archivos de la importación</h3>
-          <p>
-            Estado: {state.selected.status}. Operación:{" "}
-            {state.selected.operationId || "anterior al diario"}.
-          </p>
-          {state.selected.status === "REVIEW_REQUIRED" && (
-            <p role="alert">
-              Resultado incierto: revisa los documentos existentes. No repitas
-              la carga hasta confirmar su resultado.
-            </p>
-          )}
-          {state.selected.status === "PURGED" && (
-            <p>
-              Detalles compactados por retención. Se conservan los marcadores
-              para evitar cargas repetidas.
-            </p>
-          )}
-          {state.selected.status !== "PURGED" &&
-            !state.busy &&
-            !state.error && (
-              <p role="status">
-                {state.files.length
-                  ? `${state.files.length} archivos cargados`
-                  : "La importación aún no tiene archivos registrados."}
-              </p>
-            )}
-          <ul>
-            {state.files.map((file) => (
-              <li key={file.importFileId} style={{ overflowWrap: "anywhere" }}>
-                <strong>{file.filename || file.googleFileId}</strong>:{" "}
-                {file.status}
-                {file.documentId && (
-                  <span> · Documento: {file.documentId}</span>
-                )}
-                {typeof file.metadata.document_status === "string" && (
-                  <span> · Procesamiento: {file.metadata.document_status}</span>
-                )}
-                {(
-                  file.metadata.folder_association as
-                    { status?: string } | undefined
-                )?.status === "FAILED" && (
-                  <p role="alert">
-                    El documento se conservó, pero no pudo asociarse a la
-                    carpeta.
-                  </p>
-                )}
-                {file.errorMessage && <p>{file.errorMessage}</p>}
-              </li>
-            ))}
-          </ul>
-          {state.filesCursor && (
-            <Button disabled={state.busy} onClick={() => load("files", true)}>
-              Cargar más archivos
-            </Button>
-          )}
-        </section>
-      )}
-    </Dialog>
+    </Inset>
   );
+}
+
+function ImportedFile({ file }: { file: DriveImportFile }) {
+  const processing = file.metadata.document_status;
+  const folder = file.metadata.folder_association as
+    { status?: string } | undefined;
+  return (
+    <div className="record">
+      <div className="record-body">
+        <strong>{file.filename || file.googleFileId}</strong>
+        {file.documentId && <small>Documento: {file.documentId}</small>}
+        {typeof processing === "string" && (
+          <small>Procesamiento: {driveStatus(processing).label}</small>
+        )}
+        {folder?.status === "FAILED" && (
+          <small data-error role="alert">
+            El documento se conservó, pero no pudo asociarse a la carpeta.
+          </small>
+        )}
+        {file.errorMessage && <small data-error>{file.errorMessage}</small>}
+      </div>
+      <DriveStatus status={file.status} />
+    </div>
+  );
+}
+
+function DriveStatus({ status }: { status: string }) {
+  const { label, variant } = driveStatus(status);
+  return <Badge variant={variant}>{label}</Badge>;
 }

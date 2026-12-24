@@ -1,14 +1,20 @@
 import { Icon } from "@/shared/ui/kds/Icon.tsx";
 import type { Transfer } from "@/features/transfers/api/transfers.api.ts";
-import { Download, UploadCloud, X } from "lucide-react";
-import { Button, IconButton } from "@/shared/ui/kds/Button.tsx";
-import { useState } from "react";
+import { ArrowUpDown, Download, UploadCloud } from "lucide-react";
+import { Button } from "@/shared/ui/kds/Button.tsx";
+import {
+  Dialog,
+  DialogBody,
+  DialogFooter,
+  DialogHeader,
+} from "@/shared/ui/kds/Dialog.tsx";
+import { EmptyState } from "@/shared/ui/EmptyState.tsx";
+import { useId, useState } from "react";
 import { ConfirmModal } from "../ConfirmModal/ConfirmModal.tsx";
-import { ModalDialog } from "../ModalDialog.tsx";
 import { InlineAlert } from "@/shared/ui/kds/Alert.tsx";
 import { Progress } from "@/shared/ui/kds/Progress.tsx";
 import { Badge } from "@/shared/ui/kds/Badge.tsx";
-import { formatDate } from "@/shared/utils/format.ts";
+import { formatBytes, formatDate } from "@/shared/utils/format.ts";
 import type { BadgeVariant } from "@/shared/ui/kds/Badge.tsx";
 interface TransferModalProps {
   error?: string;
@@ -39,6 +45,7 @@ export function TransferModal({
   onClose,
   transfers = [],
 }: TransferModalProps) {
+  const titleId = useId();
   const [confirming, setConfirming] = useState(false);
   if (!isOpen) return null;
 
@@ -51,85 +58,46 @@ export function TransferModal({
   const isEmpty = !isLoading && !error && !visibleTransfers.length;
 
   return (
-    <ModalDialog
+    <Dialog
+      size="medium"
       className="transfer-modal"
-      aria-label="Cargas y descargas"
+      aria-labelledby={titleId}
       onClose={onClose}
     >
-      <IconButton
-        variant="ghost"
-        className="transfer-close"
-        onClick={onClose}
-        aria-label="Cerrar cargas"
-      >
-        <Icon icon={X} />
-      </IconButton>
-      <h3>
-        <Icon icon={UploadCloud} />
-        Cargas y descargas
-      </h3>
-
-      {error && <InlineAlert status="error">{error}</InlineAlert>}
-      {notice && <InlineAlert status="success">{notice}</InlineAlert>}
-      {isEmpty && (
-        <p className="transfer-state">No hay cargas o descargas recientes.</p>
-      )}
-
-      {visibleTransfers.map((transfer) => {
-        const Direction =
-          transfer.direction === "DOWNLOAD" ? Download : UploadCloud;
-        const isActive = ["PENDING", "RUNNING"].includes(transfer.status);
-        const reason =
-          transfer.status === "FAILED" &&
-          typeof transfer.metadata?.error === "string"
-            ? transfer.metadata.error
-            : "";
-
-        return (
-          <div
-            className={`transfer-row ${isActive ? "active" : ""}`.trim()}
-            key={transfer.transferId}
-          >
-            <div className="transfer-item">
-              <Icon icon={Direction} />
-              <div>
-                <strong>{transfer.filename}</strong>
-                <span>
-                  {transfer.direction === "DOWNLOAD" ? "Descarga" : "Carga"} ·{" "}
-                  {formatBytes(transfer.sizeBytes)}
-                  {transfer.createdAt && (
-                    <>
-                      {" · "}
-                      <time dateTime={transfer.createdAt}>
-                        {formatDate(transfer.createdAt)}
-                      </time>
-                    </>
-                  )}
-                </span>
-                {reason && <span className="transfer-reason">{reason}</span>}
-              </div>
-              <Badge variant={statusVariant(transfer.status)}>
-                {formatStatus(transfer.status)}
-              </Badge>
-            </div>
-            {isActive && (
-              <Progress
-                label={`Progreso de ${transfer.filename}`}
-                value={transfer.progress}
-              />
-            )}
-          </div>
-        );
-      })}
-
-      <p className="transfer-state" role="status">
-        {isLoading
-          ? "Cargando procesos..."
-          : transfers.length === 1
-            ? "1 proceso cargado"
-            : `${transfers.length} procesos cargados`}
-      </p>
-      <div className="transfer-actions">
+      <DialogHeader
+        titleId={titleId}
+        title="Cargas y descargas"
+        closeLabel="Cerrar cargas"
+        onClose={onClose}
+      />
+      <DialogBody>
+        {error && <InlineAlert status="error">{error}</InlineAlert>}
+        {notice && <InlineAlert status="success">{notice}</InlineAlert>}
+        {isEmpty && (
+          <EmptyState
+            as="div"
+            compact
+            headingLevel="h3"
+            icon={ArrowUpDown}
+            title="No hay cargas o descargas recientes."
+          />
+        )}
+        <ul className="record-list">
+          {visibleTransfers.map((transfer) => (
+            <li key={transfer.transferId}>
+              <TransferRecord transfer={transfer} />
+            </li>
+          ))}
+        </ul>
+        <p className="dialog-note" role="status">
+          {isLoading
+            ? "Cargando procesos..."
+            : transfers.length === 1
+              ? "1 proceso cargado"
+              : `${transfers.length} procesos cargados`}
+        </p>
+      </DialogBody>
+      <DialogFooter>
         <Button onClick={onRefresh} disabled={isLoading || isClearing}>
           Actualizar historial
         </Button>
@@ -140,14 +108,13 @@ export function TransferModal({
         )}
         <Button
           variant="danger"
-          className="transfer-clear"
           onClick={() => setConfirming(true)}
           busy={isClearing}
           disabled={!canClear}
         >
           Limpiar procesos terminados
         </Button>
-      </div>
+      </DialogFooter>
       <ConfirmModal
         isOpen={confirming}
         title="Limpiar procesos terminados"
@@ -159,7 +126,47 @@ export function TransferModal({
           onClearHistory();
         }}
       />
-    </ModalDialog>
+    </Dialog>
+  );
+}
+
+function TransferRecord({ transfer }: { transfer: Transfer }) {
+  const isDownload = transfer.direction === "DOWNLOAD";
+  const reason =
+    transfer.status === "FAILED" && typeof transfer.metadata?.error === "string"
+      ? transfer.metadata.error
+      : "";
+  return (
+    <>
+      <div className="record">
+        <Icon icon={isDownload ? Download : UploadCloud} />
+        <div className="record-body">
+          <strong>{transfer.filename}</strong>
+          <small>
+            {isDownload ? "Descarga" : "Carga"} ·{" "}
+            {formatBytes(transfer.sizeBytes)}
+            {transfer.createdAt && (
+              <>
+                {" · "}
+                <time dateTime={transfer.createdAt}>
+                  {formatDate(transfer.createdAt)}
+                </time>
+              </>
+            )}
+          </small>
+          {reason && <small data-error>{reason}</small>}
+        </div>
+        <Badge variant={statusVariant(transfer.status)}>
+          {formatStatus(transfer.status)}
+        </Badge>
+      </div>
+      {["PENDING", "RUNNING"].includes(transfer.status) && (
+        <Progress
+          label={`Progreso de ${transfer.filename}`}
+          value={transfer.progress}
+        />
+      )}
+    </>
   );
 }
 
@@ -183,11 +190,4 @@ function statusVariant(status: string): BadgeVariant {
     CANCELLED: "neutral",
   };
   return variants[status] || "neutral";
-}
-
-function formatBytes(value: number | null) {
-  if (value == null) return "Tamaño no disponible";
-  if (value < 1024) return `${value} B`;
-  if (value < 1024 * 1024) return `${Math.round(value / 1024)} KB`;
-  return `${(value / 1024 / 1024).toFixed(1)} MB`;
 }
