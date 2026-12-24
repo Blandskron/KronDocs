@@ -1,6 +1,5 @@
 from functools import lru_cache
 
-from typing import Literal
 
 from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -20,9 +19,6 @@ class Settings(BaseSettings):
     db_pool_max_size: int = Field(default=10, ge=1, le=100)
     db_timeout_seconds: int = Field(default=30, ge=1, le=300)
 
-    auth_jwt_public_key_path: str = "../Auth/public.pem"
-    auth_jwt_algorithm: Literal["RS256"] = "RS256"
-    auth_identity_url: str = "http://127.0.0.1:8001/api/users/me/"
 
     @model_validator(mode="after")
     def validate_pool_bounds(self):

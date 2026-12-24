@@ -24,7 +24,7 @@ class CredentialRepository:
         return session.scalar(select(func.clock_timestamp()))
 
     def _binding(self):
-        return hashlib.sha256((self._user.user_id+":"+self._user.fingerprint+":"+(self._user.tenant_id or "")).encode()).hexdigest()
+        return hashlib.sha256((self._user.user_id+":"+(self._user.tenant_id or "")).encode()).hexdigest()
 
     def create_attempt(self, challenge, configuration_hash):
         state = secrets.token_urlsafe(32)

@@ -1,11 +1,11 @@
 import asyncio
 import json
 
-import jwt
 import pytest
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from identity_support import bearer
 from app.config.database import get_session
 from app.interfaces.api.body_limit import MAX_REQUEST_BYTES, RequestBodyLimit
 from app.interfaces.api.v1.dependencies import get_library_use_case
@@ -13,7 +13,7 @@ from app.main import app
 
 
 @pytest.fixture
-def guarded(configured_client, signing_key, monkeypatch):
+def guarded(configured_client, monkeypatch):
     client, _ = configured_client
     calls = []
 
@@ -25,8 +25,8 @@ def guarded(configured_client, signing_key, monkeypatch):
             return forbidden
 
     monkeypatch.setitem(app.dependency_overrides, get_library_use_case, lambda: Guard())
-    token = jwt.encode({"user_id": 42, "exp": 4102444800, "token_type": "access"}, signing_key, algorithm="RS256")
-    client.headers["Authorization"] = f"Bearer {token}"
+    headers = bearer(42)
+    client.headers.update(headers)
     yield client, calls
     assert calls == []
 
@@ -149,10 +149,10 @@ def test_stream_limit_uses_actual_bytes(size, expected, declared):
     asyncio.run(run())
 
 
-def test_valid_boundaries_round_trip_and_error_does_not_poison_session(migrated_database, configured_client, signing_key, monkeypatch):
+def test_valid_boundaries_round_trip_and_error_does_not_poison_session(migrated_database, configured_client, monkeypatch):
     client, _ = configured_client
-    token = jwt.encode({"user_id": 42, "exp": 4102444800, "token_type": "access"}, signing_key, algorithm="RS256")
-    client.headers["Authorization"] = f"Bearer {token}"
+    headers = bearer(42)
+    client.headers.update(headers)
     with Session(migrated_database) as session:
         monkeypatch.setitem(app.dependency_overrides, get_session, lambda: session)
         metadata = {"key": "ñ" * 8187}  # 10 bytes of JSON punctuation + 16374 bytes = 16384.

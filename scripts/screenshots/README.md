@@ -1,8 +1,6 @@
 # Generación automatizada de capturas reales (Modo Claro y Modo Oscuro)
 
-El directorio incluye dos scripts complementarios:
-
-1. **[capture_showcase_local.mjs](capture_showcase_local.mjs):** levanta `vite preview` sobre la compilación de producción (`frontend/dist/`), inyecta datos sintéticos verificados (sin secretos ni PII) y genera automáticamente las **24 capturas WebP de alta resolución (`1280×800 @2x`)** — **12 flujos completos en Modo Claro y 12 en Modo Oscuro** — en `docs/assets/screenshots/`:
+**[capture_showcase_local.mjs](capture_showcase_local.mjs):** levanta `vite preview` sobre la compilación de producción (`frontend/dist/`), inyecta datos sintéticos verificados (sin secretos ni PII) y genera automáticamente las **24 capturas WebP de alta resolución (`1280×800 @2x`)** — **12 flujos completos en Modo Claro y 12 en Modo Oscuro** — en `docs/assets/screenshots/`:
    - `login.webp` / `login-dark.webp`
    - `document-chat.webp` / `document-chat-dark.webp`
    - `agent-orchestrator.webp` / `agent-orchestrator-dark.webp`
@@ -15,7 +13,6 @@ El directorio incluye dos scripts complementarios:
    - `audit-logs.webp` / `audit-logs-dark.webp`
    - `admin-panel.webp` / `admin-panel-dark.webp`
    - `applications-drive.webp` / `applications-drive-dark.webp`
-2. **[capture_screenshots.mjs](capture_screenshots.mjs):** recorre una instancia viva de Docker Compose en `http://localhost:3000`.
 
 ## Regeneración rápida de las 24 capturas y del video narrado (sin levantar contenedores)
 

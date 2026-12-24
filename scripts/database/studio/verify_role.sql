@@ -6,7 +6,7 @@ DO $$
 BEGIN
     IF has_schema_privilege(current_user, 'public', 'CREATE')
        OR has_schema_privilege(current_user, 'studio', 'CREATE')
-       OR has_table_privilege(current_user, 'public.auth_user', 'SELECT')
+       OR has_table_privilege(current_user, to_regclass('public.auth_user'), 'SELECT')
        OR has_column_privilege(current_user, 'public.documents', 'storage_path', 'SELECT')
        OR has_any_column_privilege(current_user, 'public.documents', 'UPDATE')
        OR has_any_column_privilege(current_user, 'public.tenant_integrations', 'UPDATE')

@@ -10,9 +10,11 @@ services:
     ports: !reset []
   database-schema:
     container_name: !reset null
-  auth-service:
+  kroniam:
     container_name: !reset null
     ports: !reset []
+    volumes:
+      - ../scripts/release:/verification:ro
   workspace-control-service:
     container_name: !reset null
     ports: !reset []
@@ -34,7 +36,6 @@ services:
       MKL_NUM_THREADS: "2"
     volumes: !override
       - verification_documents:/app/documents
-      - auth_verification_keys:/app/auth_keys:ro
   document-search-service:
     container_name: !reset null
     ports: !reset []
@@ -43,7 +44,6 @@ services:
     ports: !reset []
     volumes: !override
       - verification_documents:/app/documents
-      - auth_verification_keys:/app/auth_keys:ro
   document-library-service:
     container_name: !reset null
     ports: !reset []
@@ -73,8 +73,11 @@ services:
   export-tests:
     environment:
       RELEASE_VERIFICATION: bd-final-check
+      INITIAL_ADMIN_EMAIL: ${INITIAL_ADMIN_EMAIL}
+      INITIAL_ADMIN_PASSWORD: ${INITIAL_ADMIN_PASSWORD}
     volumes:
       - ../scripts/release:/verification:ro
+      - identity_web:/run/krondocs-web:ro
 
 volumes:
   verification_documents:

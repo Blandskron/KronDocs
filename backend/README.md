@@ -1,15 +1,19 @@
 # Backend documental
 
-Doce APIs principales (más tres módulos opcionales) cubren identidad, control del espacio de trabajo, gestión documental, colaboración, estudio, agentes e importación. PostgreSQL comparte los datos entre dominios mediante roles de ejecución por servicio. `Auth` (en transición gradual hacia KronIAM) emite JWT y `WorkspaceControl` concentra integraciones IA, áreas y auditoría. Ingesta y Acceso comparten el volumen de originales.
+Once APIs principales (más tres módulos opcionales) cubren identidad, control del espacio de trabajo, gestión documental, colaboración, estudio, agentes e importación. PostgreSQL comparte los datos entre dominios mediante roles de ejecución por servicio. KronIAM gestiona las cuentas y `WorkspaceControl` resuelve la identidad vigente para los demás servicios, además de integraciones IA, áreas y auditoría. Ingesta y Acceso comparten el volumen de originales.
 
 ```mermaid
 flowchart LR
-    web["Frontend"] --> auth["Auth"]
+    web["Frontend"] --> iam["KronIAM"]
+    web --> control["WorkspaceControl"]
+    control --> iam
     web --> docs["Ingesta, búsqueda, acceso y biblioteca"]
     web --> work["Chat, transferencias, conversaciones, perfil y PDF"]
     web -.-> drive["Importación Drive"]
     drive -->|"Archivos a Ingesta"| docs
-    auth --> db[("PostgreSQL y pgvector")]
+    docs -->|"Identidad"| control
+    work -->|"Identidad"| control
+    control --> db[("PostgreSQL y pgvector")]
     docs --> db
     work --> db
     drive --> db
@@ -19,8 +23,7 @@ flowchart LR
 
 | API | Puerto | Responsabilidad |
 | --- | ---: | --- |
-| [Auth](Auth/README.md) | 8001 | Identidad, sesión JWT RS256, usuarios y administración de membresías de empresa. |
-| [WorkspaceControl](WorkspaceControl/README.md) | 8020 | Servicio de dominio para configuración de espacio, integraciones IA, áreas y auditoría ([ADR-008](../docs/ADR_KRONIAM_IDENTITY_BOUNDARY.md)). |
+| [WorkspaceControl](WorkspaceControl/README.md) | 8020 | Identidad vigente, espacios, miembros, áreas, grupos, integraciones IA y auditoría ([ADR-008](../docs/ADR_KRONIAM_IDENTITY_BOUNDARY.md)). |
 | [RagDocsEmbedding](RagDocsEmbedding/README.md) | 8003 | Recibe archivos, conserva el original y genera fragmentos y embeddings locales para su recuperación. |
 | [RagDocsChat](RagDocsChat/README.md) | 8002 | Recupera fragmentos autorizados y devuelve respuestas con fuentes a partir del contexto documental. |
 | [DocsSearch](DocsSearch/README.md) | 8004 | Expone búsqueda, detalle y selección de documentos visibles para la identidad vigente. |
@@ -38,6 +41,6 @@ flowchart LR
 ## Guías
 
 - [Arquitectura del proyecto](../docs/architecture.md) y [operación local](../docs/operations.md).
-- [Frontera de identidad KronIAM (ADR-008)](../docs/ADR_KRONIAM_IDENTITY_BOUNDARY.md).
+- [Identidad y acceso](../docs/identidad.md) y [frontera con KronIAM (ADR-008)](../docs/ADR_KRONIAM_IDENTITY_BOUNDARY.md).
 - [Base de datos](../scripts/database/README.md).
 - [Instrucciones raíz](../AGENTS.md) y [skill de integración](../.agents/skills/documental-backend/SKILL.md).

@@ -1,20 +1,20 @@
 from uuid import uuid4
 
-import jwt
 import pytest
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from identity_support import bearer
 from app.config.database import get_session
 from app.main import app
 
 
 @pytest.fixture
-def pages(configured_client, signing_key, engine):
+def pages(configured_client, engine):
     client, _ = configured_client
     owner, prefix = int(uuid4().hex[:12], 16), uuid4().hex
     ids = [f"{prefix}_{index:03}" for index in range(207)]
-    headers = {"Authorization": "Bearer " + jwt.encode({"user_id": owner, "exp": 4102444800, "token_type": "access"}, signing_key, algorithm="RS256")}
+    headers = bearer(owner)
     with engine.connect() as connection:
         transaction = connection.begin()
         try:

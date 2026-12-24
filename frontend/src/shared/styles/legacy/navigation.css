@@ -245,10 +245,6 @@
   color: var(--foreground);
 }
 
-.sidebar-profile-menu-wrap {
-  position: relative;
-}
-
 .account-avatar {
   width: 36px;
   height: 36px;
@@ -286,38 +282,6 @@
   color: var(--foreground-muted);
 }
 
-.sidebar-profile-menu {
-  position: absolute;
-  bottom: calc(100% + 8px);
-  left: 0;
-  width: min(244px, 74vw);
-  padding: 6px;
-  display: grid;
-  gap: 4px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--surface);
-  box-shadow: var(--overlay-shadow);
-  z-index: 30;
-}
-
-.sidebar-profile-menu button {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  text-align: left;
-  border: 0;
-  border-radius: var(--radius-sm);
-  min-height: 40px;
-  padding: 10px;
-  color: var(--foreground);
-  background: transparent;
-}
-
-.sidebar-profile-menu button:hover {
-  background: var(--surface-hover);
-}
-
 /* Collapsed Sidebar State */
 .sidebar.collapsed .brand-wordmark-group,
 .sidebar.collapsed .sidebar-nav-item span,
@@ -325,8 +289,7 @@
 .sidebar.collapsed .sidebar-quick-search kbd,
 .sidebar.collapsed .history-label,
 .sidebar.collapsed .history-list,
-.sidebar.collapsed .account-copy,
-.sidebar.collapsed .sidebar-theme-toggle span {
+.sidebar.collapsed .account-copy {
   display: none;
 }
 
@@ -362,10 +325,6 @@
   overflow: visible;
 }
 
-.sidebar.collapsed .sidebar-profile-menu {
-  left: calc(100% + 14px);
-}
-
 .skip-link {
   position: fixed;
   top: 8px;
@@ -383,12 +342,11 @@
   transform: translateY(0);
 }
 
-.workspace-menu {
-  position: fixed;
-  top: 16px;
-  left: 16px;
-  z-index: 40;
-  box-shadow: var(--shadow-sm);
+.app-topbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
 }
 
 .navigation-drawer {
@@ -406,15 +364,16 @@
   border: 0;
 }
 
-@media (max-width: 760px) {
-  .app-shell,
-  .app-shell.sidebar-collapsed {
+/* Navegación en cajón. Mismo ancho que DRAWER_QUERY en AuthenticatedLayout. */
+@media (max-width: 1023px) {
+  .app-shell {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 8px;
     padding: 8px;
   }
 
   .app-shell > main {
-    padding-top: 54px;
     border-radius: var(--radius-lg);
   }
 

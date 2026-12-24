@@ -21,7 +21,7 @@ El chat documental actual (`RagDocsChat`) resuelve consultas *single-turn* con r
    - El router LLM reutiliza la configuración dinámica Groq / Ollama local del tenant (`public.tenant_integrations`), con fallback JSON estructurado para modelos Ollama pequeños (`2b`/`3b`).
 3. **Aislamiento estricto de datos y privilegios:**
    - Nuevo esquema PostgreSQL `agents.*` con rol dedicado `agent_runtime` sin permisos sobre `public.documents`, `public.document_embeddings` ni archivos originales.
-   - Toda consulta documental pasa por HTTP/MCP propagando el JWT RS256 del usuario; cada microservicio destino sigue siendo la autoridad de autorización.
+   - Toda consulta documental pasa por HTTP/MCP propagando el token del usuario; cada microservicio destino sigue siendo la autoridad de autorización.
    - Cuotas diarias de tokens, tope de pasos (`max_steps` acotado) y auditoría obligatoria en `public.audit_logs` (`SELECT, INSERT` para `agent_runtime`).
 
 ## 3. Criterios de descarte / rollback

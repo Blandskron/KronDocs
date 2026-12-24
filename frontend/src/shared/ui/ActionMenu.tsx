@@ -1,4 +1,5 @@
 import { MoreVertical, type LucideIcon } from "lucide-react";
+import type { ReactNode } from "react";
 import { useMenuButton } from "@/shared/hooks/useMenuButton.ts";
 import { IconButton } from "@/shared/ui/kds/Button.tsx";
 
@@ -12,13 +13,27 @@ export type ActionMenuItem = {
   danger?: boolean;
 };
 
+export type ActionMenuTriggerProps = ReturnType<
+  typeof useMenuButton
+>["triggerProps"];
+
 export type ActionMenuProps = {
-  /** Nombre accesible del botón; incluye el objeto: «Acciones de Contrato.pdf». */
-  label: string;
   items: ActionMenuItem[];
-  icon?: LucideIcon;
   className?: string;
-};
+} & (
+  | {
+      /** Nombre accesible del botón; incluye el objeto: «Acciones de Contrato.pdf». */
+      label: string;
+      icon?: LucideIcon;
+      trigger?: never;
+    }
+  | {
+      /** Botón propio con nombre accesible. Debe recibir todas las propiedades. */
+      trigger: (props: ActionMenuTriggerProps) => ReactNode;
+      label?: never;
+      icon?: never;
+    }
+);
 
 /**
  * Menú de acciones (patrón APG Menu Button). Extensión FB-13 hasta que KDS
@@ -28,6 +43,7 @@ export function ActionMenu({
   label,
   items,
   icon: TriggerIcon = MoreVertical,
+  trigger,
   className,
 }: ActionMenuProps) {
   const { open, triggerProps, menuProps, getItemProps } = useMenuButton({
@@ -39,9 +55,13 @@ export function ActionMenu({
 
   return (
     <div className={["action-menu", className].filter(Boolean).join(" ")}>
-      <IconButton {...triggerProps} variant="ghost" aria-label={label}>
-        <TriggerIcon size={18} aria-hidden="true" />
-      </IconButton>
+      {trigger ? (
+        trigger(triggerProps)
+      ) : (
+        <IconButton {...triggerProps} variant="ghost" aria-label={label}>
+          <TriggerIcon size={18} aria-hidden="true" />
+        </IconButton>
+      )}
       {open && (
         <div {...menuProps} className="action-menu-list">
           {items.map((item, index) => {

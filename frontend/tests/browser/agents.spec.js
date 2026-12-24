@@ -27,7 +27,7 @@ async function prepareAgentPage(
   await page.addInitScript(
     ({ user, raw, initialTheme }) => {
       const names = [
-        "AUTH", "WORKSPACE_CONTROL",
+        "WORKSPACE_CONTROL",
         "PROFILE",
         "RAG_CHAT",
         "RAG_DOCUMENT",
@@ -67,9 +67,7 @@ async function prepareAgentPage(
     const path = url.pathname;
     const method = route.request().method();
 
-    if (path.endsWith("/api/users/me/")) return route.fulfill({ json: identity });
-    if (path.endsWith("/api/users/setup-status/"))
-      return route.fulfill({ json: { needs_setup: false } });
+    if (path.endsWith("/api/workspace/me/")) return route.fulfill({ json: identity });
     if (path.endsWith("/api/v1/health")) {
       return route.fulfill({
         json: {
@@ -269,6 +267,8 @@ for (const theme of ["light", "dark"]) {
   test(`New views (/settings/ai, /studio, /admin/audit, AgentRunPanel) pass WCAG axe checks in ${theme} theme`, async ({
     page,
   }) => {
+    // Four full axe scans in one flow: give them more than the default 30 s.
+    test.slow();
     await prepareAgentPage(page, {
       agentsEnabled: true,
       codeModeEnabled: true,

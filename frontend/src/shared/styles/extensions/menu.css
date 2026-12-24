@@ -70,3 +70,20 @@
     outline: 2px solid Highlight;
   }
 }
+
+/* Menú de cuenta: ocupa el ancho de la barra lateral y, plegada, sale a su lado. */
+.kron .account-menu {
+  display: flex;
+}
+
+.kron .account-menu > .action-menu-list {
+  inset-inline: 0;
+  font-size: var(--kron-small);
+  max-inline-size: none;
+}
+
+.kron .sidebar.collapsed .account-menu > .action-menu-list {
+  inset-block: auto 0;
+  inset-inline: calc(100% + var(--kron-space-3)) auto;
+  inline-size: 16rem;
+}

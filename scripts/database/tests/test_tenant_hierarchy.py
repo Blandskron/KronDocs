@@ -1,12 +1,10 @@
 """Opt-in hierarchy migration; run only against a disposable plat_hierarchy_* DB."""
 
 import os
-import sys
 import time
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from types import SimpleNamespace
 
 import psycopg
 
@@ -24,21 +22,13 @@ class Hierarchy(unittest.TestCase):
             password=os.environ["PLAT_TEST_ADMIN_PASSWORD"],
             autocommit=True,
         )
-        cls.body = Path("/tmp/tenant-hierarchy.sql").read_text()
+        cls.body = Path("/database-scripts/constraints/004_tenant_hierarchy.sql").read_text()
         cls.admin.execute(
-            "GRANT SELECT,INSERT,UPDATE,DELETE ON tenants,tenant_areas,tenant_memberships,tenant_groups,tenant_user_groups TO auth_runtime"
+            "GRANT SELECT,INSERT,UPDATE,DELETE ON tenants,tenant_areas,tenant_memberships,tenant_groups,tenant_user_groups TO workspace_control_runtime"
         )
-        sys.path.insert(0, "/app")
-        os.environ.setdefault("DJANGO_SETTINGS_MODULE", "core.settings")
-        import django
-
-        django.setup()
 
     @classmethod
     def tearDownClass(cls):
-        from django.db import connections
-
-        connections.close_all()
         cls.admin.close()
 
     def apply(self):
@@ -61,13 +51,13 @@ class Hierarchy(unittest.TestCase):
     def runtime(self, isolation="READ COMMITTED"):
         connection = psycopg.connect(
             **self.options,
-            user="auth_runtime",
-            password=os.environ["POSTGRES_PASSWORD"],
+            user="workspace_control_runtime",
+            password=os.environ["PGPASSWORD"],
         )
         connection.execute("SET TRANSACTION ISOLATION LEVEL " + isolation)
         connection.execute("SET statement_timeout='8s'")
         self.assertEqual(
-            connection.execute("SELECT current_user").fetchone()[0], "auth_runtime"
+            connection.execute("SELECT current_user").fetchone()[0], "workspace_control_runtime"
         )
         return connection
 
@@ -337,46 +327,6 @@ class Hierarchy(unittest.TestCase):
                     self.apply()
                 self.assertIn("schema drift", error.exception.diag.message_primary)
                 raise psycopg.Rollback()
-
-    def test_http_cycle_conflict_is_sanitized_and_connection_reusable(self):
-        from django.contrib.auth.models import User
-        from rest_framework.test import APIRequestFactory, force_authenticate
-        from users.models import TenantArea
-        from users.views import TenantAreaViewSet
-
-        request = APIRequestFactory().patch(
-            "/api/tenant-areas/x/", {"parent_area": "leaf"}, format="json"
-        )
-        force_authenticate(request, User(id=1, username="synthetic", is_superuser=True))
-        response = TenantAreaViewSet.as_view(
-            {"patch": "partial_update"}, basename="tenant-area"
-        )(request, pk="x")
-        self.assertEqual(response.status_code, 409)
-        self.assertEqual(response.data["detail"].code, "tenant_relation_conflict")
-        self.assertNotIn("leaf", str(response.data))
-        self.assertIsNone(TenantArea.objects.get(pk="x").parent_area_id)
-
-    def test_error_classifier_does_not_hide_unknown_failures(self):
-        from django.db import IntegrityError, OperationalError
-        from users.relation_conflicts import is_relation_conflict
-
-        for state, constraint, error_type, expected in (
-            ("23503", "tenant_areas_tenant_id_fkey", IntegrityError, True),
-            ("23514", "tenant_areas_acyclic", IntegrityError, True),
-            ("23514", "unrelated_check", IntegrityError, False),
-            ("23505", "tenant_areas_acyclic", IntegrityError, False),
-            ("40001", None, OperationalError, True),
-            ("40P01", None, OperationalError, True),
-            ("55P03", None, OperationalError, True),
-            ("08006", None, OperationalError, False),
-        ):
-            with self.subTest(state=state, constraint=constraint):
-                cause = Exception("synthetic private database message")
-                cause.sqlstate = state
-                cause.diag = SimpleNamespace(constraint_name=constraint)
-                error = error_type("synthetic private database message")
-                error.__cause__ = cause
-                self.assertEqual(is_relation_conflict(error), expected)
 
 
 if __name__ == "__main__":

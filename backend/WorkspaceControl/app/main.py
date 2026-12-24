@@ -5,7 +5,7 @@ import threading
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from app.config.logging import configure_logging
 from app.config.settings import get_settings
@@ -60,6 +60,13 @@ async def add_no_store_headers(request: Request, call_next):
 def _route(request: Request) -> str:
     route = request.scope.get("route")
     return getattr(route, "path", "unmatched")
+
+
+@app.exception_handler(IntegrityError)
+async def integrity_error_handler(request: Request, exc: IntegrityError) -> JSONResponse:
+    logger.warning("Conflicting change: %s %s sqlstate=%s", request.method, _route(request),
+                   getattr(exc.orig, "sqlstate", None))
+    return JSONResponse(status_code=409, content={"detail": "El cambio entra en conflicto con los datos actuales."})
 
 
 @app.exception_handler(SQLAlchemyError)

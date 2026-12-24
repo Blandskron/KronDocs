@@ -22,8 +22,8 @@ END $$;
 \ir ../checks/tenant_preflight_report.sql
 \set baseline_tenant_report :tenant_report
 SELECT gen_random_uuid()::text AS marker \gset
-INSERT INTO public.auth_user(username,password,first_name,last_name,email,is_superuser,is_staff,is_active,date_joined)
-VALUES (:'marker','synthetic-private','','','',false,false,true,now()) RETURNING id AS user_id \gset
+INSERT INTO public.workspace_principals(principal_id,display_name)
+VALUES (:'marker','synthetic-private') RETURNING principal_id AS user_id \gset
 INSERT INTO public.tenants(tenant_id,name) VALUES (:'marker'||'-a','synthetic-private'),(:'marker'||'-b','synthetic-private');
 INSERT INTO public.tenant_areas(area_id,tenant_id,name,parent_area_id) VALUES
   (:'marker'||'-a1',:'marker'||'-a','synthetic-private',NULL),
@@ -43,8 +43,7 @@ SELECT pg_temp.assert_tenant_report(:'tenant_report', :'baseline_tenant_report',
 
 -- Restore corruption is simulated only in this uncommitted admin transaction.
 SET LOCAL session_replication_role = replica;
-SELECT candidate AS missing_user FROM generate_series(2147483647,2147483000,-1) candidate
-WHERE NOT EXISTS(SELECT 1 FROM public.auth_user WHERE id=candidate) LIMIT 1 \gset
+SELECT :'marker'||'-missing-person' AS missing_user \gset
 UPDATE public.tenant_areas SET parent_area_id=:'marker'||'-b1' WHERE area_id=:'marker'||'-a2';
 UPDATE public.tenant_memberships SET area_id=:'marker'||'-b1' WHERE tenant_id=:'marker'||'-a';
 UPDATE public.documents SET owner_area_id=:'marker'||'-b1' WHERE document_id=:'marker'||'-d1';

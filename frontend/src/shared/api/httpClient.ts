@@ -1,4 +1,3 @@
-import { isUnsafeMethod, readCsrfToken } from "@/shared/lib/csrf.ts";
 import type { ApiClient, BlobResponse, RequestOptions } from "./types.ts";
 export class ApiError extends Error {
   readonly status: number;
@@ -88,26 +87,11 @@ export async function httpRequest<T = unknown>(
 ): Promise<T> {
   return parseResponse<T>(await safeFetch(baseUrl, path, options));
 }
-// Modo cookie: el navegador envía la cookie HttpOnly y el gateway la convierte
-// en Bearer. La web no ve el token; solo agrega X-CSRFToken en escrituras.
-function cookieRequestInit(fetchOptions: RequestInit, headers: Headers) {
-  if (isUnsafeMethod(fetchOptions.method) && !headers.has("X-CSRFToken")) {
-    const csrfToken = readCsrfToken();
-    if (csrfToken) headers.set("X-CSRFToken", csrfToken);
-  }
-  return {
-    ...fetchOptions,
-    credentials: fetchOptions.credentials ?? ("same-origin" as const),
-    headers,
-  };
-}
-
 export function createAuthorizedClient({
   baseUrl,
   getAccessToken,
   refreshAccessToken,
   onUnauthorized,
-  isCookieSession = () => false,
 }: {
   baseUrl: string;
   getAccessToken: () => string | null | undefined;
@@ -115,14 +99,12 @@ export function createAuthorizedClient({
     rejectedAccess?: string | null,
   ) => Promise<string | null>;
   onUnauthorized?: () => void;
-  isCookieSession?: () => boolean;
 }): ApiClient {
   function requestInit(
     fetchOptions: RequestInit,
     accessToken: string | null | undefined,
   ): RequestInit {
     const headers = new Headers(fetchOptions.headers);
-    if (isCookieSession()) return cookieRequestInit(fetchOptions, headers);
     if (accessToken) headers.set("Authorization", `Bearer ${accessToken}`);
     return { ...fetchOptions, headers };
   }
@@ -159,7 +141,7 @@ export function createAuthorizedClient({
           status: 401,
         });
       }
-      throw new ApiError("Sesion expirada. Inicia sesion nuevamente.", {
+      throw new ApiError("Sesión expirada. Inicia sesión nuevamente.", {
         status: 401,
       });
     }

@@ -3,14 +3,14 @@
 > Evidencia transversal fechada: [verificación de entrega](../../../docs/release/README.md). Runtime Python sin pip/ensurepip; comprobación del grafo durante el build, herramientas en test/audit. Los escaneos fechados anteriores conservan su valor histórico y no describen esta imagen.
 
 ## Overview
-DocsAccess is a FastAPI-based microservice responsible for secure access, preview, download, content retrieval, and deletion of documents. It is designed for integration in a microservices architecture, supporting JWT authentication, PostgreSQL persistence, and local file storage resolution.
+DocsAccess is a FastAPI-based microservice responsible for secure access, preview, download, content retrieval, and deletion of documents. It is designed for integration in a microservices architecture, supporting KronIAM authentication, PostgreSQL persistence, and local file storage resolution.
 
 ## Features
 - Preview documents (inline viewing)
 - Download documents (attachment)
 - Retrieve document content (with chunking)
 - Delete documents (with file removal)
-- JWT-based authentication (access token required)
+- KronIAM authentication (access token required)
 - Health check endpoints
 - CORS support for frontend integration
 
@@ -67,7 +67,7 @@ DocsAccess is a FastAPI-based microservice responsible for secure access, previe
 - `file_deleted`: bool
 
 ## Authentication
-Las rutas documentales requieren un token de acceso de Auth en `Authorization: Bearer <token>`, con firma RSA válida, `user_id` entero positivo y `exp` entero vigente.
+Las rutas documentales requieren un token de acceso de KronIAM en `Authorization: Bearer <token>`.
 
 Preview y contenido usan la misma regla de lectura que DocsSearch. El acceso puede venir del propietario, un administrador del tenant, un grupo compartido, una asignación vigente como destinatario o asignador, o el rol de superadministrador. Los grupos exigen pertenencia al tenant cuando el documento tiene tenant. Las asignaciones canceladas o expiradas dejan de conceder lectura.
 
@@ -77,7 +77,7 @@ La descarga comprueba además su permiso específico. El propietario requiere `d
 
 ## Asignaciones y transiciones
 
-Las escrituras consultan la cuenta activa, el tenant activo y la membresía vigente en PostgreSQL. El rol activo del token sirve al cliente, pero la autorización de estas operaciones usa el rol actual del tenant del documento. Un superadministrador requiere una cuenta activa con `auth_user.is_superuser`. El destinatario debe tener cuenta y membresía activas en ese mismo tenant. Un destinatario inválido devuelve HTTP 400 una vez autorizado el actor.
+Las escrituras consultan la cuenta activa, el tenant activo y la membresía vigente en PostgreSQL. La autorización de estas operaciones usa el rol actual del tenant del documento. Un superadministrador requiere una cuenta activa con administración de plataforma en `workspace_principals`. El destinatario debe tener cuenta y membresía activas en ese mismo tenant. Un destinatario inválido devuelve HTTP 400 una vez autorizado el actor.
 
 El administrador puede asignar documentos de su tenant. El superadministrador puede asignar documentos de tenants activos. Un líder requiere además acceso de lectura al documento. Solo el asignador actual, un administrador de ese tenant o un superadministrador pueden reasignar o cancelar. Una cuenta o membresía deshabilitada pierde inmediatamente estas facultades. Solo el destinatario activo puede aceptar, rechazar o firmar, incluso ante una petición de un administrador.
 
@@ -170,9 +170,9 @@ docker compose -f docker/docker-compose.yml up -d --build --wait document-access
 curl http://localhost:8005/api/v1/health/db
 ```
 
-Compose pasa explícitamente las variables del servicio. El chequeo de arranque verifica PostgreSQL, las funciones de autorización, la clave pública JWT y la existencia del directorio de documentos. `health/db` devuelve HTTP 503 sin detalles de conexión si la base o las funciones no están disponibles. CORS admite `http://localhost:3000` y `http://127.0.0.1:3000` por defecto. Configura `ACCESS_CORS_ORIGINS` como arreglo JSON para otros orígenes.
+Compose pasa explícitamente las variables del servicio. El chequeo de arranque verifica PostgreSQL, las funciones de autorización y la existencia del directorio de documentos. `health/db` devuelve HTTP 503 sin detalles de conexión si la base o las funciones no están disponibles. CORS admite `http://localhost:3000` y `http://127.0.0.1:3000` por defecto. Configura `ACCESS_CORS_ORIGINS` como arreglo JSON para otros orígenes.
 
-`access-db-role` se ejecuta después del esquema y de Auth. Provisiona y comprueba el rol `document_access_runtime` de forma repetible. El servicio recibe una URL sin contraseña y `PGPASSWORD` desde `ACCESS_DB_PASSWORD`. Las credenciales administrativas quedan en los trabajos de provisionamiento y en las fixtures de pruebas.
+`access-db-role` se ejecuta después del esquema. Provisiona y comprueba el rol `document_access_runtime` de forma repetible. El servicio recibe una URL sin contraseña y `PGPASSWORD` desde `ACCESS_DB_PASSWORD`. Las credenciales administrativas quedan en los trabajos de provisionamiento y en las fixtures de pruebas.
 
 | Recurso | Permisos de ejecución |
 | --- | --- |
@@ -195,13 +195,13 @@ Para rotar la contraseña local, cambia `ACCESS_DB_PASSWORD` en `.env`, ejecuta 
 Get-Content scripts/database/access/verify_role.sql | docker compose -f docker/docker-compose.yml exec -T postgres psql -U postgres -d documents_db -v ON_ERROR_STOP=1
 ```
 
-Fuera de Compose, instala `requirements.txt` desde este directorio y configura `DATABASE_URL`, `PGPASSWORD`, `AUTH_JWT_PUBLIC_KEY_PATH` y `DOCUMENT_STORAGE_BASE_PATH` en el entorno o en el `.env` del servicio. Provisiona previamente el rol con `scripts/database/access/provision_role.sql` usando una sesión administrativa de psql y `ACCESS_DB_PASSWORD` en su entorno. Ejecuta `python -m uvicorn app.main:app --port 8005`. En este modo, configura CORS con `CORS_ORIGINS`.
+Fuera de Compose, instala `requirements.txt` desde este directorio y configura `DATABASE_URL`, `PGPASSWORD`, `AUTH_IDENTITY_URL` y `DOCUMENT_STORAGE_BASE_PATH` en el entorno o en el `.env` del servicio. Provisiona previamente el rol con `scripts/database/access/provision_role.sql` usando una sesión administrativa de psql y `ACCESS_DB_PASSWORD` en su entorno. Ejecuta `python -m uvicorn app.main:app --port 8005`. En este modo, configura CORS con `CORS_ORIGINS`.
 
 Consulta [AGENTS.md](../AGENTS.md) para colaborar y la [verificación de entrega](../../../docs/release/README.md) para evidencia transversal, alcance y avisos.
 
 ## Pruebas
 
-Con el servicio iniciado, ejecuta las pruebas HTTP con JWT y documentos sintéticos sobre PostgreSQL y pgvector.
+Con el servicio iniciado, ejecuta las pruebas HTTP con identidades y documentos sintéticos sobre PostgreSQL y pgvector.
 
 ```sh
 docker compose -f docker/docker-compose.yml run --build --rm --no-deps access-tests
@@ -252,4 +252,4 @@ This project is licensed under the terms of the repository's LICENSE file.
 
 ## Identidad vigente
 
-Antes de autorizar, el servicio valida el JWT y consulta el perfil actual de Auth en `AUTH_IDENTITY_URL` (Compose: `http://auth-service:8001/api/users/me/`; ejecución directa: loopback 8001). Usa grupos, membresías y privilegios actuales, incluidos sus alias heredados. Auth rechaza cuentas inactivas, eliminadas o con contraseña cambiada. Error de autenticación: 401; Auth indisponible o respuesta inválida: 503. No hay caché, proxies de entorno ni redirecciones del Bearer. El timeout de socket es de cinco segundos. Las pruebas unitarias simulan Auth; la verificación transversal comprueba revocación con Auth/PostgreSQL reales.
+La identidad viene de KronIAM a través de WorkspaceControl. El contrato común, sus respuestas 401, 403 y 503 y `AUTH_IDENTITY_URL` están en [Identidad y acceso](../../../docs/identidad.md).

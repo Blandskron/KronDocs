@@ -1,6 +1,4 @@
 import pytest
-from cryptography.hazmat.primitives import serialization
-from cryptography.hazmat.primitives.asymmetric import ec, rsa
 from fastapi.testclient import TestClient
 from sqlalchemy import text
 
@@ -25,31 +23,6 @@ def test_startup_health_and_shutdown(settings):
     assert app.state.database._session_factory is None
 
 
-@pytest.mark.parametrize("kind", ["missing", "invalid", "private", "ec", "weak"])
-def test_invalid_key_fails_startup_without_details(settings, signing_key, kind):
-    path = settings.auth_jwt_public_key_path
-    if kind == "missing":
-        path.unlink()
-    elif kind == "invalid":
-        path.write_bytes(b"synthetic-secret")
-    elif kind == "private":
-        path.write_bytes(signing_key.private_bytes(
-            serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption(),
-        ))
-    else:
-        key = (ec.generate_private_key(ec.SECP256R1()) if kind == "ec"
-               else rsa.generate_private_key(public_exponent=65537, key_size=1024))
-        path.write_bytes(key.public_key().public_bytes(
-            serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo,
-        ))
-    app = create_app(settings)
-    with pytest.raises(RuntimeError, match="^Profile dependencies are unavailable.$"):
-        with TestClient(app):
-            pass
-    assert app.state.database._engine is None
-    assert app.state.database._session_factory is None
-
-
 def test_database_unavailable_fails_startup(settings):
     settings = settings.model_copy(update={"database_url": "postgresql+psycopg://user:synthetic-secret@127.0.0.1:1/db"})
     app = create_app(settings)
@@ -59,19 +32,15 @@ def test_database_unavailable_fails_startup(settings):
     assert app.state.database._engine is None
 
 
-@pytest.mark.parametrize("dependency", ["key", "database"])
-def test_readiness_after_dependency_loss(settings, dependency):
+def test_readiness_after_dependency_loss(settings):
     app = create_app(settings)
     unavailable = Database("postgresql+psycopg://user:synthetic-secret@127.0.0.1:1/db", timeout_seconds=1)
     try:
         with TestClient(app) as client:
-            if dependency == "key":
-                settings.auth_jwt_public_key_path.write_bytes(b"synthetic-secret")
-            else:
-                def failed_session():
-                    with unavailable.session() as session:
-                        yield session
-                app.dependency_overrides[get_session] = failed_session
+            def failed_session():
+                with unavailable.session() as session:
+                    yield session
+            app.dependency_overrides[get_session] = failed_session
             response = client.get("/api/v1/health/db")
             assert response.headers["cache-control"] == "no-store"
             assert response.status_code == 503

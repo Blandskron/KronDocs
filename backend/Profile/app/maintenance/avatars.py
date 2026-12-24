@@ -17,7 +17,7 @@ from app.infrastructure.legacy_avatar_files import open_directory, read_regular_
 
 class PruneEntry(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True, hide_input_in_errors=True)
-    user_id: int = Field(ge=1, le=2**63 - 1)
+    user_id: str = Field(min_length=1, max_length=128, pattern=r"^\S(.*\S)?$")
     expected_version: int = Field(ge=1, le=2**63 - 2)
 
 
@@ -62,7 +62,7 @@ def inventory(session: Session, directory: Path) -> dict:
             SELECT count(*) FILTER (WHERE avatar_ready) AS private_avatars,
                    count(*) FILTER (WHERE NOT avatar_ready AND coalesce(profile_picture_url,'') <> '') AS legacy_references,
                    count(*) FILTER (WHERE avatar_ready AND NOT EXISTS (
-                       SELECT 1 FROM public.auth_user u WHERE u.id::text=p.user_id)) AS orphan_avatars
+                       SELECT 1 FROM public.workspace_principals w WHERE w.principal_id=p.user_id)) AS orphan_avatars
             FROM public.user_profiles p
         """)).mappings().one()
         shared = session.scalar(text("""
@@ -89,10 +89,10 @@ def import_avatars(session: Session, directory: Path, entries: list[ImportEntry]
     eligible = 0
     for entry, normalized in prepared:
         current = session.scalar(text("""
-            SELECT EXISTS (SELECT 1 FROM public.auth_user WHERE id=:id AND is_active IS TRUE
+            SELECT EXISTS (SELECT 1 FROM public.workspace_principals WHERE principal_id=:id AND status='ACTIVE'
         """ + (" FOR SHARE" if apply else "") + ")"), {"id": entry.user_id})
         query = update(UserProfileModel).where(
-            UserProfileModel.user_id == str(entry.user_id), UserProfileModel.version == entry.expected_version,
+            UserProfileModel.user_id == entry.user_id, UserProfileModel.version == entry.expected_version,
             UserProfileModel.avatar_ready.is_(False), UserProfileModel.avatar_data.is_(None),
             UserProfileModel.profile_picture_url == entry.legacy_url,
         )
@@ -104,16 +104,16 @@ def import_avatars(session: Session, directory: Path, entries: list[ImportEntry]
                 eligible += int(session.scalar(text("""
                     SELECT EXISTS (SELECT 1 FROM user_profiles WHERE user_id=:id AND version=:version
                         AND NOT avatar_ready AND avatar_data IS NULL AND profile_picture_url=:url)
-                """), {"id": str(entry.user_id), "version": entry.expected_version, "url": entry.legacy_url}))
+                """), {"id": entry.user_id, "version": entry.expected_version, "url": entry.legacy_url}))
     return {"reviewed": len(entries), "eligible": eligible, "imported": eligible if apply else 0}
 
 
 def prune_avatars(session: Session, entries: list[PruneEntry], *, apply: bool = False):
     eligible = 0
     for entry in entries:
-        parameters = {"id": str(entry.user_id), "version": entry.expected_version}
+        parameters = {"id": entry.user_id, "version": entry.expected_version}
         where = """user_id=:id AND version=:version AND avatar_ready
-            AND NOT EXISTS (SELECT 1 FROM public.auth_user u WHERE u.id::text=user_profiles.user_id)"""
+            AND NOT EXISTS (SELECT 1 FROM public.workspace_principals w WHERE w.principal_id=user_profiles.user_id)"""
         if apply:
             eligible += len(session.execute(text("""
                 UPDATE user_profiles SET avatar_data=NULL,avatar_ready=FALSE,profile_picture_url=NULL,version=version+1

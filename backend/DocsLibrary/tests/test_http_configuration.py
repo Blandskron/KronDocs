@@ -1,13 +1,10 @@
-from pathlib import Path
 
-import jwt
 import pytest
-from cryptography.hazmat.primitives import serialization
-from cryptography.hazmat.primitives.asymmetric import ec
 from sqlalchemy import create_engine, text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
+from identity_support import bearer
 from app.config.database import get_session
 from app.config.settings import get_settings
 from app.interfaces.api.v1.dependencies import get_library_use_case
@@ -41,7 +38,7 @@ def test_business_routes_reject_unauthenticated_requests(configured_client, monk
     assert response.headers["www-authenticate"] == "Bearer"
 
 
-def test_health_and_signed_request_use_postgresql(configured_client, signing_key):
+def test_health_and_signed_request_use_postgresql(configured_client):
     client, _ = configured_client
     live = client.get("/api/v1/health")
     assert live.status_code == 200 and live.json() == {"status": "ok"}
@@ -50,8 +47,8 @@ def test_health_and_signed_request_use_postgresql(configured_client, signing_key
     assert ready.json() == {"status": "ok"}
     assert ready.headers["cache-control"] == "no-store"
     assert set(app.openapi()["paths"]["/api/v1/health/db"]["get"]["responses"]) == {"200", "503"}
-    token = jwt.encode({"user_id": 2147483647, "exp": 4102444800, "token_type": "access"}, signing_key, algorithm="RS256")
-    response = client.get("/api/v1/folders", headers={"Authorization": f"Bearer {token}"})
+    headers = bearer(2147483647)
+    response = client.get("/api/v1/folders", headers=headers)
     assert response.status_code == 200
     assert response.headers["cache-control"] == "private, no-store"
     assert set(response.json()) == {"items", "limit", "offset", "has_more"}
@@ -73,26 +70,6 @@ def test_cors_preflight_and_actual_response(configured_client, origin, allowed):
     assert response.status_code == 401
     assert response.headers.get("access-control-allow-origin") == expected
     assert "access-control-allow-credentials" not in response.headers
-
-
-@pytest.mark.parametrize("kind", ["missing", "invalid", "non_rsa"])
-def test_readiness_rejects_unavailable_or_invalid_key(configured_client, kind):
-    client, settings = configured_client
-    path = Path(settings.auth_jwt_public_key_path)
-    if kind == "missing":
-        path.unlink()
-    elif kind == "invalid":
-        path.write_text("Synthetic invalid key", encoding="utf-8")
-    else:
-        path.write_bytes(ec.generate_private_key(ec.SECP256R1()).public_key().public_bytes(
-            serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo,
-        ))
-    assert client.get("/api/v1/health").status_code == 200
-    response = client.get("/api/v1/health/db")
-    assert response.headers["cache-control"] == "no-store"
-    assert response.status_code == 503
-    assert response.json() == {"detail": "Document library dependencies are unavailable."}
-    assert client.get("/api/v1/health").status_code == 200
 
 
 @pytest.mark.parametrize("table", [

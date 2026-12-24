@@ -1,4 +1,4 @@
-from sqlalchemy import false, or_, select, true
+from sqlalchemy import and_, false, func, or_, select
 from sqlalchemy.sql.elements import ColumnElement
 
 from app.config.security import is_superadmin_user, tenant_ids_for_role, user_groups
@@ -7,11 +7,12 @@ from app.infrastructure.database.models import document_assignments, documents
 
 def document_access_filter(user: dict, user_id: str) -> ColumnElement[bool]:
     """Match DocumentLibrary access and ignore cancelled or expired grants."""
+    metadata = documents.c.metadata
+    in_tenant = func.coalesce(documents.c.tenant_id, metadata["tenant_id"].astext) == user.get("active_tenant_id")
     if is_superadmin_user(user):
-        return true()
+        return in_tenant
 
     clauses = []
-    metadata = documents.c.metadata
     admin_tenant_ids = tenant_ids_for_role(user, "TENANT_ADMIN")
     if admin_tenant_ids:
         clauses.extend((
@@ -34,4 +35,4 @@ def document_access_filter(user: dict, user_id: str) -> ColumnElement[bool]:
     ))
 
     clauses.extend(metadata.contains({"owner_groups": [group]}) for group in user_groups(user))
-    return or_(false(), *clauses)
+    return and_(in_tenant, or_(false(), *clauses))

@@ -12,9 +12,9 @@ from tests.test_avatars import image_bytes, upload
 
 
 @pytest.mark.parametrize("statement", [
-    "SELECT password FROM public.auth_user",
+    "SELECT email FROM public.workspace_principals",
     "SELECT count(*) FROM public.documents",
-    "UPDATE public.auth_user SET is_active=FALSE WHERE FALSE",
+    "UPDATE public.workspace_principals SET status='SUSPENDED' WHERE FALSE",
     "UPDATE public.user_profiles SET user_id='forbidden' WHERE FALSE",
     "UPDATE public.user_profiles SET profile_id='forbidden' WHERE FALSE",
     "UPDATE public.user_profiles SET created_at=NOW() WHERE FALSE",
@@ -36,7 +36,7 @@ def test_runtime_cannot_read_identity_or_mutate_other_resources(db_session, stat
 
 def test_http_owner_contract_works_with_runtime_role(client, db_session, token_headers, other_id):
     db_session.execute(text("SET LOCAL ROLE profile_runtime"))
-    owner, other = token_headers(), token_headers(user_id=int(other_id))
+    owner, other = token_headers(), token_headers(user_id=other_id)
     assert client.get("/api/v1/profile", headers=owner).json()["version"] == 0
     assert client.put("/api/v1/profile", headers=owner, json={"expected_version": 0, "email": "synthetic@example.com"}).status_code == 200
     saved = upload(client, owner, image_bytes(), version=1)
@@ -57,7 +57,7 @@ def test_password_login_and_startup_use_the_actual_runtime_role(committed_engine
             assert connection.scalar(text("SELECT current_user")) == "profile_runtime"
             # SET ROLE is checked against session_user, so this must use a real login,
             # not a superuser connection temporarily executing SET LOCAL ROLE.
-            for role in ("profile_identity_owner", "postgres"):
+            for role in ("pg_read_all_data", "postgres"):
                 nested = connection.begin_nested()
                 try:
                     with pytest.raises(DBAPIError) as error:
@@ -75,11 +75,9 @@ def test_password_login_and_startup_use_the_actual_runtime_role(committed_engine
 
 
 @pytest.mark.parametrize("grant", [
-    "GRANT SELECT (email) ON public.auth_user TO profile_runtime",
+    "GRANT SELECT (email) ON public.workspace_principals TO profile_runtime",
     "GRANT DELETE ON public.user_profiles TO profile_runtime",
     "GRANT UPDATE (user_id) ON public.user_profiles TO profile_runtime",
-    "GRANT profile_identity_owner TO profile_runtime",
-    "GRANT EXECUTE ON FUNCTION public.profile_identity_is_current(bigint,text) TO PUBLIC",
 ])
 def test_permission_drift_is_detected_and_rolled_back(db_session, grant):
     verification = Path("/profile-db/verify_role.sql").read_text()

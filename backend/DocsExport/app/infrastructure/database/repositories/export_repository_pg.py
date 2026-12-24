@@ -12,17 +12,14 @@ class ExportRepositoryPg:
     def __init__(self, session: Session, current_user: ExportUser) -> None:
         self._session = session
         self._owner_user_id = current_user.user_id
-        self._organization = current_user.organization
-        self._issuer = current_user.issuer
+        self._tenant_id = current_user.tenant_id
 
     def _owned(self):
-        query = self._session.query(DocumentExportModel).filter_by(owner_user_id=self._owner_user_id)
-        if self._organization:
-            query = query.filter(
-                DocumentExportModel.metadata_["_kd_organization"].astext == self._organization,
-                DocumentExportModel.metadata_["_kd_issuer"].astext == self._issuer,
-            )
-        return query
+        # Exports without a tenant predate organizations: only a session without one still lists them.
+        return self._session.query(DocumentExportModel).filter(
+            DocumentExportModel.owner_user_id == self._owner_user_id,
+            DocumentExportModel.metadata_["_kd_tenant"].astext.is_not_distinct_from(self._tenant_id),
+        )
 
     def validate_references(self, conversation_id: str | None, message_id: str | None) -> None:
         if not self._session.scalar(text("SELECT public.export_references_are_owned(:owner,:conversation,:message)"),
@@ -50,10 +47,9 @@ class ExportRepositoryPg:
 
     def create_export(self, **values):
         metadata = dict(values.pop("metadata_", {}) or {})
-        for key in ("_kd_organization", "_kd_issuer"):
-            metadata.pop(key, None)
-        if self._organization:
-            metadata.update(_kd_organization=self._organization, _kd_issuer=self._issuer)
+        metadata.pop("_kd_tenant", None)
+        if self._tenant_id:
+            metadata["_kd_tenant"] = self._tenant_id
         export = DocumentExportModel(metadata_=metadata, owner_user_id=self._owner_user_id, format="PDF", status="COMPLETED",
                                      mime_type="application/pdf", storage_path="", **values)
         self._session.add(export)

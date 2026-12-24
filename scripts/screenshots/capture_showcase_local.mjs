@@ -38,7 +38,7 @@ const IDENTITY = {
 };
 
 const NORMALIZED_USER = {
-  id: "123",
+  id: 123,
   username: "ana.martinez",
   displayName: "Ana Martínez",
   email: "ana.martinez@empresa-demo.invalid",
@@ -183,7 +183,6 @@ export async function attachApiMocks(page, { authenticated = true, theme = "ligh
   await page.addInitScript(
     ({ user, raw, authenticated, initialTheme }) => {
       const names = [
-        "AUTH",
         "WORKSPACE_CONTROL",
         "PROFILE",
         "RAG_CHAT",
@@ -212,7 +211,6 @@ export async function attachApiMocks(page, { authenticated = true, theme = "ligh
             user,
             access: `synthetic.${btoa(JSON.stringify(raw))}.synthetic`,
             refresh: "synthetic-refresh",
-            username: raw.username,
             sessionId: "11111111-1111-1111-1111-111111111111",
           }),
         );
@@ -228,10 +226,7 @@ export async function attachApiMocks(page, { authenticated = true, theme = "ligh
     const p = url.pathname;
     const method = route.request().method();
 
-    if (p.endsWith("/api/users/setup-status/")) {
-      return route.fulfill({ json: { needs_setup: false } });
-    }
-    if (p.endsWith("/api/users/me/")) {
+    if (p.endsWith("/api/workspace/me/")) {
       return route.fulfill({ json: IDENTITY });
     }
     if (p.endsWith("/api/v1/health")) {
@@ -563,7 +558,7 @@ export async function attachApiMocks(page, { authenticated = true, theme = "ligh
         },
       });
     }
-    if (p.endsWith("/api/users/tenants/")) {
+    if (p.endsWith("/api/workspace/tenants/")) {
       return route.fulfill({
         json: [
           {
@@ -581,33 +576,22 @@ export async function attachApiMocks(page, { authenticated = true, theme = "ligh
         ],
       });
     }
-    if (p.endsWith("/api/users/crud/")) {
+    if (p.endsWith("/api/workspace/directory/")) {
       return route.fulfill({
-        json: [
-          {
-            id: "123",
-            username: "ana.martinez",
-            email: "ana.martinez@empresa-demo.invalid",
-            first_name: "Ana",
-            last_name: "Martínez",
-            is_staff: true,
-            is_superuser: true,
-            is_active: true,
-          },
-          {
-            id: "124",
-            username: "carlos.rojas",
-            email: "carlos.rojas@empresa-demo.invalid",
-            first_name: "Carlos",
-            last_name: "Rojas",
-            is_staff: false,
-            is_superuser: false,
-            is_active: true,
-          },
-        ],
+        json: {
+          tenant_id: "tenant-demo",
+          members: [
+            {
+              external_sub: "kroniam-125",
+              display_name: "Lucía Soto",
+              email: "lucia.soto@empresa-demo.invalid",
+              membership_id: null,
+            },
+          ],
+        },
       });
     }
-    if (p.endsWith("/api/users/tenant-areas/")) {
+    if (p.endsWith("/api/workspace/areas/")) {
       return route.fulfill({
         json: [
           { area_id: "area-1", tenant_id: "tenant-demo", name: "Gerencia Legal y Contratos" },
@@ -615,35 +599,35 @@ export async function attachApiMocks(page, { authenticated = true, theme = "ligh
         ],
       });
     }
-    if (p.endsWith("/api/users/tenant-memberships/")) {
+    if (p.endsWith("/api/workspace/members/")) {
       return route.fulfill({
         json: [
           {
             membership_id: "mem-1",
             tenant_id: "tenant-demo",
-            tenant_name: "Blandskron Legal & Ops",
-            user_id: "123",
+            principal_id: "123",
+            display_name: "Ana Martínez",
+            email: "ana.martinez@empresa-demo.invalid",
             area_id: "area-1",
             area_name: "Gerencia Legal y Contratos",
             role: "TENANT_ADMIN",
             status: "ACTIVE",
-            permissions: ["*"],
           },
           {
             membership_id: "mem-2",
             tenant_id: "tenant-demo",
-            tenant_name: "Blandskron Legal & Ops",
-            user_id: "124",
+            principal_id: "124",
+            display_name: "Carlos Rojas",
+            email: "carlos.rojas@empresa-demo.invalid",
             area_id: "area-2",
             area_name: "Cumplimiento y Seguridad TI",
             role: "LEADER",
             status: "ACTIVE",
-            permissions: ["view_documents", "approve_documents", "sign_documents", "use_chat"],
           },
         ],
       });
     }
-    if (p.endsWith("/api/users/tenant-groups/")) {
+    if (p.endsWith("/api/workspace/groups/")) {
       return route.fulfill({
         json: [
           {
@@ -665,10 +649,11 @@ export async function attachApiMocks(page, { authenticated = true, theme = "ligh
         ],
       });
     }
-    if (p.endsWith("/api/users/tenant-user-groups/")) {
+    if (p.endsWith("/api/workspace/user-groups/")) {
       return route.fulfill({
         json: [
           {
+            user_group_id: "ug-1",
             tenant_id: "tenant-demo",
             user_id: "123",
             group_id: "grp-1",

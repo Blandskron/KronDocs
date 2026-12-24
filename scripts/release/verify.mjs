@@ -22,11 +22,11 @@ if (demoOnly) {
   report.previous_demo_attempts = [...(report.previous_demo_attempts || []), ...(start < 0 ? [] : report.steps.slice(start))];
   report.steps = baseline;
 }
-async function check(label, args, compose = true) {
+async function check(label, args, compose = true, program = "docker") {
   const start = Date.now(), log = path.join(folder, `${report.steps.length}.log`);
   const output = fs.openSync(log, "w");
   console.log(`Checking ${label}`);
-  const child = spawn("docker", [...(compose ? prefix : []), ...args], { stdio: ["ignore", output, output], shell: false });
+  const child = spawn(program, [...(compose ? prefix : []), ...args], { stdio: ["ignore", output, output], shell: false });
   const code = await new Promise((resolve, reject) => { child.once("error", reject); child.once("exit", resolve); });
   fs.closeSync(output);
   report.steps.push({ label, exit_code: code, seconds: Math.round((Date.now()-start)/1000) });
@@ -57,59 +57,51 @@ await check("tenant preflight with active constraints", sql("documents_db", "tes
 await check("tenant integrations permissions and isolation", sql("documents_db", "tests/tenant_integrations_permissions.sql"));
 await check("HNSW, FTS content_tsv and filename trigram indexes", sql("documents_db", "tests/hnsw_and_fts_indexes.sql"));
 await check("Knowledge Studio schema integrity and STALE trigger", sql("documents_db", "tests/studio_schema_integrity.sql"));
-for (const script of ["auth/verify_roles.sql", "conversation/verify_role.sql", "rag-chat/verify_role.sql", "embedding/verify_role.sql",
+await check("KronIAM people and tenant links", sql("documents_db", "tests/workspace_principals.sql"));
+await check("tenant memberships linked to KronIAM people", sql("documents_db", "tests/tenant_principal_links.sql"));
+for (const script of ["workspace-control/verify_role.sql", "conversation/verify_role.sql", "rag-chat/verify_role.sql", "embedding/verify_role.sql",
   "search/verify_role.sql", "access/verify_role.sql", "library/verify_role.sql", "transfer/verify_role.sql", "profile/verify_role.sql", "export/verify_role.sql", "drive/verify_role.sql"]) {
   await check(script, sql("documents_db", script));
 }
-await check("Auth regression", ["exec", "-T", "-e", "POSTGRES_USER=postgres", "-e", `POSTGRES_PASSWORD=${process.env.POSTGRES_PASSWORD}`, "auth-service", "python", "manage.py", "test", "users", "core", "--noinput"]);
-for (const service of ["conversation-tests", "rag-chat-tests", "embedding-tests", "search-tests", "access-tests", "library-tests", "transfer-tests", "profile-tests", "export-tests", "drive-tests"]) {
+for (const service of ["workspace-control-tests", "conversation-tests", "rag-chat-tests", "embedding-tests", "search-tests", "access-tests", "library-tests", "transfer-tests", "profile-tests", "export-tests", "drive-tests"]) {
   await check(service, ["run", "--build", "--rm", "--no-deps", service]);
   await check(`${service} Ruff`, ["run", "--rm", "--no-deps", service, "ruff", "check", "--no-cache", "app", "tests"]);
 }
 }
 if (!demoOnly && !skipRelations) {
-for (const [kind, script] of [["assignments", "test_tenant_assignments.py"], ["relations", "test_tenant_area_relations.py"], ["hierarchy", "test_tenant_hierarchy.py"], ["identity", "test_tenant_user_links.py"]]) {
+for (const [kind, script] of [["assignments", "test_tenant_assignments.py"], ["relations", "test_tenant_area_relations.py"], ["hierarchy", "test_tenant_hierarchy.py"]]) {
   const db = `plat_${kind}_release`;
   const admin = (query) => ["exec", "-T", "postgres", "psql", "-U", "postgres", "-d", "documents_db", "-v", "ON_ERROR_STOP=1", "-c", query];
   await check(`create ${db}`, admin(`CREATE DATABASE ${db}`));
   try {
     await check(`${db} bootstrap`, sql(db, "run_all.sql"));
-    if (kind === "identity") {
-      await check(`${db} Auth roles`, ["run", "--rm", "--no-deps", "auth-db-roles", "psql", "-h", "postgres", "-U", "postgres", "-d", db, "-v", "ON_ERROR_STOP=1", "-f", "/auth-db/provision_roles.sql"]);
-      await check(`${db} Django`, ["run", "--rm", "--no-deps", "-e", `POSTGRES_DB=${db}`, "auth-migrate"]);
-      await check(`${db} activate`, sql(db, "migrations/006_tenant_user_links.sql"));
-    }
-    for (const [source, target] of [["002_tenant_assignments.sql", "tenant-assignments.sql"], ["003_tenant_area_relations.sql", "tenant-areas.sql"], ["004_tenant_hierarchy.sql", "tenant-hierarchy.sql"], ["005_tenant_user_links.sql", "tenant-user-links.sql"]]) {
-      await check(`${db} stage ${source}`, ["cp", `scripts/database/constraints/${source}`, `auth-service:/tmp/${target}`]);
-    }
-    await check(`${db} stage tests`, ["cp", `scripts/database/tests/${script}`, `auth-service:/tmp/${script}`]);
-    await check(`${db} regressions`, ["exec", "-T", "-e", `POSTGRES_DB=${db}`, "-e", `PLAT_TEST_DATABASE=${db}`, "-e", `PLAT_TEST_ADMIN_PASSWORD=${process.env.POSTGRES_PASSWORD}`, "auth-service", "python", `/tmp/${script}`]);
+    await check(`${db} regressions`, ["run", "--rm", "--no-deps", "-e", `PLAT_TEST_DATABASE=${db}`, "-e", `PLAT_TEST_ADMIN_PASSWORD=${process.env.POSTGRES_PASSWORD}`, "workspace-control-tests", "python", `/database-scripts/tests/${script}`]);
     if (kind === "relations") {
       await check(`${db} embedding role`, ["run", "--rm", "--no-deps", "-e", "EMBEDDING_DB_PASSWORD=blandskron-local-embedding", "database-schema", "psql", "-h", "postgres", "-U", "postgres", "-d", db, "-v", "ON_ERROR_STOP=1", "-f", "/schema/embedding/provision_role.sql"]);
-      await check(`${db} embedding races`, ["run", "--rm", "--no-deps", "--volume", `${process.cwd()}/scripts/database/tests:/relation-checks:ro`, "-e", "PYTHONPATH=/app", "-e", `PLAT_TEST_DATABASE=${db}`, "-e", `PLAT_TEST_ADMIN_PASSWORD=${process.env.POSTGRES_PASSWORD}`, "-e", "PLAT_TEST_AUTH_PASSWORD=blandskron-local-runtime", "embedding-tests", "python", "/relation-checks/test_embedding_area_relations.py"]);
+      await check(`${db} embedding races`, ["run", "--rm", "--no-deps", "--volume", `${process.cwd()}/scripts/database/tests:/relation-checks:ro`, "-e", "PYTHONPATH=/app", "-e", `PLAT_TEST_DATABASE=${db}`, "-e", `PLAT_TEST_ADMIN_PASSWORD=${process.env.POSTGRES_PASSWORD}`, "-e", "PLAT_TEST_CONTROL_PASSWORD=blandskron-local-workspace-control", "embedding-tests", "python", "/relation-checks/test_embedding_area_relations.py"]);
     }
   } finally { await check(`drop ${db}`, admin(`DROP DATABASE ${db} WITH (FORCE)`)); }
 }
 }
 if (!relationsOnly) {
+  await check("synthetic people in KronIAM", ["exec", "-T", "-e", "RELEASE_VERIFICATION=bd-final-check", "kroniam", "sh", "-c", "kroniam shell < /verification/kroniam_people.py"]);
   await check("end-to-end synthetic demo", ["run", "--rm", "--no-deps", "export-tests", "python", "/verification/demo_flow.py"]);
   await check("lost upload response cleanup", ["run", "--rm", "--no-deps", "-e", "DEMO_LOST_UPLOAD_RESPONSE=1", "export-tests", "python", "/verification/demo_flow.py"]);
   const probe = `bd-final-check-persistence-${Date.now()}`;
-  await check("start private persistence probe", ["run", "-d", "--no-deps", "--name", probe,
-    "-e", `INITIAL_ADMIN_USERNAME=${process.env.INITIAL_ADMIN_USERNAME}`,
-    "-e", `INITIAL_ADMIN_PASSWORD=${process.env.INITIAL_ADMIN_PASSWORD}`, "export-tests", "sleep", "1800"]);
+  await check("start private persistence probe", ["run", "-d", "--no-deps", "--name", probe, "export-tests", "sleep", "1800"]);
   try {
-    await check("bootstrap login, upload and password change", ["exec", probe, "python", "/verification/persistence_probe.py", "prepare"], false);
+    await check("administrator sign-in and upload", ["exec", probe, "python", "/verification/persistence_probe.py", "prepare"], false);
     await check("stop dedicated stack preserving volumes", ["stop"]);
     await check("restart with bootstrap and existing volumes", ["up", "-d", "--wait", "blandskron-frontend"]);
-    await check("password and document preserved after restart", ["exec", probe, "python", "/verification/persistence_probe.py", "verify"], false);
+    await check("administrator, client and document preserved after restart", ["exec", probe, "python", "/verification/persistence_probe.py", "verify"], false);
     await check("second idempotent startup", ["up", "-d", "--wait", "blandskron-frontend"]);
-    await check("no duplicated users or documents", ["exec", probe, "python", "/verification/persistence_probe.py", "verify"], false);
+    await check("no duplicated people, tenants or documents", ["exec", probe, "python", "/verification/persistence_probe.py", "verify"], false);
   } finally {
     // Recover only fixtures in this probe, even if a restart/check failed.
     try { await check("remove persistence fixtures", ["exec", probe, "python", "/verification/persistence_probe.py", "cleanup"], false); }
     finally { await check("remove private probe container", ["rm", "-f", probe], false); }
   }
+  await check("real browser with KronIAM", ["scripts/release/browser_probe.mjs"], false, process.execPath);
   await check("synthetic postflight: zero fixtures", sql("documents_db", "tests/release_cleanup.sql"));
 }
 report.finished_utc = new Date().toISOString();

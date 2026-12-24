@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { mockKronIam } from "./fixtures/kroniam.js";
 
 const identity = { id: 123, username: "synthetic", email: "identity@example.com", display_name: "Persona sintética",
   is_staff: true, active_tenant_id: "tenant-one", active_role: "USER", active_permissions: ["use_chat"],
@@ -10,21 +11,23 @@ const initial = () => ({ profile_id: "synthetic-profile", user_id: "123", versio
 
 async function prepare(page, respond, beforeReady) {
   await page.addInitScript(({ token, user }) => {
-    window.__BLANDSKRON_CONFIG__ = Object.fromEntries(["AUTH", "WORKSPACE_CONTROL", "PROFILE", "RAG_CHAT", "RAG_DOCUMENT", "DOCUMENT_SEARCH",
+    window.__BLANDSKRON_CONFIG__ = Object.fromEntries(["WORKSPACE_CONTROL", "PROFILE", "RAG_CHAT", "RAG_DOCUMENT", "DOCUMENT_SEARCH",
       "DOCUMENT_ACCESS", "DOCUMENT_LIBRARY", "DOCUMENT_TRANSFER", "DOCUMENT_EXPORT", "GOOGLE_DRIVE_IMPORT", "CONVERSATION"]
       .map((key) => [`VITE_${key}_BASE_URL`, `${location.origin}/test-api`]));
-    localStorage.setItem("blandskron.auth", JSON.stringify({ access: token, refresh: "synthetic-refresh", username: "synthetic",
+    localStorage.setItem("blandskron.auth", JSON.stringify({ access: token, refresh: "synthetic-refresh",
       user: { id: user.id, username: user.username, email: user.email, displayName: user.display_name, isStaff: true,
         activeTenantId: "tenant-one", activeTenantRole: "USER", permissions: ["use_chat"], tenantMemberships: user.tenant_memberships } }));
   }, { token: access("first"), user: identity });
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
+  await mockKronIam(page, () => ({ access: access("renewed") }));
   await page.route("**/test-api/**", async (route) => {
     const path = new URL(route.request().url()).pathname;
     const json = (body, status = 200) => route.fulfill({ status, json: body });
-    if (path.endsWith("/api/users/me/")) return json(identity);
-    if (path.endsWith("/api/users/token/refresh/")) return json({ access: access("renewed") });
-    if (path.endsWith("/api/users/logout/")) return json({});
+    if (path.endsWith("/api/workspace/me/")) return json(identity);
+    if (path.endsWith("/conversations")) return json([{ conversation_id: "conversation-demo", title: "Consulta" }]);
+    if (path.endsWith("/conversations/conversation-demo/messages")) return json([]);
+    if (path.endsWith("/conversations/conversation-demo/documents")) return json({ document_ids: [] });
     if (await respond(route, path, json)) return;
     throw new Error(`Unexpected fixture request: ${path}`);
   });

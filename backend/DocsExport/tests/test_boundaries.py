@@ -53,22 +53,5 @@ def test_validation_does_not_reflect_input(settings, token_headers):
     assert "input" not in response.text
 
 
-@pytest.mark.parametrize("claims", [{"token_type": "refresh"}, {"exp": 1}])
-def test_invalid_access_is_rejected_without_database(settings, token_headers, claims):
-    assert TestClient(create_app(settings)).get("/api/v1/exports", headers=token_headers(**claims)).status_code == 401
-
-
 def test_missing_auth_rejected(settings):
     assert TestClient(create_app(settings)).get("/api/v1/exports").status_code == 401
-
-
-def test_public_key_is_not_cached(settings, token_headers):
-    app = create_app(settings)
-    class Exports:
-        def list_exports(self, *args): return [], None
-    app.dependency_overrides[get_export_use_case] = lambda: Exports()
-    client = TestClient(app)
-    assert client.get("/api/v1/exports", headers=token_headers()).status_code == 200
-    settings.auth_jwt_public_key_path.write_bytes(b"synthetic-invalid-key")
-    response = client.get("/api/v1/exports", headers=token_headers())
-    assert response.status_code == 401 and "invalid-key" not in response.text

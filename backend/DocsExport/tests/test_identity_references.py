@@ -6,24 +6,6 @@ from sqlalchemy import text
 pytestmark = pytest.mark.postgres
 
 
-@pytest.mark.parametrize("change", ["inactive", "password", "deleted", "missing"])
-def test_revoked_identity_cannot_read_or_create(client, db_session, owner, token_headers, settings, change):
-    headers = token_headers()
-    assert client.get("/api/v1/exports", headers=headers).status_code == 200
-    if change == "missing":
-        headers = token_headers(user_id=2**63 - 1)
-    else:
-        query = {"inactive": "UPDATE auth_user SET is_active=FALSE WHERE id=:id",
-                 "password": "UPDATE auth_user SET password='synthetic-changed' WHERE id=:id",
-                 "deleted": "DELETE FROM auth_user WHERE id=:id"}[change]
-        db_session.execute(text(query), {"id": int(owner)})
-    for path in ["/api/v1/exports", "/api/v1/exports/missing", "/api/v1/exports/missing/status", "/api/v1/exports/missing/download"]:
-        assert client.get(path, headers=headers).status_code == 401
-    assert client.post("/api/v1/exports/chat-message/pdf", headers=headers, json={"answer": "synthetic"}).status_code == 401
-    assert list(settings.export_storage_base_path.glob("*.pdf")) == []
-    assert db_session.scalar(text("SELECT count(*) FROM document_exports WHERE owner_user_id=:id"), {"id": owner}) == 0
-
-
 @pytest.fixture
 def references(db_session, owner, other_id):
     ids = {name: uuid4().hex for name in ["own", "second", "other", "message", "second_message", "other_message", "inconsistent"]}
@@ -62,7 +44,7 @@ def test_references_are_checked_before_rendering(client, db_session, references,
 
 @pytest.mark.parametrize("claims", [{}, {"is_superuser": True, "is_superadmin": True}, {"roles": ["TENANT_ADMIN"]}])
 def test_admin_claims_do_not_expand_owner_access(client, references, token_headers, other_id, claims, settings):
-    other = client.post("/api/v1/exports/chat-message/pdf", headers=token_headers(user_id=int(other_id)), json={"answer": "other synthetic"}).json()
+    other = client.post("/api/v1/exports/chat-message/pdf", headers=token_headers(user_id=other_id), json={"answer": "other synthetic"}).json()
     headers = token_headers(**claims)
     assert client.get("/api/v1/exports", headers=headers).json() == {"items": [], "next_cursor": None}
     for suffix in ["", "/status", "/download"]:
@@ -70,3 +52,13 @@ def test_admin_claims_do_not_expand_owner_access(client, references, token_heade
     before = set(settings.export_storage_base_path.glob("*.pdf"))
     assert client.post("/api/v1/exports/chat-message/pdf", headers=headers, json={"answer": "synthetic", "conversation_id": references["other"]}).status_code == 404
     assert set(settings.export_storage_base_path.glob("*.pdf")) == before
+
+
+def test_exports_stay_in_the_tenant_where_they_were_created(client, token_headers):
+    home, foreign = token_headers(active_tenant_id="home"), token_headers(active_tenant_id="foreign")
+    saved = client.post("/api/v1/exports/chat-message/pdf", headers=home, json={"answer": "synthetic"}).json()
+    assert "_kd_tenant" not in saved["metadata"]
+    assert [row["export_id"] for row in client.get("/api/v1/exports", headers=home).json()["items"]] == [saved["export_id"]]
+    for headers in (foreign, token_headers()):
+        assert client.get("/api/v1/exports", headers=headers).json()["items"] == []
+        assert client.get(saved["download_url"], headers=headers).status_code == 404

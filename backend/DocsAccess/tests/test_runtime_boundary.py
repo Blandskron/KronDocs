@@ -11,12 +11,12 @@ from app.main import app
 
 
 @pytest.mark.parametrize("statement", [
-    "SELECT password FROM auth_user LIMIT 0",
+    "SELECT email FROM workspace_principals LIMIT 0",
     "SELECT * FROM tenants LIMIT 0",
     "SELECT * FROM tenant_memberships LIMIT 0",
     "SELECT embedding FROM document_embeddings LIMIT 0",
     "SELECT content FROM conversation_messages LIMIT 0",
-    "UPDATE auth_user SET is_superuser = true WHERE false",
+    "UPDATE workspace_principals SET is_platform_admin = true WHERE false",
     "UPDATE documents SET metadata = '{}' WHERE false",
     "UPDATE document_assignments SET tenant_id = 'forbidden' WHERE false",
     "DELETE FROM audit_logs WHERE false",
@@ -40,10 +40,10 @@ def test_runtime_rejects_unrelated_reads_and_writes(statement):
 @pytest.mark.parametrize("entity", ["user", "tenant", "membership"])
 def test_authority_functions_hold_locks_until_transaction_finishes(workflow, entity):
     with Session(workflow.runtime_engine) as session:
-        repository = DocumentAccessRepositoryPg(session, {"user_id": int(workflow.users["manager"])})
+        repository = DocumentAccessRepositoryPg(session, {"user_id": workflow.users["manager"], "active_tenant_id": workflow.tenant})
         if entity == "user":
             assert repository._active_user(workflow.users["manager"]) is not None
-            statement, identifier = "UPDATE auth_user SET is_active = false WHERE id = :id", int(workflow.users["manager"])
+            statement, identifier = "UPDATE workspace_principals SET status = 'SUSPENDED' WHERE principal_id = :id", workflow.users["manager"]
         elif entity == "tenant":
             assert repository._assignment_role(session.get(DocumentModel, workflow.documents["owned"])) == "TENANT_ADMIN"
             statement, identifier = "UPDATE tenants SET status = 'DISABLED' WHERE tenant_id = :id", workflow.tenant
@@ -59,10 +59,10 @@ def test_authority_functions_hold_locks_until_transaction_finishes(workflow, ent
 
 def test_authority_lookup_ignores_temporary_table_shadowing(workflow):
     with Session(workflow.runtime_engine) as session:
-        session.execute(text("CREATE TEMP TABLE auth_user (id bigint, is_active boolean, is_superuser boolean)"))
-        session.execute(text("INSERT INTO pg_temp.auth_user VALUES (:id, true, true)"), {"id": int(workflow.users["recipient"])})
+        session.execute(text("CREATE TEMP TABLE workspace_principals (principal_id text, status text, is_platform_admin boolean)"))
+        session.execute(text("INSERT INTO pg_temp.workspace_principals VALUES (:id, 'ACTIVE', true)"), {"id": workflow.users["recipient"]})
         actor = DocumentAccessRepositoryPg(session)._active_user(workflow.users["recipient"])
-        assert actor.is_active and not actor.is_superuser
+        assert actor is not None and not actor.is_superuser
 
 
 def test_readiness_checks_runtime_database_and_authority_functions(workflow):

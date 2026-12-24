@@ -8,9 +8,9 @@ Servicio de dominio de **KronDocs — Document Intelligence** responsable de la 
 docker compose up -d --build --wait workspace-control-service
 ```
 
-Puerto local: **8020** (gateway en modo cookie: `/gateway/workspace/`).
+Puerto local: **8020**. Su ruta `GET /api/workspace/me/` es la [identidad](../../docs/identidad.md) de los demás servicios.
 
 ## Rutas base (`KIAM-F1-T01`)
 
 - `GET /api/v1/health`: sonda de proceso.
-- `GET /api/v1/health/db`: sonda de conectividad PostgreSQL (`workspace_control_runtime`), tabla de proyección `workspace_principals`, tablas de espacio/integraciones/auditoría y disponibilidad de la clave pública de verificación.
+- `GET /api/v1/health/db`: sonda de conectividad PostgreSQL (`workspace_control_runtime`), tabla de proyección `workspace_principals` y tablas de espacio/integraciones/auditoría.

@@ -39,7 +39,7 @@ def main():
                 session.execute(text("SELECT pg_advisory_xact_lock(hashtextextended('blandskron.export.capacity',0))"))
             query = """
                 SELECT e.export_id,e.owner_user_id,e.storage_path,e.file_size_bytes,e.pdf_sha256,
-                       EXISTS (SELECT 1 FROM auth_user u WHERE u.id::text=e.owner_user_id) AS known_owner
+                       EXISTS (SELECT 1 FROM workspace_principals p WHERE p.principal_id=e.owner_user_id) AS known_owner
                 FROM document_exports e
             """
             if args.apply:

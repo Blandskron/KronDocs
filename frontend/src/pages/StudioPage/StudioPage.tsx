@@ -1,6 +1,4 @@
-import type { PageProps } from "@/app/router/useAppRouter.ts";
 import { useAuthContext } from "@/app/providers/AuthProvider.tsx";
-import { appRoutes } from "@/app/router/routes.ts";
 import {
   askExistingDocuments,
   MAX_CHAT_DOCUMENTS,
@@ -24,10 +22,7 @@ import {
 } from "@/features/studio/studioExport.ts";
 import { Button } from "@/shared/components/Button/Button.tsx";
 import { PageHeader } from "@/shared/components/PageHeader/PageHeader.tsx";
-import { useSidebarState } from "@/shared/hooks/useSidebarState.ts";
-import { AppShell } from "@/shared/layouts/AppShell.tsx";
 import { toError } from "@/shared/lib/errors.ts";
-import { Sidebar } from "@/widgets/Sidebar/Sidebar.tsx";
 import {
   BookOpenCheck,
   Download,
@@ -84,15 +79,8 @@ interface SelectableDoc {
   status: string;
 }
 
-export function StudioPage({ onNavigate }: PageProps) {
-  const {
-    currentUser,
-    logout,
-    documentSearchClient,
-    chatClient,
-    studioClient,
-  } = useAuthContext();
-  const [sidebarOpen, setSidebarOpen] = useSidebarState();
+export function StudioPage() {
+  const { documentSearchClient, chatClient, studioClient } = useAuthContext();
   const [highlightedArtifactId] = useState<string | null>(() => {
     if (typeof window === "undefined") return null;
     return new URLSearchParams(window.location.search).get("artifact");
@@ -286,309 +274,287 @@ export function StudioPage({ onNavigate }: PageProps) {
   );
 
   return (
-    <AppShell
-      sidebarOpen={sidebarOpen}
-      onSidebarChange={setSidebarOpen}
-      sidebar={
-        <Sidebar
-          collapsed={!sidebarOpen}
-          activeRoute={appRoutes.studio}
-          onClose={() => setSidebarOpen(false)}
-          onOpen={() => setSidebarOpen(true)}
-          onLogout={logout}
-          onNavigate={onNavigate}
-          user={currentUser}
-        />
-      }
+    <main
+      id="main-content"
+      tabIndex={-1}
+      className="settings-ai-page blandskron-screen"
     >
-      <main
-        id="main-content"
-        tabIndex={-1}
-        className="settings-ai-page blandskron-screen"
-      >
-        <PageHeader
-          eyebrow="KronDocs · Knowledge Studio"
-          title="Knowledge Studio"
-          description="Selecciona documentos autorizados, genera artefactos con citas verificables y guárdalos en studio.artifacts."
-          icon={<Sparkles size={20} />}
-          actions={
-            <div className="ui-toolbar-row">
+      <PageHeader
+        eyebrow="KronDocs · Knowledge Studio"
+        title="Knowledge Studio"
+        description="Selecciona documentos autorizados, genera artefactos con citas verificables y guárdalos en studio.artifacts."
+        icon={<Sparkles size={20} />}
+        actions={
+          <div className="ui-toolbar-row">
+            <Button
+              type="button"
+              variant={activeTab === "generate" ? "primary" : "secondary"}
+              onClick={() => setActiveTab("generate")}
+            >
+              Generar
+            </Button>
+            <Button
+              type="button"
+              variant={activeTab === "artifacts" ? "primary" : "secondary"}
+              onClick={() => setActiveTab("artifacts")}
+            >
+              Mis artefactos ({artifacts.length})
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => void loadWorkspaceData()}
+            >
+              <RefreshCw size={14} aria-hidden="true" /> Actualizar
+            </Button>
+          </div>
+        }
+      />
+
+      {studioStatusMsg && (
+        <div className="settings-ai-alert" role="status">
+          {studioStatusMsg}
+        </div>
+      )}
+      {error && (
+        <div className="settings-ai-alert settings-ai-alert-error" role="alert">
+          {error}
+        </div>
+      )}
+      {notice && (
+        <div className="settings-ai-alert" role="status">
+          {notice}
+        </div>
+      )}
+
+      {activeTab === "generate" ? (
+        <div className="settings-ai-grid">
+          <Card aria-labelledby="studio-docs-heading">
+            <div className="settings-ai-card-title">
+              <BookOpenCheck size={18} aria-hidden="true" />
+              <h2 id="studio-docs-heading">
+                1. Documentos reales ({selectedDocIds.length} seleccionados)
+              </h2>
+            </div>
+            {selectedDocIds.length >= MAX_CHAT_DOCUMENTS && (
+              <p role="status">
+                Has seleccionado el máximo de {MAX_CHAT_DOCUMENTS} documentos.
+              </p>
+            )}
+            {docsLoading && <p role="status">Buscando documentos…</p>}
+            {docsError && (
+              <p role="alert">
+                No se pudieron cargar los documentos. Pulsa Actualizar para
+                reintentar.
+              </p>
+            )}
+            {docs.length === 0 && !docsLoading && !docsError ? (
+              <p className="settings-ai-meta">
+                No hay documentos procesados disponibles todavía. Sube y procesa
+                archivos en Documentos para generar artefactos reales.
+              </p>
+            ) : (
+              <div className="ui-scroll-box">
+                {docs.map((doc) => (
+                  <label key={doc.documentId} className="ui-check-row">
+                    <input
+                      type="checkbox"
+                      disabled={
+                        busy ||
+                        (selectedDocIds.length >= MAX_CHAT_DOCUMENTS &&
+                          !selectedDocIds.includes(doc.documentId))
+                      }
+                      checked={selectedDocIds.includes(doc.documentId)}
+                      onChange={() => toggleDoc(doc.documentId)}
+                    />
+                    <span>{doc.filename}</span>
+                  </label>
+                ))}
+              </div>
+            )}
+
+            {nextOffset !== null && (
               <Button
                 type="button"
-                variant={activeTab === "generate" ? "primary" : "secondary"}
-                onClick={() => setActiveTab("generate")}
+                busy={docsLoading}
+                onClick={() => void loadDocs(nextOffset)}
               >
-                Generar
+                Cargar más documentos
               </Button>
+            )}
+            <div className="settings-ai-card-title">
+              <Sparkles size={18} aria-hidden="true" />
+              <h2>2. Plantilla P0</h2>
+            </div>
+            <div className="ui-stack-md">
+              {P0_TEMPLATE_GROUPS.map((tpl) => (
+                <Button
+                  key={tpl.id}
+                  type="button"
+                  variant={
+                    selectedTemplate === tpl.id ? "primary" : "secondary"
+                  }
+                  className="ui-template-btn"
+                  onClick={() => setSelectedTemplate(tpl.id)}
+                >
+                  <strong>{tpl.label}</strong>
+                  <small>{tpl.description}</small>
+                </Button>
+              ))}
+            </div>
+          </Card>
+
+          <Card aria-labelledby="studio-editor-heading">
+            <div className="settings-ai-card-title">
+              <FileText size={18} aria-hidden="true" />
+              <h2 id="studio-editor-heading">3. Generación y persistencia</h2>
+            </div>
+            <label className="ui-field-label">
+              Título del artefacto
+              <input
+                type="text"
+                value={titleInput}
+                placeholder="Ej. Resumen contrato Q4"
+                onChange={(e) => setTitleInput(e.target.value)}
+              />
+            </label>
+            <div className="settings-ai-actions">
               <Button
                 type="button"
-                variant={activeTab === "artifacts" ? "primary" : "secondary"}
-                onClick={() => setActiveTab("artifacts")}
+                variant="primary"
+                disabled={busy || selectedDocIds.length === 0}
+                onClick={() => void handleGenerateRealArtifact()}
               >
-                Mis artefactos ({artifacts.length})
+                {busy ? "Generando..." : "Generar con documentos seleccionados"}
               </Button>
               <Button
                 type="button"
                 variant="secondary"
-                onClick={() => void loadWorkspaceData()}
+                disabled={busy || !draftMarkdown.trim()}
+                onClick={() => void handleSaveArtifact()}
               >
-                <RefreshCw size={14} aria-hidden="true" /> Actualizar
+                Guardar artefacto
               </Button>
             </div>
-          }
-        />
-
-        {studioStatusMsg && (
-          <div className="settings-ai-alert" role="status">
-            {studioStatusMsg}
-          </div>
-        )}
-        {error && (
-          <div
-            className="settings-ai-alert settings-ai-alert-error"
-            role="alert"
-          >
-            {error}
-          </div>
-        )}
-        {notice && (
-          <div className="settings-ai-alert" role="status">
-            {notice}
-          </div>
-        )}
-
-        {activeTab === "generate" ? (
-          <div className="settings-ai-grid">
-            <Card aria-labelledby="studio-docs-heading">
-              <div className="settings-ai-card-title">
-                <BookOpenCheck size={18} aria-hidden="true" />
-                <h2 id="studio-docs-heading">
-                  1. Documentos reales ({selectedDocIds.length} seleccionados)
-                </h2>
+            {citationsDetached && (
+              <div
+                className="settings-ai-alert settings-ai-alert-error"
+                role="status"
+              >
+                Edición manual detectada: algunas citas pueden figurar como{" "}
+                <strong>detached</strong> hasta regenerar el artefacto.
               </div>
-              {selectedDocIds.length >= MAX_CHAT_DOCUMENTS && (
-                <p role="status">
-                  Has seleccionado el máximo de {MAX_CHAT_DOCUMENTS} documentos.
-                </p>
-              )}
-              {docsLoading && <p role="status">Buscando documentos…</p>}
-              {docsError && (
-                <p role="alert">
-                  No se pudieron cargar los documentos. Pulsa Actualizar para
-                  reintentar.
-                </p>
-              )}
-              {docs.length === 0 && !docsLoading && !docsError ? (
-                <p className="settings-ai-meta">
-                  No hay documentos procesados disponibles todavía. Sube y
-                  procesa archivos en Documentos para generar artefactos reales.
-                </p>
-              ) : (
-                <div className="ui-scroll-box">
-                  {docs.map((doc) => (
-                    <label key={doc.documentId} className="ui-check-row">
-                      <input
-                        type="checkbox"
-                        disabled={
-                          busy ||
-                          (selectedDocIds.length >= MAX_CHAT_DOCUMENTS &&
-                            !selectedDocIds.includes(doc.documentId))
-                        }
-                        checked={selectedDocIds.includes(doc.documentId)}
-                        onChange={() => toggleDoc(doc.documentId)}
-                      />
-                      <span>{doc.filename}</span>
-                    </label>
-                  ))}
-                </div>
-              )}
-
-              {nextOffset !== null && (
-                <Button
-                  type="button"
-                  busy={docsLoading}
-                  onClick={() => void loadDocs(nextOffset)}
-                >
-                  Cargar más documentos
-                </Button>
-              )}
-              <div className="settings-ai-card-title">
-                <Sparkles size={18} aria-hidden="true" />
-                <h2>2. Plantilla P0</h2>
-              </div>
-              <div className="ui-stack-md">
-                {P0_TEMPLATE_GROUPS.map((tpl) => (
-                  <Button
-                    key={tpl.id}
-                    type="button"
-                    variant={
-                      selectedTemplate === tpl.id ? "primary" : "secondary"
+            )}
+            <textarea
+              aria-label="Editor Markdown del artefacto"
+              rows={7}
+              className="ui-code-textarea"
+              placeholder="El resultado generado a partir de tus documentos aparecerá aquí."
+              value={draftMarkdown}
+              onChange={(event) => {
+                setDraftMarkdown(event.target.value);
+                setCitationsDetached(true);
+              }}
+            />
+            {draftMarkdown.trim() && (
+              <Inset>
+                <SafeMarkdown content={draftMarkdown} />
+              </Inset>
+            )}
+            <div className="settings-ai-actions">
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={!draftMarkdown.trim()}
+                onClick={() =>
+                  triggerSafeFileDownload(
+                    draftMarkdown,
+                    `${selectedTemplate}.md`,
+                    "text/markdown;charset=utf-8",
+                  )
+                }
+              >
+                <Download size={14} aria-hidden="true" /> Descargar Markdown
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={verifiedCsvRows.length === 0}
+                onClick={() =>
+                  triggerSafeFileDownload(
+                    buildVerifiedEvidenceCsv(verifiedCsvRows),
+                    `${selectedTemplate}-evidence.csv`,
+                    "text/csv;charset=utf-8",
+                  )
+                }
+              >
+                <Download size={14} aria-hidden="true" /> Descargar CSV
+                verificado
+              </Button>
+            </div>
+          </Card>
+        </div>
+      ) : (
+        <div className="settings-ai-grid">
+          <Card>
+            <h2>Artefactos guardados ({artifacts.length})</h2>
+            {artifacts.length === 0 ? (
+              <p className="settings-ai-meta">
+                Aún no has guardado artefactos persistidos en{" "}
+                <code>studio.artifacts</code>.
+              </p>
+            ) : (
+              <ul className="ui-list">
+                {artifacts.map((art) => (
+                  <li
+                    key={art.artifact_id}
+                    className={
+                      highlightedArtifactId === art.artifact_id
+                        ? "ui-selectable-item ui-selectable-item--active"
+                        : undefined
                     }
-                    className="ui-template-btn"
-                    onClick={() => setSelectedTemplate(tpl.id)}
                   >
-                    <strong>{tpl.label}</strong>
-                    <small>{tpl.description}</small>
-                  </Button>
+                    <strong>{art.title}</strong> —{" "}
+                    <code>{art.template_id}</code> (v{art.version},{" "}
+                    <strong>{art.status}</strong>)
+                  </li>
                 ))}
-              </div>
-            </Card>
-
-            <Card aria-labelledby="studio-editor-heading">
-              <div className="settings-ai-card-title">
-                <FileText size={18} aria-hidden="true" />
-                <h2 id="studio-editor-heading">3. Generación y persistencia</h2>
-              </div>
-              <label className="ui-field-label">
-                Título del artefacto
-                <input
-                  type="text"
-                  value={titleInput}
-                  placeholder="Ej. Resumen contrato Q4"
-                  onChange={(e) => setTitleInput(e.target.value)}
-                />
-              </label>
-              <div className="settings-ai-actions">
-                <Button
-                  type="button"
-                  variant="primary"
-                  disabled={busy || selectedDocIds.length === 0}
-                  onClick={() => void handleGenerateRealArtifact()}
-                >
-                  {busy
-                    ? "Generando..."
-                    : "Generar con documentos seleccionados"}
-                </Button>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  disabled={busy || !draftMarkdown.trim()}
-                  onClick={() => void handleSaveArtifact()}
-                >
-                  Guardar artefacto
-                </Button>
-              </div>
-              {citationsDetached && (
-                <div
-                  className="settings-ai-alert settings-ai-alert-error"
-                  role="status"
-                >
-                  Edición manual detectada: algunas citas pueden figurar como{" "}
-                  <strong>detached</strong> hasta regenerar el artefacto.
-                </div>
-              )}
-              <textarea
-                aria-label="Editor Markdown del artefacto"
-                rows={7}
-                className="ui-code-textarea"
-                placeholder="El resultado generado a partir de tus documentos aparecerá aquí."
-                value={draftMarkdown}
-                onChange={(event) => {
-                  setDraftMarkdown(event.target.value);
-                  setCitationsDetached(true);
-                }}
-              />
-              {draftMarkdown.trim() && (
-                <Inset>
-                  <SafeMarkdown content={draftMarkdown} />
-                </Inset>
-              )}
-              <div className="settings-ai-actions">
-                <Button
-                  type="button"
-                  variant="secondary"
-                  disabled={!draftMarkdown.trim()}
-                  onClick={() =>
-                    triggerSafeFileDownload(
-                      draftMarkdown,
-                      `${selectedTemplate}.md`,
-                      "text/markdown;charset=utf-8",
-                    )
-                  }
-                >
-                  <Download size={14} aria-hidden="true" /> Descargar Markdown
-                </Button>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  disabled={verifiedCsvRows.length === 0}
-                  onClick={() =>
-                    triggerSafeFileDownload(
-                      buildVerifiedEvidenceCsv(verifiedCsvRows),
-                      `${selectedTemplate}-evidence.csv`,
-                      "text/csv;charset=utf-8",
-                    )
-                  }
-                >
-                  <Download size={14} aria-hidden="true" /> Descargar CSV
-                  verificado
-                </Button>
-              </div>
-            </Card>
-          </div>
-        ) : (
-          <div className="settings-ai-grid">
-            <Card>
-              <h2>Artefactos guardados ({artifacts.length})</h2>
-              {artifacts.length === 0 ? (
-                <p className="settings-ai-meta">
-                  Aún no has guardado artefactos persistidos en{" "}
-                  <code>studio.artifacts</code>.
-                </p>
-              ) : (
+              </ul>
+            )}
+            {jobs.length > 0 && (
+              <>
+                <h3>Trabajos recientes</h3>
                 <ul className="ui-list">
-                  {artifacts.map((art) => (
-                    <li
-                      key={art.artifact_id}
-                      className={
-                        highlightedArtifactId === art.artifact_id
-                          ? "ui-selectable-item ui-selectable-item--active"
-                          : undefined
-                      }
-                    >
-                      <strong>{art.title}</strong> —{" "}
-                      <code>{art.template_id}</code> (v{art.version},{" "}
-                      <strong>{art.status}</strong>)
+                  {jobs.map((job) => (
+                    <li key={job.job_id} className="ui-toolbar-row">
+                      <span>
+                        <code>{job.template_id}</code> — {job.status} (
+                        {job.step})
+                      </span>
+                      {(job.status === "PENDING" ||
+                        job.status === "RUNNING") && (
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          onClick={() =>
+                            void cancelStudioJob(studioClient, job.job_id).then(
+                              () => loadWorkspaceData(),
+                            )
+                          }
+                        >
+                          Cancelar
+                        </Button>
+                      )}
                     </li>
                   ))}
                 </ul>
-              )}
-              {jobs.length > 0 && (
-                <>
-                  <h3>Trabajos recientes</h3>
-                  <ul className="ui-list">
-                    {jobs.map((job) => (
-                      <li key={job.job_id} className="ui-toolbar-row">
-                        <span>
-                          <code>{job.template_id}</code> — {job.status} (
-                          {job.step})
-                        </span>
-                        {(job.status === "PENDING" ||
-                          job.status === "RUNNING") && (
-                          <Button
-                            type="button"
-                            variant="secondary"
-                            onClick={() =>
-                              void cancelStudioJob(
-                                studioClient,
-                                job.job_id,
-                              ).then(() => loadWorkspaceData())
-                            }
-                          >
-                            Cancelar
-                          </Button>
-                        )}
-                      </li>
-                    ))}
-                  </ul>
-                </>
-              )}
-            </Card>
-            <OfflineFlashcardDeck />
-            <InteractiveQuizPanel />
-          </div>
-        )}
-      </main>
-    </AppShell>
+              </>
+            )}
+          </Card>
+          <OfflineFlashcardDeck />
+          <InteractiveQuizPanel />
+        </div>
+      )}
+    </main>
   );
 }

@@ -1,38 +1,19 @@
-import jwt as identity_fixture_jwt
-import pytest as identity_fixture_pytest
 import os
 from uuid import uuid4
 
 import pytest
-from cryptography.hazmat.primitives import serialization
-from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, text
 
+from identity_support import synthetic_identity  # noqa: F401
 from app.config.settings import get_settings
 from app.main import app
 
 
-@pytest.fixture(scope="session")
-def signing_key():
-    return rsa.generate_private_key(public_exponent=65537, key_size=2048)
-
-
 @pytest.fixture
-def configured_client(tmp_path, signing_key):
-    path = tmp_path / "public.pem"
-    path.write_bytes(signing_key.public_key().public_bytes(
-        serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo,
-    ))
-    settings = get_settings().model_copy(update={"auth_jwt_public_key_path": str(path)})
-    previous = app.dependency_overrides.copy()
-    app.dependency_overrides[get_settings] = lambda: settings
-    try:
-        with TestClient(app) as client:
-            yield client, settings
-    finally:
-        app.dependency_overrides.clear()
-        app.dependency_overrides.update(previous)
+def configured_client():
+    with TestClient(app) as client:
+        yield client, get_settings()
 
 
 @pytest.fixture
@@ -78,15 +59,3 @@ def committed_records(engine):
         with engine.connect() as connection:
             assert connection.scalar(text("SELECT count(*) FROM transfer_events WHERE owner_user_id=:owner"), {"owner": str(owner)}) == 0
             assert connection.scalar(text("SELECT count(*) FROM documents WHERE document_id=:id"), {"id": document}) == 0
-
-
-# Existing isolated API/SQL tests use synthetic signers rather than the live Auth service.
-# test_current_identity exercises the actual transport; release demo uses real Auth.
-
-
-@identity_fixture_pytest.fixture(autouse=True)
-def isolated_identity_provider(monkeypatch):
-    def current(token, identifier, url):
-        payload = identity_fixture_jwt.decode(token, options={"verify_signature": False})
-        return {"id": identifier, "groups": payload.get("groups", []), "permissions": payload.get("permissions", []), **payload}
-    monkeypatch.setattr("app.config.security.load_current_profile", current)

@@ -16,7 +16,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 ENDPOINTS = {
     "frontend": "http://127.0.0.1:3000/",
-    "auth_setup_status": "http://127.0.0.1:8001/api/users/setup-status/",
+    "workspace_control_health": "http://127.0.0.1:8020/api/v1/health/db",
+    "kroniam_discovery": "http://127.0.0.1:8085/.well-known/openid-configuration",
     "rag_chat_health": "http://127.0.0.1:8002/api/v1/health/db",
     "embedding_health": "http://127.0.0.1:8003/api/v1/health/db",
     "search_health": "http://127.0.0.1:8004/api/v1/health/db",

@@ -6,9 +6,9 @@ La instalación soportada usa Docker Compose desde la raíz (`docker compose up 
 
 | Variable o función | Operación |
 | --- | --- |
-| `POSTGRES_PASSWORD`, `DJANGO_SECRET_KEY`, `SECRETS_ENCRYPTION_KEY` | Opcionales en desarrollo local (generadas automáticamente en `runtime_secrets` si faltan). En instalaciones existentes con `.env`, se conservan y aplican sus valores vigentes. |
-| `ALLOW_WEB_SETUP`, `INITIAL_ADMIN_*` | Con `ALLOW_WEB_SETUP=true` (por defecto en Compose), si no defines `INITIAL_ADMIN_USERNAME`/`INITIAL_ADMIN_PASSWORD`, puedes crear la primera cuenta administradora desde `http://localhost:3000`. |
-| `GOOGLE_OIDC_CLIENT_ID`, `EMAIL_HOST` | Integraciones opcionales. Consulta [configuración y pruebas de Auth](../backend/Auth/docs/OPERATIONS.md) para activar Google y el correo de recuperación. |
+| `POSTGRES_PASSWORD`, `SECRETS_ENCRYPTION_KEY` | Opcionales en desarrollo local (generadas automáticamente en `runtime_secrets` si faltan). En instalaciones existentes con `.env`, se conservan y aplican sus valores vigentes. |
+| `INITIAL_ADMIN_*`, `INITIAL_TENANT_NAME` | Primera cuenta administradora, creada en KronIAM, y nombre del primer espacio. Sin contraseña definida se genera una. [Primer administrador](identidad.md#primer-administrador). |
+| `KRONIAM_HOST_PORT`, `KRONIAM_PUBLIC_URL` | Puerto y dirección pública de KronIAM. El correo, la recuperación y el inicio con Google se configuran en su consola. |
 | `GROQ_API_KEY`, `OLLAMA_BASE_URL` | Puedes elegir **Groq** u **Ollama local** desde `/settings/ai` sin reiniciar servicios. `GROQ_API_KEY` actúa como fallback de entorno; `OLLAMA_BASE_URL` apunta por defecto a `http://ollama:11434` con el perfil `--profile local-llm`. |
 | `POSTGRES_HOST_PORT` | Si el puerto local 5432 está ocupado, usa por ejemplo `15432`. Los servicios mantienen 5432 dentro de Compose. |
 | `EMBEDDING_UID`, `EMBEDDING_GID`, `ACCESS_UID`, `ACCESS_GID` | En un directorio documental existente, configura el UID/GID para que ambos servicios puedan acceder con los permisos actuales. El inicializador asigna propietario en un directorio nuevo vacío y conserva los archivos y permisos existentes. |
@@ -23,10 +23,10 @@ Consulta la plantilla de entorno y los contratos para las contraseñas por rol, 
 ```powershell
 docker compose --env-file .env -f docker/docker-compose.yml config --quiet
 docker compose --env-file .env -f docker/docker-compose.yml ps -a
-docker compose --env-file .env -f docker/docker-compose.yml logs --tail 100 auth-service tenant-integrity
+docker compose --env-file .env -f docker/docker-compose.yml logs --tail 100 kroniam kroniam-bootstrap workspace-control-service
 ```
 
-Si el arranque falla, identifica primero el job que terminó con error. El orden principal de identidad es PostgreSQL saludable → esquema compartido → roles Auth → migraciones Django → integridad de membresías → bootstrap → Auth. Los jobs de rol y preparación de almacenamiento habilitan a sus consumidores. [Agregador de Compose](../docker/docker-compose.yml) · [Arranque de Auth](../docker/compose/auth.yml)
+Si el arranque falla, identifica primero el job que terminó con error. El orden de identidad es PostgreSQL saludable → esquema compartido → base de KronIAM → KronIAM → registro de la aplicación (`kroniam-bootstrap`) → WorkspaceControl → los demás servicios. Los jobs de rol y preparación de almacenamiento habilitan a sus consumidores. [Agregador de Compose](../docker/docker-compose.yml) · [Arranque de KronIAM](../docker/compose/kroniam.yml)
 
 Para abrir una sesión SQL local con la herramienta incluida en la imagen:
 
@@ -36,16 +36,16 @@ docker compose --env-file .env -f docker/docker-compose.yml exec postgres psql -
 
 ## Actualizar una instalación existente
 
-1. Detén los escritores y crea una copia coherente de PostgreSQL, originales y claves JWT.
+1. Detén los escritores y crea una copia coherente de PostgreSQL, originales y los volúmenes de KronIAM (`kroniam_data`, `kroniam_secrets`).
 2. Ejecuta el preflight de solo lectura y revisa el diagnóstico de relaciones multiempresa. Resuelve cualquier inconsistencia mediante el procedimiento del esquema antes de actualizar. Los jobs de integridad detienen el arranque ante referencias o jerarquías inválidas.
-3. Revisa las migraciones aplicables. La migración de embeddings de 1536 a 384 dimensiones retira los vectores heredados y conserva los originales. Reindexa antes de habilitar chat. Para el antiguo volumen JWT compartido, sigue la guía de Auth. Para PDFs heredados, sigue la migración revisada de Exportación.
+3. Revisa las migraciones aplicables. La migración de embeddings de 1536 a 384 dimensiones retira los vectores heredados y conserva los originales. Reindexa antes de habilitar chat. Si vienes de una versión con Auth, lee [qué ocurre con sus cuentas](identidad.md#instalaciones-anteriores-con-auth). Para PDFs heredados, sigue la migración revisada de Exportación.
 4. Actualiza esquema, API y web de forma coordinada. Revisa los healthchecks y prueba con datos sintéticos.
 
-[Esquema y preflight](../scripts/database/README.md) · [Integridad de carpetas](../backend/DocsLibrary/docs/REFERENCE.md#integridad-y-migración-de-carpetas) · [Claves JWT](../backend/Auth/docs/OPERATIONS.md#actualización-desde-el-volumen-jwt-compartido) · [Migración de PDF](../backend/DocsExport/docs/REFERENCE.md#migración-revisada-de-pdfs-heredados)
+[Esquema y preflight](../scripts/database/README.md) · [Integridad de carpetas](../backend/DocsLibrary/docs/REFERENCE.md#integridad-y-migración-de-carpetas) · [Migración de PDF](../backend/DocsExport/docs/REFERENCE.md#migración-revisada-de-pdfs-heredados)
 
 ## Migrar la imagen de PostgreSQL
 
-El cambio de Debian a Alpine conserva PostgreSQL 16 y reconstruye los índices con la colación ICU del destino. La imagen detecta el directorio de datos anterior y detiene el arranque. Para migrar, detén los escritores y guarda una copia privada de los originales y de los volúmenes de claves JWT. Conserva la clave de cifrado de Drive si usas esa integración. El procedimiento siguiente copia los roles del clúster y la base `documents_db`. Si agregaste otras bases o tablespaces, incluye sus respaldos y verifica cómo restaurarlos antes de continuar.
+El cambio de Debian a Alpine conserva PostgreSQL 16 y reconstruye los índices con la colación ICU del destino. La imagen detecta el directorio de datos anterior y detiene el arranque. Para migrar, detén los escritores y guarda una copia privada de los originales y de los volúmenes de KronIAM. Conserva la clave de cifrado de Drive si usas esa integración. El procedimiento siguiente copia los roles del clúster y la base `documents_db`. Si agregaste otras bases o tablespaces, incluye sus respaldos y verifica cómo restaurarlos antes de continuar.
 
 Desde PowerShell, en la raíz, usa el contenedor antiguo existente. Si ya fue reemplazado, vuelve a la revisión anterior y levanta únicamente su servicio PostgreSQL sobre el volumen original antes de respaldar.
 
@@ -90,13 +90,7 @@ python scripts/process_pending_documents.py --limit 10
 python scripts/reindex_documents.py --all --limit 100
 ```
 
-Con el stack de desarrollo activo y una clave de Groq, la prueba de PowerShell 7 carga, indexa, reindexa y recupera un documento sintético, y descarga un PDF. La prueba deja el documento y la exportación registrados. Para comprobar aislamiento, añade `-ObserverCredential (Get-Credential)` con un segundo usuario que tenga permiso `use_chat` y carezca de acceso al documento.
-
-```powershell
-./scripts/smoke_documental.ps1 -Credential (Get-Credential)
-```
-
-Para desarrollar sin Compose, consulta el README del servicio y configura el rol de base de datos y, cuando corresponda, `AUTH_JWT_PUBLIC_KEY_PATH` y `AUTH_IDENTITY_URL` con Auth activo. Para desarrollar solo la interfaz, ejecuta `npm ci` y `npm run dev` desde `frontend/`. En Linux/macOS (o WSL/Git Bash), el [Makefile](../Makefile) incluye `make up`, `make check-compose` y `make eval-rag` para arrancar, validar la configuración y evaluar el corpus local. El modo HTTP del [evaluador RAG](../scripts/eval/run_eval_real.py) requiere una instancia sintética con el corpus cargado y nombres de archivo únicos. [Mapa de servicios](architecture.md#mapa-de-servicios) · [Frontend](../frontend/README.md)
+Para desarrollar sin Compose, consulta el README del servicio y configura el rol de base de datos y `AUTH_IDENTITY_URL`, con KronIAM y WorkspaceControl activos. Para desarrollar solo la interfaz, ejecuta `npm ci` y `npm run dev` desde `frontend/`. En Linux/macOS (o WSL/Git Bash), el [Makefile](../Makefile) incluye `make up`, `make check-compose` y `make eval-rag` para arrancar, validar la configuración y evaluar el corpus local. El modo HTTP del [evaluador RAG](../scripts/eval/run_eval_real.py) requiere una instancia sintética con el corpus cargado y nombres de archivo únicos. [Mapa de servicios](architecture.md#mapa-de-servicios) · [Frontend](../frontend/README.md)
 
 ## Resiliencia, solución de problemas y desinstalación segura
 
@@ -104,6 +98,6 @@ Para desarrollar sin Compose, consulta el README del servicio y configura el rol
 - **Caída de Groq o cuota agotada:** el chat devuelve un estado tipificado (`rate_limited`, `auth_error`, `provider_error`) sin bloquear la búsqueda ni la biblioteca. Puedes cambiar a **Ollama local** en `/settings/ai` sin reiniciar servicios.
 - **Ollama no accesible o memoria insuficiente:** verifica que levantaste el perfil `--profile local-llm` (`docker compose -f compose.yaml -f docker/compose/ollama.yml --profile local-llm ps`). Si un modelo de 7B excede la RAM disponible, selecciona un modelo más ligero del catálogo autorizado (`gemma2:2b` o `qwen2.5:3b`).
 - **Desinstalación sin pérdida accidental de datos:**
-  - `docker compose down` detiene y elimina contenedores conservando los volúmenes `postgres_data`, `runtime_secrets`, `auth_signing_keys`, `auth_verification_keys`, `ollama_models` y la carpeta `./documents`.
+  - `docker compose down` detiene y elimina contenedores conservando los volúmenes `postgres_data`, `runtime_secrets`, `kroniam_data`, `kroniam_secrets`, `ollama_models` y la carpeta `./documents`.
   - Solo usa `docker compose down -v` si deseas borrar permanentemente la base de datos y los secretos locales.
 - **Medición de latencias en ejecución real:** con el stack activo, ejecuta `python3 scripts/eval/benchmark_local_budget.py` para registrar mediciones reales en `.release-reports/PERFORMANCE_BUDGET.json`.

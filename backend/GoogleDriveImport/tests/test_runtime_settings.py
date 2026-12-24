@@ -11,8 +11,8 @@ from app.main import create_app
 
 
 @pytest.mark.parametrize("values",[
-    {"database_url":"sqlite:///private"},{"auth_jwt_public_key_path":"relative.pem"},
-    {"auth_jwt_algorithm":"HS256"},{"cors_origins":["*"]},{"cors_origins":["http://user:secret@localhost"]},
+    {"database_url":"sqlite:///private"},
+    {"cors_origins":["*"]},{"cors_origins":["http://user:secret@localhost"]},
     {"db_pool_min_size":10,"db_pool_max_size":1},{"db_timeout_seconds":0},
     {"google_oauth_token_url":"http://evil.test/token"},{"rag_document_base_url":"http://evil.test"},
     {"google_oauth_scopes":"https://www.googleapis.com/auth/drive"},
@@ -44,7 +44,6 @@ def test_no_encryption_fallback(secret):
 
 def test_import_does_not_construct_app_or_read_dotenv(monkeypatch):
     monkeypatch.delenv("DATABASE_URL",raising=False)
-    monkeypatch.delenv("AUTH_JWT_PUBLIC_KEY_PATH",raising=False)
     sys.modules.pop("app.main",None)
     module=importlib.import_module("app.main")
     assert not hasattr(module,"app")

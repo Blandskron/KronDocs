@@ -196,6 +196,7 @@ import { ActionMenu } from "@/shared/ui/ActionMenu.tsx";
 - Sigue el [patrón APG Menu Button](https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/): Enter, Espacio o ↓ abren en el primer ítem y ↑ en el último; ↑/↓ con ciclo, Inicio/Fin y búsqueda por letra; Escape cierra y devuelve el foco al botón; Tab cierra y deja avanzar el foco; elegir devuelve el foco al botón.
 - `label` nombra el botón y el menú: incluye el objeto («Acciones de Contrato.pdf») para distinguir menús repetidos.
 - Un ítem `disabled` sigue enfocable para que se anuncie, pero no actúa. `danger` solo cambia el tono: confirma con `ConfirmModal` lo que no se puede deshacer.
+- `trigger` sustituye a `label` e `icon` cuando el botón es propio, como la tarjeta de cuenta de `Sidebar`. Debe tener nombre accesible y recibir todas las propiedades.
 - El menú se abre hacia arriba o se alinea al inicio del botón si no cabe en el viewport.
 - [menu.css](../../styles/extensions/menu.css) usa la superficie elevada y la elevación `--kd-shadow-overlay` (FB-06, en [tokens.css](../../styles/extensions/tokens.css)); en oscuro se apoya en borde y superficie.
 - No pongas enlaces ni controles de formulario dentro: cada ítem es una acción.
@@ -363,6 +364,27 @@ import { Progress } from "@/shared/ui/kds/Progress.tsx";
 
 - `label` es obligatorio e incluye el objeto. Sin un `value` numérico la barra es indeterminada: no inventes un porcentaje.
 - Es para tareas que avanzan. Las métricas y los gráficos de Studio no son progreso.
+
+## SegmentedControl
+
+[SegmentedControl](../SegmentedControl.tsx) elige una entre pocas opciones visibles y se aplica al instante (extensión FB-09 en [segmented.css](../../styles/extensions/segmented.css)).
+
+```tsx
+import { SegmentedControl } from "@/shared/ui/SegmentedControl.tsx";
+
+<SegmentedControl
+  label="Densidad de la interfaz"
+  options={DENSITY_OPTIONS}
+  value={density}
+  onChange={setDensity}
+/>;
+```
+
+- Es un grupo de botones con `aria-pressed`. En un formulario que se envía usa `RadioGroup`; con más de cuatro opciones, `Select`.
+
+## PageHeader
+
+[PageHeader](../../components/PageHeader/PageHeader.tsx) es la cabecera de todas las páginas de gestión (extensión FB-07 en [page-header.css](../../styles/extensions/page-header.css)). Aporta el único `h1`; el chat conserva su barra de conversación.
 
 ## Pagination
 

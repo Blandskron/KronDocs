@@ -11,28 +11,6 @@
   padding: 28px 32px 44px;
 }
 
-.library-title-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 24px;
-  margin-bottom: 24px;
-  padding: clamp(18px, 2.8vw, 28px);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-xl);
-  background: var(--surface);
-  box-shadow: var(--kron-shadow);
-}
-
-.library-title-row h1 {
-  margin: 0 0 6px;
-}
-
-.library-title-row p {
-  margin: 0;
-  color: var(--foreground-muted);
-}
-
 .library-header-actions {
   display: flex;
   flex-wrap: wrap;
@@ -227,6 +205,12 @@
   border-color: var(--border-strong);
   transform: translateY(-1px);
   box-shadow: var(--shadow);
+}
+
+/* The open menu stays above the next card, which would cover it when hovered. */
+.document-result-card-v2.menu-active {
+  position: relative;
+  z-index: 1;
 }
 
 .card-top-row {
@@ -526,11 +510,6 @@
 }
 
 @media (max-width: 1100px) {
-  .library-title-row {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-
   .library-header-actions {
     justify-content: flex-start;
   }

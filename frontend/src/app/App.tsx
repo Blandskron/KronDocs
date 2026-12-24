@@ -1,16 +1,15 @@
-import { env } from "@/app/config/env.ts";
 import {
   hasTenantPermission,
   isTenantAdmin,
 } from "@/entities/auth/model/auth.user";
 import { LoginPage } from "@/pages/LoginPage/LoginPage.tsx";
-import { ErrorBoundary } from "@/shared/components/ErrorBoundary.tsx";
-import { PageState } from "@/shared/components/PageState.tsx";
 import { CommandPalette } from "@/widgets/CommandPalette/CommandPalette.tsx";
-import { lazy, Suspense, useEffect } from "react";
+import { lazy, useEffect } from "react";
+import { AuthenticatedLayout } from "./layouts/AuthenticatedLayout.tsx";
 import { useAuthContext } from "./providers/AuthProvider";
+import { ConversationsProvider } from "./providers/ConversationsProvider.tsx";
 import { appRoutes } from "./router/routes";
-import { useAppRouter } from "./router/useAppRouter.ts";
+import { type AppRoute, useAppRouter } from "./router/useAppRouter.ts";
 const ApplicationsPage = lazy(() =>
   import("@/pages/ApplicationsPage/ApplicationsPage.tsx").then((module) => ({
     default: module.ApplicationsPage,
@@ -53,14 +52,6 @@ const AuditLogsPage = lazy(() =>
 );
 
 export function App() {
-  return (
-    <Suspense fallback={<PageState title="Cargando página…" loading />}>
-      <AppContent />
-    </Suspense>
-  );
-}
-
-function AppContent() {
   const { currentUser, isAuthenticated } = useAuthContext();
   const { route, navigate } = useAppRouter();
   const canUseChat =
@@ -89,16 +80,9 @@ function AppContent() {
   }, [isAuthenticated, denied, navigate]);
 
   useEffect(() => {
-    const isOidcCallback =
-      env.authProvider === "kroniam" &&
-      window.location.pathname === "/auth/callback";
     if (isAuthenticated && route === appRoutes.login) {
       navigate(appRoutes.chat, true);
-    } else if (
-      !isAuthenticated &&
-      route !== appRoutes.login &&
-      !isOidcCallback
-    ) {
+    } else if (!isAuthenticated && route !== appRoutes.login) {
       navigate(appRoutes.login, true);
     }
   }, [isAuthenticated, route, navigate]);
@@ -107,7 +91,8 @@ function AppContent() {
 
   if (denied) return null;
 
-  let pageNode = <ChatPage onNavigate={navigate} />;
+  let pageNode = <ChatPage />;
+  let section: AppRoute = appRoutes.chat;
 
   if (
     route === appRoutes.documents ||
@@ -118,26 +103,39 @@ function AppContent() {
     route === appRoutes.documentFavorites
   ) {
     pageNode = <DocumentSearchPage activeView={route} onNavigate={navigate} />;
+    section = appRoutes.documents;
   } else if (
     route === appRoutes.applications ||
     route === appRoutes.googleDriveApplication
   ) {
     pageNode = <ApplicationsPage activeView={route} onNavigate={navigate} />;
+    section = appRoutes.applications;
   } else if (route === appRoutes.profile) {
     pageNode = <ProfilePage onNavigate={navigate} />;
+    section = appRoutes.profile;
   } else if (route === appRoutes.admin) {
-    pageNode = <AdminPage onNavigate={navigate} />;
+    pageNode = <AdminPage />;
+    section = appRoutes.admin;
   } else if (route === appRoutes.settingsAi) {
-    pageNode = <SettingsAIPage onNavigate={navigate} />;
+    pageNode = <SettingsAIPage />;
+    section = appRoutes.settingsAi;
   } else if (route === appRoutes.studio) {
-    pageNode = <StudioPage onNavigate={navigate} />;
+    pageNode = <StudioPage />;
+    section = appRoutes.studio;
   } else if (route === appRoutes.auditLogs) {
-    pageNode = <AuditLogsPage onNavigate={navigate} />;
+    pageNode = <AuditLogsPage />;
+    section = appRoutes.auditLogs;
   }
 
   return (
-    <ErrorBoundary resetKey={route}>
-      {pageNode}
+    <ConversationsProvider>
+      <AuthenticatedLayout
+        route={route}
+        section={section}
+        onNavigate={navigate}
+      >
+        {pageNode}
+      </AuthenticatedLayout>
       <CommandPalette
         onNavigate={navigate}
         canUseChat={Boolean(canUseChat)}
@@ -145,6 +143,6 @@ function AppContent() {
         canAdmin={Boolean(canAdmin)}
         canManageAiSettings={Boolean(canManageAiSettings)}
       />
-    </ErrorBoundary>
+    </ConversationsProvider>
   );
 }

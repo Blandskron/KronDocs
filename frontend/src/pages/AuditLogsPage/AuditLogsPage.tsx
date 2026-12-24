@@ -1,6 +1,4 @@
-import type { PageProps } from "@/app/router/useAppRouter.ts";
 import { useAuthContext } from "@/app/providers/AuthProvider.tsx";
-import { appRoutes } from "@/app/router/routes.ts";
 import {
   fetchAuditLogs,
   type AuditLogEntry,
@@ -10,10 +8,7 @@ import { Pagination } from "@/shared/ui/kds/Pagination.tsx";
 import { DataTable, type DataTableColumn } from "@/shared/ui/kds/Table.tsx";
 import { PageHeader } from "@/shared/components/PageHeader/PageHeader.tsx";
 import { PageState } from "@/shared/components/PageState.tsx";
-import { useSidebarState } from "@/shared/hooks/useSidebarState.ts";
-import { AppShell } from "@/shared/layouts/AppShell.tsx";
 import { toError } from "@/shared/lib/errors.ts";
-import { Sidebar } from "@/widgets/Sidebar/Sidebar.tsx";
 import { Download, RefreshCw, ShieldAlert } from "lucide-react";
 import { useCallback, useDeferredValue, useEffect, useState } from "react";
 
@@ -93,11 +88,8 @@ const AUDIT_COLUMNS: DataTableColumn<AuditLogEntry>[] = [
   },
 ];
 
-export function AuditLogsPage({ onNavigate }: PageProps) {
-  const { workspaceControlClient, authClient, currentUser, logout } =
-    useAuthContext();
-  const auditClient = workspaceControlClient ?? authClient;
-  const [sidebarOpen, setSidebarOpen] = useSidebarState();
+export function AuditLogsPage() {
+  const { workspaceControlClient: auditClient } = useAuthContext();
   const [items, setItems] = useState<AuditLogEntry[]>([]);
   const [total, setTotal] = useState(0);
   const [actionFilter, setActionFilter] = useState("");
@@ -158,126 +150,104 @@ export function AuditLogsPage({ onNavigate }: PageProps) {
   };
 
   return (
-    <AppShell
-      sidebarOpen={sidebarOpen}
-      onSidebarChange={setSidebarOpen}
-      sidebar={
-        <Sidebar
-          collapsed={!sidebarOpen}
-          activeRoute={appRoutes.auditLogs}
-          onClose={() => setSidebarOpen(false)}
-          onOpen={() => setSidebarOpen(true)}
-          onLogout={logout}
-          onNavigate={onNavigate}
-          user={currentUser}
-        />
-      }
+    <main
+      id="main-content"
+      tabIndex={-1}
+      className="settings-ai-page blandskron-screen"
     >
-      <main
-        id="main-content"
-        tabIndex={-1}
-        className="settings-ai-page blandskron-screen"
+      <PageHeader
+        eyebrow="KronDocs · Gobernanza"
+        title="Auditoría de seguridad"
+        description="Registro persistente de cambios administrativos (IA, permisos y operaciones críticas) sin exposición de secretos."
+        icon={<ShieldAlert size={20} />}
+      />
+      <div
+        className="audit-controls"
+        role="group"
+        aria-label="Controles de auditoría"
       >
-        <PageHeader
-          eyebrow="KronDocs · Gobernanza"
-          title="Auditoría de seguridad"
-          description="Registro persistente de cambios administrativos (IA, permisos y operaciones críticas) sin exposición de secretos."
-          icon={<ShieldAlert size={20} />}
-        />
-        <div
-          className="audit-controls"
-          role="group"
-          aria-label="Controles de auditoría"
-        >
-          <label className="audit-filter">
-            Filtrar acción
-            <KdsTextInput
-              id="audit-action-filter"
-              placeholder="ej. ai_settings_write"
-              value={actionFilter}
-              onChange={(event) => {
-                setActionFilter(event.target.value);
-                setOffset(0);
-              }}
-            />
-          </label>
-          <div className="audit-actions">
-            <KdsButton
-              type="button"
-              variant="secondary"
-              onClick={handleExportCsv}
-              disabled={loading || !!error || items.length === 0}
-            >
-              <Download size={15} aria-hidden="true" />
-              Exportar CSV
-            </KdsButton>
-            <KdsButton
-              type="button"
-              variant="secondary"
-              onClick={() => void loadLogs()}
-              disabled={loading}
-            >
-              <RefreshCw size={15} aria-hidden="true" />
-              Actualizar
-            </KdsButton>
-          </div>
+        <label className="audit-filter">
+          Filtrar acción
+          <KdsTextInput
+            id="audit-action-filter"
+            placeholder="ej. ai_settings_write"
+            value={actionFilter}
+            onChange={(event) => {
+              setActionFilter(event.target.value);
+              setOffset(0);
+            }}
+          />
+        </label>
+        <div className="audit-actions">
+          <KdsButton
+            type="button"
+            variant="secondary"
+            onClick={handleExportCsv}
+            disabled={loading || !!error || items.length === 0}
+          >
+            <Download size={15} aria-hidden="true" />
+            Exportar CSV
+          </KdsButton>
+          <KdsButton
+            type="button"
+            variant="secondary"
+            onClick={() => void loadLogs()}
+            disabled={loading}
+          >
+            <RefreshCw size={15} aria-hidden="true" />
+            Actualizar
+          </KdsButton>
         </div>
+      </div>
 
-        {loading && <PageState title="Cargando auditoría…" loading />}
-        {!loading && error && (
-          <div
-            className="settings-ai-alert settings-ai-alert-error"
-            role="alert"
-          >
-            {error}
-          </div>
-        )}
+      {loading && <PageState title="Cargando auditoría…" loading inline />}
+      {!loading && error && (
+        <div className="settings-ai-alert settings-ai-alert-error" role="alert">
+          {error}
+        </div>
+      )}
 
-        {!loading && !error && (
-          <section
-            className="audit-results"
-            aria-label="Resultados de auditoría"
-          >
-            {items.length === 0 ? (
-              <p className="audit-empty" role="status">
-                <ShieldAlert size={15} aria-hidden="true" /> Sin eventos
-                registrados para el filtro actual.
-              </p>
-            ) : (
-              <>
-                <div className="audit-summary">
-                  <strong>Eventos</strong>
-                  <span>{total}</span>
-                </div>
-                <DataTable
-                  caption="Eventos de auditoría"
-                  hideCaption
-                  layout="stack"
-                  className="audit-table"
-                  columns={AUDIT_COLUMNS}
-                  rows={items}
-                  rowKey={(row) => row.audit_id}
-                />
-              </>
-            )}
-            {total > PAGE_SIZE && (
-              <Pagination
-                className="audit-pagination"
-                label="Paginación de auditoría"
-                status={`Mostrando ${offset + 1}–${Math.min(offset + items.length, total)} de ${total}`}
-                hasPrevious={offset > 0}
-                hasNext={offset + PAGE_SIZE < total}
-                onPrevious={() =>
-                  setOffset((prev) => Math.max(0, prev - PAGE_SIZE))
-                }
-                onNext={() => setOffset((prev) => prev + PAGE_SIZE)}
-                previousLabel="Anterior"
-                nextLabel="Siguiente"
+      {!loading && !error && (
+        <section className="audit-results" aria-label="Resultados de auditoría">
+          {items.length === 0 ? (
+            <p className="audit-empty" role="status">
+              <ShieldAlert size={15} aria-hidden="true" /> Sin eventos
+              registrados para el filtro actual.
+            </p>
+          ) : (
+            <>
+              <div className="audit-summary">
+                <strong>Eventos</strong>
+                <span>{total}</span>
+              </div>
+              <DataTable
+                caption="Eventos de auditoría"
+                hideCaption
+                layout="stack"
+                className="audit-table"
+                columns={AUDIT_COLUMNS}
+                rows={items}
+                rowKey={(row) => row.audit_id}
               />
-            )}
-          </section>
-        )}
-      </main>
-    </AppShell>
+            </>
+          )}
+          {total > PAGE_SIZE && (
+            <Pagination
+              className="audit-pagination"
+              label="Paginación de auditoría"
+              status={`Mostrando ${offset + 1}–${Math.min(offset + items.length, total)} de ${total}`}
+              hasPrevious={offset > 0}
+              hasNext={offset + PAGE_SIZE < total}
+              onPrevious={() =>
+                setOffset((prev) => Math.max(0, prev - PAGE_SIZE))
+              }
+              onNext={() => setOffset((prev) => prev + PAGE_SIZE)}
+              previousLabel="Anterior"
+              nextLabel="Siguiente"
+            />
+          )}
+        </section>
+      )}
+    </main>
   );
 }

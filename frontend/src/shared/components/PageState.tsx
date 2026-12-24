@@ -11,6 +11,7 @@ export function PageState({
   retry,
   loading = false,
   empty = false,
+  inline = false,
   icon,
   action,
 }: {
@@ -19,6 +20,8 @@ export function PageState({
   retry?: () => void;
   loading?: boolean;
   empty?: boolean;
+  /** Estado de carga dentro de una página que ya aporta su `main`. */
+  inline?: boolean;
   icon?: LucideIcon;
   action?: ReactNode;
 }) {
@@ -41,13 +44,18 @@ export function PageState({
   }
 
   if (loading) {
+    const Title = inline ? "h2" : "h1";
+    const status = (
+      <div role="status">
+        <Spinner size="large" />
+        <Title>{title}</Title>
+        {description && <p>{description}</p>}
+      </div>
+    );
+    if (inline) return <div className="page-state">{status}</div>;
     return (
       <main className="page-state" id="main-content" tabIndex={-1}>
-        <div role="status">
-          <Spinner size="large" />
-          <h1>{title}</h1>
-          {description && <p>{description}</p>}
-        </div>
+        {status}
       </main>
     );
   }

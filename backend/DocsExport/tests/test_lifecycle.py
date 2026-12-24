@@ -1,30 +1,11 @@
 from unittest.mock import Mock
 
 import pytest
-from cryptography.hazmat.primitives import serialization
-from cryptography.hazmat.primitives.asymmetric import ec, rsa
 from fastapi.testclient import TestClient
 
 from app.config.readiness import check_dependencies
 from app.infrastructure.database.connection import Database
 from app.main import create_app
-
-
-@pytest.mark.parametrize("kind", ["missing", "invalid", "private", "ec", "weak"])
-def test_key_rejected_without_internal_values(settings, signing_key, kind):
-    path = settings.auth_jwt_public_key_path
-    if kind == "missing":
-        path.unlink()
-    elif kind == "invalid":
-        path.write_bytes(b"synthetic-private-detail")
-    elif kind == "private":
-        path.write_bytes(signing_key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()))
-    else:
-        key = ec.generate_private_key(ec.SECP256R1()) if kind == "ec" else rsa.generate_private_key(public_exponent=65537, key_size=1024)
-        path.write_bytes(key.public_key().public_bytes(serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo))
-    with pytest.raises(RuntimeError, match="^Export verification key is unavailable or invalid.$"):
-        check_dependencies(settings, Mock(), prepare=True)
-    assert not settings.export_storage_base_path.exists()
 
 
 def test_readiness_does_not_touch_legacy_storage(settings):

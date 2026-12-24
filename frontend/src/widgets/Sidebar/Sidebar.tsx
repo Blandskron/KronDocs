@@ -18,19 +18,18 @@ import {
   UserRound,
   UsersRound,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
 interface SidebarProps {
   activeConversation?: Conversation;
-  activeRoute?: string;
-  collapsed?: boolean;
-  conversations?: Conversation[];
+  activeRoute: string;
+  collapsed: boolean;
+  conversations: Conversation[];
   onClose: () => void;
   onOpen: () => void;
-  onCreateConversation?: () => void;
-  onDeleteConversation?: (id: string) => void;
-  onLogout?: () => void;
-  onNavigate?: Navigate;
-  onSelectConversation?: (id: string) => void;
+  onCreateConversation: () => void;
+  onDeleteConversation: (id: string) => void;
+  onLogout: () => void;
+  onNavigate: Navigate;
+  onSelectConversation: (id: string) => void;
   user: AuthUser | null;
 }
 
@@ -44,13 +43,14 @@ import {
 import { usePrivateAvatar } from "@/features/profile/hooks/usePrivateAvatar.ts";
 import { Brand } from "@/shared/components/Brand/Brand.tsx";
 import { IconButton } from "@/shared/components/IconButton/IconButton.tsx";
+import { ActionMenu, type ActionMenuItem } from "@/shared/ui/ActionMenu.tsx";
 import { ThemeSwitcher } from "@/shared/components/ThemeSwitcher/ThemeSwitcher.tsx";
 
 export function Sidebar({
   activeConversation,
-  activeRoute = appRoutes.chat,
-  collapsed = false,
-  conversations = [],
+  activeRoute,
+  collapsed,
+  conversations,
   onClose,
   onCreateConversation,
   onDeleteConversation,
@@ -60,13 +60,8 @@ export function Sidebar({
   onSelectConversation,
   user,
 }: SidebarProps) {
-  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
-  const profileMenuRef = useRef<HTMLDivElement>(null);
   const { theme, preference, setPreference, toggleTheme } = useTheme();
-  function navigate(route: string) {
-    onNavigate?.(route);
-    if (window.matchMedia("(max-width: 760px)").matches) onClose();
-  }
+  const accountName = user?.displayName || user?.username || "Usuario";
   const initials = (user?.displayName || user?.username || "U")
     .split(/\s+/)
     .filter(Boolean)
@@ -121,19 +116,29 @@ export function Sidebar({
       : []),
   ];
 
-  useEffect(() => {
-    function handleOutsideClick(event: MouseEvent) {
-      if (!profileMenuRef.current?.contains(event.target as Node)) {
-        setProfileMenuOpen(false);
-      }
-    }
-
-    if (profileMenuOpen) {
-      document.addEventListener("mousedown", handleOutsideClick);
-    }
-
-    return () => document.removeEventListener("mousedown", handleOutsideClick);
-  }, [profileMenuOpen]);
+  function openProfile(tab: "personal" | "permissions") {
+    sessionStorage.setItem("blandskron:profile-tab", tab);
+    onNavigate(appRoutes.profile);
+  }
+  const accountItems: ActionMenuItem[] = [
+    {
+      id: "profile",
+      label: "Editar perfil",
+      icon: UserRound,
+      onSelect: () => openProfile("personal"),
+    },
+    ...(isAdmin
+      ? [
+          {
+            id: "permissions",
+            label: "Crear grupos, usuarios y permisos",
+            icon: isSuperuser ? ShieldCheck : UsersRound,
+            onSelect: () => openProfile("permissions"),
+          },
+        ]
+      : []),
+    { id: "logout", label: "Cerrar sesión", icon: LogOut, onSelect: onLogout },
+  ];
 
   const renderAvatar = () => {
     if (avatar.src) {
@@ -163,7 +168,7 @@ export function Sidebar({
         <Brand variant={collapsed ? "isotipo" : "compact"} showSignature />
         <IconButton
           onClick={collapsed ? onOpen : onClose}
-          aria-label={collapsed ? "Abrir menu" : "Cerrar menu"}
+          aria-label={collapsed ? "Abrir menú" : "Cerrar menú"}
         >
           {collapsed ? (
             <PanelLeftOpen size={19} />
@@ -196,8 +201,8 @@ export function Sidebar({
             className={`sidebar-nav-item ${item.isNewChat ? "sidebar-new-chat" : ""} ${activeRoute === item.route && !item.isNewChat ? "active" : ""}`.trim()}
             key={`${item.route}-${item.label}`}
             onClick={() => {
-              if (item.isNewChat) onCreateConversation?.();
-              navigate(item.route);
+              if (item.isNewChat) onCreateConversation();
+              onNavigate(item.route);
             }}
             title={item.label}
             type="button"
@@ -224,8 +229,8 @@ export function Sidebar({
                 conversation.id === activeConversation?.id ? "true" : undefined
               }
               onClick={() => {
-                onSelectConversation?.(conversation.id);
-                navigate(appRoutes.chat);
+                onSelectConversation(conversation.id);
+                onNavigate(appRoutes.chat);
               }}
               title={conversation.title}
               type="button"
@@ -236,7 +241,7 @@ export function Sidebar({
             <IconButton
               variant="ghost"
               className="delete-chat"
-              onClick={() => onDeleteConversation?.(conversation.id)}
+              onClick={() => onDeleteConversation(conversation.id)}
               aria-label={`Eliminar chat ${conversation.title}`}
             >
               <Trash2 size={14} aria-hidden="true" />
@@ -244,7 +249,7 @@ export function Sidebar({
           </div>
         ))}
         {conversations.length === 0 && (
-          <p className="history-empty">Sin conversaciones todavia.</p>
+          <p className="history-empty">Sin conversaciones todavía.</p>
         )}
       </nav>
 
@@ -256,78 +261,25 @@ export function Sidebar({
           onChange={setPreference}
           onToggle={toggleTheme}
         />
-        <div
-          className="sidebar-profile-menu-wrap"
-          ref={profileMenuRef}
-          onKeyDown={(event) => {
-            if (event.key === "Escape") {
-              setProfileMenuOpen(false);
-              profileMenuRef.current
-                ?.querySelector<HTMLButtonElement>(".sidebar-account")
-                ?.focus();
-            }
-          }}
-        >
-          {profileMenuOpen && (
-            <div id="account-actions" className="sidebar-profile-menu">
-              <button
-                type="button"
-                onClick={() => {
-                  sessionStorage.setItem("blandskron:profile-tab", "personal");
-                  setProfileMenuOpen(false);
-                  navigate(appRoutes.profile);
-                }}
-              >
-                <UserRound size={16} />
-                Editar perfil
-              </button>
-              {isAdmin && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    sessionStorage.setItem(
-                      "blandskron:profile-tab",
-                      "permissions",
-                    );
-                    setProfileMenuOpen(false);
-                    onNavigate?.(appRoutes.profile);
-                  }}
-                >
-                  {isSuperuser ? (
-                    <ShieldCheck size={16} />
-                  ) : (
-                    <UsersRound size={16} />
-                  )}
-                  Crear grupos, usuarios y permisos
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => {
-                  setProfileMenuOpen(false);
-                  onLogout?.();
-                }}
-              >
-                <LogOut size={16} />
-                Cerrar sesion
-              </button>
-            </div>
+        <ActionMenu
+          className="account-menu"
+          items={accountItems}
+          trigger={(props) => (
+            <button
+              {...props}
+              type="button"
+              className={`sidebar-account interactive ${activeRoute === appRoutes.profile ? "active" : ""}`.trim()}
+              aria-label={collapsed ? `Cuenta de ${accountName}` : undefined}
+              title={collapsed ? accountName : undefined}
+            >
+              {renderAvatar()}
+              <div className="account-copy">
+                <strong>{accountName}</strong>
+                <span>{profile?.email || user?.email || "Sin correo"}</span>
+              </div>
+            </button>
           )}
-          <button
-            aria-expanded={profileMenuOpen}
-            aria-controls="account-actions"
-            className={`sidebar-account interactive ${activeRoute === appRoutes.profile ? "active" : ""}`}
-            onClick={() => setProfileMenuOpen((current) => !current)}
-            title={user?.displayName || user?.username}
-            type="button"
-          >
-            {renderAvatar()}
-            <div className="account-copy">
-              <strong>{user?.displayName || user?.username}</strong>
-              <span>{profile?.email || user?.email || "Sin correo"}</span>
-            </div>
-          </button>
-        </div>
+        />
       </div>
     </aside>
   );

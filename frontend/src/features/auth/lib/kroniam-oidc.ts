@@ -266,7 +266,7 @@ export async function verifyIdToken(
       (Array.isArray(payload.aud) && payload.aud.length > 1)) &&
       payload.azp !== clientId)
   )
-    throw new Error("Identidad OIDC inv�lida.");
+    throw new Error("Identidad OIDC inválida.");
   return payload;
 }
 
@@ -284,13 +284,34 @@ export async function renewKronIam(
       refresh_token: refresh,
     }),
   });
-  if (!response.ok) throw new Error("Sesi�n caducada.");
+  if (!response.ok) throw new Error("Tu sesión caducó.");
   const tokens: KronIamTokenResponse = await response.json();
   if (!tokens.access_token || !tokens.refresh_token)
-    throw new Error("Renovaci�n incompleta.");
+    throw new Error("Renovación incompleta.");
   return {
     access: tokens.access_token,
     refresh: tokens.refresh_token,
-    user: undefined,
   };
+}
+
+/** Retira los tokens (si KronIAM responde) y devuelve la página que cierra su sesión. */
+export async function endKronIamSession(
+  issuer: string,
+  clientId: string,
+  postLogoutRedirectUri: string,
+  refresh?: string,
+): Promise<string | null> {
+  const discovery = await fetchOidcDiscovery(issuer);
+  if (refresh && discovery.revocation_endpoint) {
+    await fetch(discovery.revocation_endpoint, {
+      method: "POST",
+      body: new URLSearchParams({
+        client_id: clientId,
+        token: refresh,
+        token_type_hint: "refresh_token",
+      }),
+      signal: AbortSignal.timeout(3000),
+    }).catch(() => {});
+  }
+  return buildRpInitiatedLogoutUrl(discovery, postLogoutRedirectUri, clientId);
 }

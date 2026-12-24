@@ -53,7 +53,7 @@ flowchart LR
 
 ### Cómo se evita el bloqueo de checks requeridos (`Gate Pattern`)
 
-- `ci-fast.yml` usa [scripts/ci/detect_changes.py](../scripts/ci/detect_changes.py) para ejecutar únicamente los ámbitos afectados en PRs hacia `develop` (y fuerza el set completo en PRs hacia `main` o cambios globales de infraestructura/Compose/workflows).
+- `ci-fast.yml` usa [scripts/ci/detect_changes.py](../scripts/ci/detect_changes.py) para ejecutar únicamente los ámbitos afectados en PRs hacia `develop`. En PRs hacia `main` ejecuta el set completo, incluidas las suites de los 11 servicios, y `ci-fast-gate` falla si se omite algún ámbito. Los cambios globales de infraestructura/Compose/workflows activan los ámbitos transversales; las suites de servicio solo se añaden si cambia el servicio o su SQL.
 - El job final **`ci-fast-gate`** corre con `if: always()` y falla si cualquier job necesario terminó en `failure` o `cancelled`, aprobando si todos fueron `success` o `skipped`.
 - Así el check requerido `ci-fast-gate` **siempre completa** y nunca queda en estado *Expected / Pending*.
 
@@ -61,9 +61,9 @@ flowchart LR
 
 1. **Caché de capas Docker BuildKit (`type=gha`):** definida en [docker/compose/ci-cache.yml](../docker/compose/ci-cache.yml) (activada automáticamente con `COMPOSE_BAKE=true` en PRs del mismo repositorio; omitida en PRs de forks para evitar errores de escritura de caché). Evita recompilar Tesseract 5.5.4 y reinstalar PyTorch CPU + E5 471 MB en cada ejecución.
 2. **Paralelización real en `ci-integration.yml`:**
-   - `db-concurrency-and-roles`: ejecuta una sola vez los 11 `verify_role.sql`, `tenant_preflight.sql`, las 4 suites SQL concurrentes (`assignments`, `relations` + `embedding-tests` races, `hierarchy`, `identity`) y la preservación histórica.
-   - `service-contracts-and-audits`: ejecuta en paralelo los 6 `*-audit` (`pip-audit`), `audit_owners.sql`, `verify_auth_contract.py` (profile/export/drive), restarts y checks de hardening (`zlib1g`, `/tmp` `0700`).
-   - `e2e-and-image-audit`: levanta el entorno sintético `bd-final-check`, corre `node scripts/release/verify.mjs --skip-relations` (Compose, storage, E5 offline, Auth, los 10 `*-tests` + `ruff`, demo E2E, upload perdido, reinicio/persistencia y postflight), audita las 13 imágenes con Trivy reutilizando caché de DB (`/tmp/bd-release-audit-ci/cache`) y valida grafos con `verify_graphs.mjs`.
+   - `db-concurrency-and-roles`: ejecuta una sola vez los 11 `verify_role.sql`, `tenant_preflight.sql`, las 4 suites SQL concurrentes (`assignments`, `relations` + `embedding-tests` races, `hierarchy` y las pruebas PostgreSQL de WorkspaceControl) y la preservación histórica.
+   - `service-contracts-and-audits`: ejecuta en paralelo los 6 `*-audit` (`pip-audit`), `audit_owners.sql`, restarts y checks de hardening (`zlib1g`, `/tmp` `0700`).
+   - `e2e-and-image-audit`: levanta el entorno sintético `bd-final-check`, corre `node scripts/release/verify.mjs --skip-relations` (Compose, storage, E5 offline, los 10 `*-tests` + `ruff`, demo E2E, upload perdido, reinicio/persistencia y postflight), audita las 13 imágenes con Trivy reutilizando caché de DB (`/tmp/bd-release-audit-ci/cache`) y valida grafos con `verify_graphs.mjs`.
 3. **Hardening de seguridad en Actions:**
    - `permissions: { contents: read }` en todos los workflows; `contents: write` limitado exclusivamente al job `publish-release` de `release.yml`.
    - Todas las Actions externas fijadas por **commit SHA** con soporte nativo de Node 24.
@@ -110,7 +110,7 @@ Configura dos Rulesets de rama y uno de tags en **Settings → Rules → Ruleset
 | PR de Knowledge Studio / eval (`backend/KnowledgeStudio/`, `scripts/eval/`) → `develop` | N/A | **~15–25 s** (`studio-eval-fast`) | Gate dedicado |
 | PR de 1–2 servicios backend → `develop` | 12.8–15.7 min (~28 min Actions) | **~1.5–2.5 min** (~2–4 min Actions) | **~84%** |
 | PR de frontend → `develop` | 12.8–15.7 min (~28 min Actions) | **~1.8–2.6 min** (~2.5 min Actions) | **~83%** |
-| PR de BD / Auth → `develop` | 12.8–15.7 min (~28 min Actions) | **~2.0–3.0 min** (~3–4 min Actions) | **~80%** |
+| PR de BD → `develop` | 12.8–15.7 min (~28 min Actions) | **~2.0–3.0 min** (~3–4 min Actions) | **~80%** |
 | PR de integración `develop → main` | 12.8–15.7 min (~28–30 min Actions) | **~5–7 min** (~12–16 min Actions) | **~50–55%** |
 | Publicación de release (tag `v*`) | No existía | **~6–8 min** (solo en tags) | CD controlado |
 

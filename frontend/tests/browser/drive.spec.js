@@ -1,4 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
+import { mockKronIam } from "./fixtures/kroniam.js";
 import { test, expect } from "@playwright/test";
 
 const sessionId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
@@ -8,7 +9,7 @@ const access = (jti) => `synthetic.${Buffer.from(JSON.stringify({ ...user, jti }
 
 async function prepare(page, { attempt = true, wrongScope = false, refresh = false, importMode = null } = {}) {
   await page.addInitScript(({ user, token, sessionId, attempt, wrongScope }) => {
-    window.__BLANDSKRON_CONFIG__ = Object.fromEntries(["AUTH", "WORKSPACE_CONTROL", "PROFILE", "RAG_CHAT", "RAG_DOCUMENT", "DOCUMENT_SEARCH",
+    window.__BLANDSKRON_CONFIG__ = Object.fromEntries(["WORKSPACE_CONTROL", "PROFILE", "RAG_CHAT", "RAG_DOCUMENT", "DOCUMENT_SEARCH",
       "DOCUMENT_ACCESS", "DOCUMENT_LIBRARY", "DOCUMENT_TRANSFER", "DOCUMENT_EXPORT", "GOOGLE_DRIVE_IMPORT", "CONVERSATION"]
       .map((key) => [`VITE_${key}_BASE_URL`, `${location.origin}/test-api`]));
     if (!localStorage.getItem("blandskron.auth")) localStorage.setItem("blandskron.auth", JSON.stringify({
@@ -23,11 +24,11 @@ async function prepare(page, { attempt = true, wrongScope = false, refresh = fal
   }, { user, token: access("first"), sessionId, attempt, wrongScope });
   const calls = [], errors = [], imports = [];
   page.on("pageerror", (error) => errors.push(error.message));
+  await mockKronIam(page, () => ({ access: access("renewed") }));
   await page.route("**/test-api/**", async (route) => {
     const path = new URL(route.request().url()).pathname;
     const json = (body, status = 200) => route.fulfill({ status, json: body });
-    if (path.endsWith("/api/users/me/")) return json(user);
-    if (path.endsWith("/api/users/token/refresh/")) return json({ access: access("renewed"), user });
+    if (path.endsWith("/api/workspace/me/")) return json(user);
     if (path.endsWith("/api/v1/profile")) return json({ user_id: "123", version: 0, additional_info: {} });
     if (path.endsWith("/google-drive/oauth/callback")) {
       calls.push(route.request().postDataJSON());

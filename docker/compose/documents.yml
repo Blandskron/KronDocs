@@ -43,15 +43,7 @@ services:
       CORS_ORIGINS: '${RAG_CHAT_CORS_ORIGINS:-["http://localhost:3000","http://127.0.0.1:3000"]}'
       DATABASE_URL: postgresql+psycopg://rag_chat_runtime@postgres:5432/documents_db
       PGPASSWORD: ${RAG_CHAT_DB_PASSWORD:-blandskron-local-rag-chat}
-      AUTH_PROVIDER: ${AUTH_PROVIDER:-legacy}
-      KRONIAM_ISSUER: ${KRONIAM_ISSUER:-}
-      KRONIAM_AUDIENCE: ${KRONIAM_AUDIENCE:-}
-      KRONIAM_INTERNAL_URL: ${KRONIAM_INTERNAL_URL:-http://kroniam:8000}
-      KRONIAM_CLIENT_ID: ${KRONIAM_CLIENT_ID:-}
-      KRONIAM_CLIENT_SECRET_FILE: ${KRONIAM_CLIENT_SECRET_FILE:-}
-      AUTH_JWT_PUBLIC_KEY_PATH: /app/auth_keys/public.pem
-      AUTH_JWT_ALGORITHM: RS256
-      AUTH_IDENTITY_URL: http://auth-service:8001/api/users/me/
+      AUTH_IDENTITY_URL: http://workspace-control-service:8000/api/workspace/me/
       GROQ_API_KEY: ${GROQ_API_KEY:-}
       GROQ_CHAT_MODEL: ${GROQ_CHAT_MODEL:-openai/gpt-oss-20b}
       CHAT_COMPLETION_MAX_TOKENS: ${CHAT_COMPLETION_MAX_TOKENS:-2000}
@@ -65,13 +57,12 @@ services:
     ports:
       - "127.0.0.1:8002:8000"
     volumes:
-      - auth_verification_keys:/app/auth_keys:ro
       - runtime_secrets:/run/blandskron-secrets:ro
     healthcheck:
       test:
         [
           "CMD-SHELL",
-          "test -r /app/auth_keys/public.pem && python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health/db', timeout=3)\"",
+          "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health/db', timeout=3)\"",
         ]
       interval: 10s
       timeout: 5s
@@ -79,7 +70,7 @@ services:
     depends_on:
       rag-chat-db-role:
         condition: service_completed_successfully
-      auth-service:
+      workspace-control-service:
         condition: service_healthy
 
   rag-chat-tests:
@@ -127,25 +118,16 @@ services:
       DOCUMENT_STORAGE_BASE_PATH: /app/documents
       MAX_CHUNK_SIZE: ${MAX_CHUNK_SIZE:-1200}
       CHUNK_OVERLAP: ${CHUNK_OVERLAP:-160}
-      AUTH_PROVIDER: ${AUTH_PROVIDER:-legacy}
-      KRONIAM_ISSUER: ${KRONIAM_ISSUER:-}
-      KRONIAM_AUDIENCE: ${KRONIAM_AUDIENCE:-}
-      KRONIAM_INTERNAL_URL: ${KRONIAM_INTERNAL_URL:-http://kroniam:8000}
-      KRONIAM_CLIENT_ID: ${KRONIAM_CLIENT_ID:-}
-      KRONIAM_CLIENT_SECRET_FILE: ${KRONIAM_CLIENT_SECRET_FILE:-}
-      AUTH_JWT_PUBLIC_KEY_PATH: /app/auth_keys/public.pem
-      AUTH_JWT_ALGORITHM: RS256
-      AUTH_IDENTITY_URL: http://auth-service:8001/api/users/me/
+      AUTH_IDENTITY_URL: http://workspace-control-service:8000/api/workspace/me/
     ports:
       - "127.0.0.1:8003:8000"
     volumes:
       - ../../documents:/app/documents
-      - auth_verification_keys:/app/auth_keys:ro
     healthcheck:
       test:
         [
           "CMD-SHELL",
-          "test -w /app/documents && test -r /app/auth_keys/public.pem && python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health/db', timeout=3)\"",
+          "test -w /app/documents && python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health/db', timeout=3)\"",
         ]
       interval: 10s
       timeout: 5s
@@ -155,7 +137,7 @@ services:
         condition: service_completed_successfully
       embedding-db-role:
         condition: service_completed_successfully
-      auth-service:
+      workspace-control-service:
         condition: service_healthy
 
   embedding-tests:
@@ -197,24 +179,14 @@ services:
       CORS_ORIGINS: '${SEARCH_CORS_ORIGINS:-["http://localhost:3000","http://127.0.0.1:3000"]}'
       DATABASE_URL: postgresql+psycopg://document_search_runtime@postgres:5432/documents_db
       PGPASSWORD: ${SEARCH_DB_PASSWORD:-blandskron-local-search}
-      AUTH_PROVIDER: ${AUTH_PROVIDER:-legacy}
-      KRONIAM_ISSUER: ${KRONIAM_ISSUER:-}
-      KRONIAM_AUDIENCE: ${KRONIAM_AUDIENCE:-}
-      KRONIAM_INTERNAL_URL: ${KRONIAM_INTERNAL_URL:-http://kroniam:8000}
-      KRONIAM_CLIENT_ID: ${KRONIAM_CLIENT_ID:-}
-      KRONIAM_CLIENT_SECRET_FILE: ${KRONIAM_CLIENT_SECRET_FILE:-}
-      AUTH_JWT_PUBLIC_KEY_PATH: /app/auth_keys/public.pem
-      AUTH_JWT_ALGORITHM: RS256
-      AUTH_IDENTITY_URL: http://auth-service:8001/api/users/me/
+      AUTH_IDENTITY_URL: http://workspace-control-service:8000/api/workspace/me/
     ports:
       - "127.0.0.1:8004:8000"
-    volumes:
-      - auth_verification_keys:/app/auth_keys:ro
     healthcheck:
       test:
         [
           "CMD-SHELL",
-          "test -r /app/auth_keys/public.pem && python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health/db', timeout=3)\"",
+          "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health/db', timeout=3)\"",
         ]
       interval: 10s
       timeout: 5s
@@ -222,7 +194,7 @@ services:
     depends_on:
       search-db-role:
         condition: service_completed_successfully
-      auth-service:
+      workspace-control-service:
         condition: service_healthy
 
   search-tests:
@@ -251,8 +223,6 @@ services:
     depends_on:
       database-schema:
         condition: service_completed_successfully
-      auth-service:
-        condition: service_healthy
 
   document-access-service:
     build:
@@ -270,25 +240,16 @@ services:
       DATABASE_URL: postgresql+psycopg://document_access_runtime@postgres:5432/documents_db
       PGPASSWORD: ${ACCESS_DB_PASSWORD:-blandskron-local-access}
       DOCUMENT_STORAGE_BASE_PATH: /app/documents
-      AUTH_PROVIDER: ${AUTH_PROVIDER:-legacy}
-      KRONIAM_ISSUER: ${KRONIAM_ISSUER:-}
-      KRONIAM_AUDIENCE: ${KRONIAM_AUDIENCE:-}
-      KRONIAM_INTERNAL_URL: ${KRONIAM_INTERNAL_URL:-http://kroniam:8000}
-      KRONIAM_CLIENT_ID: ${KRONIAM_CLIENT_ID:-}
-      KRONIAM_CLIENT_SECRET_FILE: ${KRONIAM_CLIENT_SECRET_FILE:-}
-      AUTH_JWT_PUBLIC_KEY_PATH: /app/auth_keys/public.pem
-      AUTH_JWT_ALGORITHM: RS256
-      AUTH_IDENTITY_URL: http://auth-service:8001/api/users/me/
+      AUTH_IDENTITY_URL: http://workspace-control-service:8000/api/workspace/me/
     ports:
       - "127.0.0.1:8005:8000"
     volumes:
       - ../../documents:/app/documents
-      - auth_verification_keys:/app/auth_keys:ro
     healthcheck:
       test:
         [
           "CMD-SHELL",
-          "test -d /app/documents && test -r /app/auth_keys/public.pem && python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health/db', timeout=3)\"",
+          "test -d /app/documents && python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health/db', timeout=3)\"",
         ]
       interval: 10s
       timeout: 5s
@@ -298,7 +259,7 @@ services:
         condition: service_completed_successfully
       access-db-role:
         condition: service_completed_successfully
-      auth-service:
+      workspace-control-service:
         condition: service_healthy
 
   access-audit:
@@ -348,22 +309,12 @@ services:
       CORS_ORIGINS: '${LIBRARY_CORS_ORIGINS:-["http://localhost:3000","http://127.0.0.1:3000"]}'
       DATABASE_URL: postgresql+psycopg://document_library_runtime@postgres:5432/documents_db
       PGPASSWORD: ${LIBRARY_DB_PASSWORD:-blandskron-local-library}
-      AUTH_PROVIDER: ${AUTH_PROVIDER:-legacy}
-      KRONIAM_ISSUER: ${KRONIAM_ISSUER:-}
-      KRONIAM_AUDIENCE: ${KRONIAM_AUDIENCE:-}
-      KRONIAM_INTERNAL_URL: ${KRONIAM_INTERNAL_URL:-http://kroniam:8000}
-      KRONIAM_CLIENT_ID: ${KRONIAM_CLIENT_ID:-}
-      KRONIAM_CLIENT_SECRET_FILE: ${KRONIAM_CLIENT_SECRET_FILE:-}
-      AUTH_JWT_PUBLIC_KEY_PATH: /app/auth_keys/public.pem
-      AUTH_JWT_ALGORITHM: RS256
-      AUTH_IDENTITY_URL: http://auth-service:8001/api/users/me/
+      AUTH_IDENTITY_URL: http://workspace-control-service:8000/api/workspace/me/
       DB_POOL_MIN_SIZE: ${LIBRARY_DB_POOL_MIN_SIZE:-1}
       DB_POOL_MAX_SIZE: ${LIBRARY_DB_POOL_MAX_SIZE:-10}
       DB_TIMEOUT_SECONDS: ${LIBRARY_DB_TIMEOUT_SECONDS:-30}
     ports:
       - "127.0.0.1:8006:8000"
-    volumes:
-      - auth_verification_keys:/app/auth_keys:ro
     healthcheck:
       test:
         [
@@ -376,7 +327,7 @@ services:
     depends_on:
       library-db-role:
         condition: service_completed_successfully
-      auth-service:
+      workspace-control-service:
         condition: service_healthy
 
   library-audit:
@@ -428,22 +379,12 @@ services:
       CORS_ORIGINS: '${TRANSFER_CORS_ORIGINS:-["http://localhost:3000","http://127.0.0.1:3000"]}'
       DATABASE_URL: postgresql+psycopg://document_transfer_runtime@postgres:5432/documents_db
       PGPASSWORD: ${TRANSFER_DB_PASSWORD:-blandskron-local-transfer}
-      AUTH_PROVIDER: ${AUTH_PROVIDER:-legacy}
-      KRONIAM_ISSUER: ${KRONIAM_ISSUER:-}
-      KRONIAM_AUDIENCE: ${KRONIAM_AUDIENCE:-}
-      KRONIAM_INTERNAL_URL: ${KRONIAM_INTERNAL_URL:-http://kroniam:8000}
-      KRONIAM_CLIENT_ID: ${KRONIAM_CLIENT_ID:-}
-      KRONIAM_CLIENT_SECRET_FILE: ${KRONIAM_CLIENT_SECRET_FILE:-}
-      AUTH_JWT_PUBLIC_KEY_PATH: /app/auth_keys/public.pem
-      AUTH_JWT_ALGORITHM: RS256
-      AUTH_IDENTITY_URL: http://auth-service:8001/api/users/me/
+      AUTH_IDENTITY_URL: http://workspace-control-service:8000/api/workspace/me/
       DB_POOL_MIN_SIZE: ${TRANSFER_DB_POOL_MIN_SIZE:-1}
       DB_POOL_MAX_SIZE: ${TRANSFER_DB_POOL_MAX_SIZE:-10}
       DB_TIMEOUT_SECONDS: ${TRANSFER_DB_TIMEOUT_SECONDS:-30}
     ports:
       - "127.0.0.1:8007:8000"
-    volumes:
-      - auth_verification_keys:/app/auth_keys:ro
     healthcheck:
       test:
         [
@@ -456,7 +397,7 @@ services:
     depends_on:
       transfer-db-role:
         condition: service_completed_successfully
-      auth-service:
+      workspace-control-service:
         condition: service_healthy
 
   transfer-audit:
@@ -494,8 +435,6 @@ services:
     depends_on:
       database-schema:
         condition: service_completed_successfully
-      auth-service:
-        condition: service_healthy
 
   google-drive-import-service:
     build:
@@ -531,18 +470,9 @@ services:
       GOOGLE_DRIVE_REDIRECT_URI: ${GOOGLE_DRIVE_REDIRECT_URI:-http://localhost:3000/documents}
       GOOGLE_OAUTH_SCOPES: https://www.googleapis.com/auth/drive.file
       RAG_DOCUMENT_BASE_URL: http://rag-document-embedding-service:8000
-      AUTH_PROVIDER: ${AUTH_PROVIDER:-legacy}
-      KRONIAM_ISSUER: ${KRONIAM_ISSUER:-}
-      KRONIAM_AUDIENCE: ${KRONIAM_AUDIENCE:-}
-      KRONIAM_INTERNAL_URL: ${KRONIAM_INTERNAL_URL:-http://kroniam:8000}
-      KRONIAM_CLIENT_ID: ${KRONIAM_CLIENT_ID:-}
-      KRONIAM_CLIENT_SECRET_FILE: ${KRONIAM_CLIENT_SECRET_FILE:-}
-      AUTH_JWT_PUBLIC_KEY_PATH: /app/auth_keys/public.pem
-      AUTH_JWT_ALGORITHM: RS256
+      AUTH_IDENTITY_URL: http://workspace-control-service:8000/api/workspace/me/
     ports:
       - "127.0.0.1:8017:8000"
-    volumes:
-      - auth_verification_keys:/app/auth_keys:ro
     healthcheck:
       test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health/db', timeout=3)\""]
       interval: 10s
@@ -551,7 +481,7 @@ services:
     depends_on:
       drive-db-role:
         condition: service_completed_successfully
-      auth-service:
+      workspace-control-service:
         condition: service_healthy
 
   drive-tests:

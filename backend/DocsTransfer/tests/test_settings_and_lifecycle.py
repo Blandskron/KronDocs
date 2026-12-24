@@ -34,7 +34,6 @@ def test_dotenv_files_are_not_loaded(tmp_path, monkeypatch):
     ("db_pool_min_size", 0), ("db_pool_min_size", -1), ("db_pool_min_size", 101),
     ("db_pool_max_size", 0), ("db_pool_max_size", -1), ("db_pool_max_size", 101),
     ("db_timeout_seconds", 0), ("db_timeout_seconds", -1), ("db_timeout_seconds", 301),
-    ("auth_jwt_algorithm", "HS256"),
 ])
 def test_invalid_settings_fail_before_startup(field, value):
     with pytest.raises(ValidationError):

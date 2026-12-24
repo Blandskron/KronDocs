@@ -35,27 +35,18 @@ services:
       CORS_ORIGINS: '${STUDIO_CORS_ORIGINS:-["http://localhost:3000","http://127.0.0.1:3000"]}'
       DATABASE_URL: postgresql+psycopg://studio_runtime@postgres:5432/documents_db
       PGPASSWORD: ${STUDIO_DB_PASSWORD:-blandskron-local-studio}
-      AUTH_PROVIDER: ${AUTH_PROVIDER:-legacy}
-      KRONIAM_ISSUER: ${KRONIAM_ISSUER:-}
-      KRONIAM_AUDIENCE: ${KRONIAM_AUDIENCE:-}
-      KRONIAM_INTERNAL_URL: ${KRONIAM_INTERNAL_URL:-http://kroniam:8000}
-      KRONIAM_CLIENT_ID: ${KRONIAM_CLIENT_ID:-}
-      KRONIAM_CLIENT_SECRET_FILE: ${KRONIAM_CLIENT_SECRET_FILE:-}
-      AUTH_JWT_PUBLIC_KEY_PATH: /app/auth_keys/public.pem
-      AUTH_JWT_ALGORITHM: RS256
+      AUTH_IDENTITY_URL: http://workspace-control-service:8000/api/workspace/me/
       SECRETS_ENCRYPTION_KEY: ${SECRETS_ENCRYPTION_KEY:-}
       SECRETS_KEY_ID: ${SECRETS_KEY_ID:-v1}
       SECRETS_PREVIOUS_KEYS: ${SECRETS_PREVIOUS_KEYS:-}
     ports:
       - "127.0.0.1:8018:8000"
-    volumes:
-      - auth_verification_keys:/app/auth_keys:ro
     mem_limit: 512m
     cpus: 1.0
     pids_limit: 128
     depends_on:
       studio-db-role:
         condition: service_completed_successfully
-      auth-service:
+      workspace-control-service:
         condition: service_healthy
 

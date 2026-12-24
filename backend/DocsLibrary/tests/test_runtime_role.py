@@ -1,7 +1,6 @@
 from os import environ
 from uuid import uuid4
 
-import jwt
 import psycopg
 import pytest
 from sqlalchemy import create_engine, text
@@ -9,6 +8,7 @@ from sqlalchemy.exc import DBAPIError
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session
 
+from identity_support import bearer
 from app.config.settings import get_settings
 from app.config.database import get_session
 from app.main import app
@@ -16,7 +16,7 @@ from database_support import SQL_ROOT, execute_script
 
 
 @pytest.fixture
-def runtime(configured_client, signing_key):
+def runtime(configured_client):
     client, _ = configured_client
     admin = create_engine(environ["LIBRARY_TEST_DATABASE_URL"])
     engine = create_engine(get_settings().database_url)
@@ -28,8 +28,8 @@ def runtime(configured_client, signing_key):
             for doc, user in ((identifier, owner), (foreign, "43")):
                 connection.execute(text("""INSERT INTO documents(document_id,owner_user_id,filename,storage_path,mime_type,status)
                     VALUES (:id,:owner,'Synthetic runtime.txt','lib008-synthetic.txt','text/plain','PROCESSED')"""), {"id": doc, "owner": user})
-        token = jwt.encode({"user_id": int(owner), "exp": 4102444800, "token_type": "access"}, signing_key, algorithm="RS256")
-        client.headers["Authorization"] = f"Bearer {token}"
+        headers = bearer(owner)
+        client.headers.update(headers)
         yield client, engine, admin, owner, identifier, foreign, folders
     finally:
         with admin.begin() as connection:
@@ -82,7 +82,7 @@ def test_real_login_can_complete_the_http_library_workflow(runtime):
     "SELECT processing_error FROM documents LIMIT 0",
     "SELECT embedding FROM document_embeddings LIMIT 0",
     "SELECT chunk_content FROM document_embeddings LIMIT 0",
-    "SELECT * FROM auth_user LIMIT 0",
+    "SELECT * FROM workspace_principals LIMIT 0",
     "SELECT * FROM tenants LIMIT 0",
     "UPDATE documents SET filename='forbidden' WHERE false",
     "UPDATE documents SET document_id=document_id WHERE false",
@@ -142,11 +142,10 @@ def test_readiness_requires_reference_function_permission(migrated_database, con
         engine.dispose()
 
 
-def test_shared_metadata_patch_keeps_tenant(runtime, signing_key):
+def test_shared_metadata_patch_keeps_tenant(runtime):
     client, _, _, owner, _, _, folders = runtime
     tenant = uuid4().hex
-    claims = {"user_id": int(owner), "exp": 4102444800, "token_type": "access", "active_tenant_id": tenant}
-    client.headers["Authorization"] = "Bearer " + jwt.encode(claims, signing_key, algorithm="RS256")
+    client.headers.update(bearer(owner, active_tenant_id=tenant))
     result = client.post("/api/v1/folders", json={"name": "Shared", "visibility": "company"})
     assert result.status_code == 201
     folder = result.json()["folder_id"]
@@ -194,17 +193,13 @@ def test_runtime_version_diff(runtime):
 
 
 @pytest.fixture
-def catalog(runtime, signing_key):
+def catalog(runtime):
     client, _, admin, owner, document, other, _ = runtime
     tenant, second = uuid4().hex, uuid4().hex
 
     def choose(active):
-        token = jwt.encode({
-            "user_id": int(owner), "exp": 4102444800, "token_type": "access",
-            "active_tenant_id": active,
-            "tenant_memberships": [{"tenant_id": key, "role": "USER"} for key in (tenant, second)],
-        }, signing_key, algorithm="RS256")
-        client.headers["Authorization"] = f"Bearer {token}"
+        memberships = [{"tenant_id": key, "role": "USER"} for key in (tenant, second)]
+        client.headers.update(bearer(owner, active_tenant_id=active, tenant_memberships=memberships))
 
     with admin.begin() as conn:
         conn.execute(text("INSERT INTO tenants(tenant_id,name) VALUES (:id,:id)"),
@@ -311,6 +306,7 @@ def test_version_numbers_shared_by_concurrent_editors(runtime, catalog, monkeypa
         with Session(engine) as session:
             repo = LibraryRepositoryPg(session, {
                 "user_id": editor,
+                "active_tenant_id": tenant,
                 "tenant_memberships": [{"tenant_id": tenant, "role": "TENANT_ADMIN"}],
             })
             ready.wait()
