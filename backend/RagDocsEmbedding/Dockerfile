@@ -38,8 +38,15 @@ RUN apt-get update \
 RUN pip install --no-cache-dir torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
 
 COPY requirements.txt .
-RUN pip install --no-cache-dir pip==26.3 setuptools==84.2.1 \
-    && pip install --no-cache-dir -r requirements.txt
+# Pillow is built from source until its fix is released: keep the PNG, JPEG and compressed TIFF decoders used by OCR. pkg-config lets it find the TIFF headers.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libjpeg62-turbo libtiff6 zlib1g \
+    && apt-get install -y --no-install-recommends build-essential pkg-config libjpeg62-turbo-dev libtiff-dev zlib1g-dev \
+    && pip install --no-cache-dir pip==26.3 setuptools==84.2.1 \
+    && pip install --no-cache-dir -r requirements.txt \
+    && apt-get purge -y --auto-remove build-essential pkg-config libjpeg62-turbo-dev libtiff-dev zlib1g-dev \
+    && rm -rf /var/lib/apt/lists/* \
+    && python -c "from PIL import features; assert all(features.check(c) for c in ('jpg', 'zlib', 'libtiff'))"
 
 COPY app ./app
 COPY --from=ocr-build /opt/tesseract /opt/tesseract
