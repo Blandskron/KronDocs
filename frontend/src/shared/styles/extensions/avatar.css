@@ -1,0 +1,17 @@
+/* KDS solo define el círculo: aquí, la imagen recortada y el tamaño grande. */
+.kron .k-avatar {
+  flex: none;
+  overflow: hidden;
+}
+
+.kron .k-avatar img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+.kron .k-avatar[data-size="large"] {
+  inline-size: 5.5rem;
+  block-size: 5.5rem;
+  font-size: var(--kron-title);
+}

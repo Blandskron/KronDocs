@@ -5,6 +5,7 @@ import type {
 } from "@/features/tenant-admin/api/tenant-admin.api.ts";
 import { AdminPanel } from "@/features/tenant-admin/ui/AdminPanel.tsx";
 import { Button } from "@/shared/components/Button/Button.tsx";
+import { Select } from "@/shared/ui/kds/Select.tsx";
 import { UserPlus, UsersRound } from "lucide-react";
 import { useState, type FormEvent } from "react";
 
@@ -36,7 +37,7 @@ function RoleSelect({
   onChange: (role: string) => void;
 }) {
   return (
-    <select
+    <Select
       aria-label={label}
       value={value}
       disabled={disabled}
@@ -47,7 +48,7 @@ function RoleSelect({
           {role.label}
         </option>
       ))}
-    </select>
+    </Select>
   );
 }
 
@@ -65,7 +66,7 @@ function AreaSelect({
   onChange: (areaId: string) => void;
 }) {
   return (
-    <select
+    <Select
       aria-label={label}
       value={value}
       disabled={disabled}
@@ -77,7 +78,7 @@ function AreaSelect({
           {area.name}
         </option>
       ))}
-    </select>
+    </Select>
   );
 }
 
@@ -200,7 +201,7 @@ export function AddMemberPanel({
         <form className="admin-form" onSubmit={submit}>
           <label>
             Persona
-            <select
+            <Select
               value={form.externalSub}
               onChange={(event) =>
                 setForm({ ...form, externalSub: event.target.value })
@@ -219,7 +220,7 @@ export function AddMemberPanel({
                     .join(" - ")}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           <div className="admin-two-cols">
             <label>

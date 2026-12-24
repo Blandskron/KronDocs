@@ -14,6 +14,8 @@ export type SegmentedControlProps<Value extends string> = {
   value: Value;
   onChange: (value: Value) => void;
   disabled?: boolean;
+  /** Muestra solo el icono; `label` queda como nombre y ayuda al pasar el ratón. */
+  iconOnly?: boolean;
   className?: string;
 };
 
@@ -27,6 +29,7 @@ export function SegmentedControl<Value extends string>({
   value,
   onChange,
   disabled = false,
+  iconOnly = false,
   className,
 }: SegmentedControlProps<Value>) {
   return (
@@ -42,10 +45,12 @@ export function SegmentedControl<Value extends string>({
           className="segmented-option"
           aria-pressed={option.value === value}
           disabled={disabled}
+          aria-label={iconOnly ? option.label : undefined}
+          title={iconOnly ? option.label : undefined}
           onClick={() => onChange(option.value)}
         >
           {option.icon && <Icon icon={option.icon} size="compact" />}
-          <span>{option.label}</span>
+          {!iconOnly && <span>{option.label}</span>}
         </button>
       ))}
     </div>

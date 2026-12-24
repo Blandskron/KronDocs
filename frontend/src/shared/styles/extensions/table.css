@@ -20,6 +20,14 @@
 .k-data-table > .k-table tbody tr:hover {
   background: var(--kron-surface);
 }
+/* La flecha es decorativa: aria-sort ya anuncia el orden. */
+.k-data-table th[aria-sort]::after {
+  margin-inline-start: 0.35em;
+  content: "↓" / "";
+}
+.k-data-table th[aria-sort="ascending"]::after {
+  content: "↑" / "";
+}
 .k-data-table caption {
   padding: 12px 16px;
   text-align: start;

@@ -10,14 +10,14 @@ Consolida los presupuestos de rendimiento, controles visuales, componentes pendi
 
 | Indicador | Línea base (`45a52ec`) | Referencia reciente | Presupuesto durante migración |
 | --- | --- | --- | --- |
-| CSS de producción | 60,8 kB (11,4 kB gzip) | 75,9 kB (14,3 kB gzip) | ≤ +4 kB gzip durante convivencia (`I1`–`I6`); por debajo de línea base en `I7` |
-| JS inicial (`index-*.js`) | 233,9 kB (73,9 kB gzip) | 277,8 kB (87,5 kB gzip) | Revisar y optimizar en `I7` |
+| CSS de producción | 60,8 kB (11,4 kB gzip) | 73,5 kB (14,2 kB gzip) | ≤ +4 kB gzip durante convivencia (`I1`–`I6`); por debajo de línea base en `I7` |
+| JS inicial (`index-*.js`) | 233,9 kB (73,9 kB gzip) | 255,9 kB (80,8 kB gzip) | Revisar y optimizar en `I7` |
 | Lighthouse landing / app | 86/77 móvil · A11y 100 | Revalidar en `I7` | Igual o superior en `I7` |
 
 **Controles obligatorios antes de cerrar cualquier tarea de frontend:**
 1. En `frontend/`: `npm run format`, `npm run lint`, `npm run typecheck`, `npm run format:check`, `npm test`, `npm run build` y `npm run test:browser` (cuando haya Chromium).
 2. Validar teclado (`Tab`, `Shift+Tab`, flechas, `Escape`, foco visible), `axe` en claro/oscuro y capturas a `390`, `768` y `1280` px sin orígenes externos (`offline.spec.js`).
-3. **Snapshots visuales:** los 72 PNG oficiales viven en `frontend/tests/browser/visual.spec.js-snapshots/` y se generan únicamente en Linux (CI o contenedor Playwright fijado en `.github/workflows/ci-fast.yml`) para evitar diferencias de tipografía entre SO.
+3. **Snapshots visuales:** los 78 PNG oficiales viven en `frontend/tests/browser/visual.spec.js-snapshots/` y se generan únicamente en Linux (CI o contenedor Playwright fijado en `.github/workflows/ci-fast.yml`) para evitar diferencias de tipografía entre SO.
 4. Para documentación: `python scripts/ci/check_docs_links.py`.
 
 ---
@@ -35,17 +35,13 @@ Consolida los presupuestos de rendimiento, controles visuales, componentes pendi
 
 | Componente / Área | KDS / Estrategia | Incremento | Nota |
 | --- | --- | --- | --- |
-| Biblioteca, tarjetas, carpetas, carga (FB-17), KPIs (FB-15), asignaciones, Drive, PDF | `.k-card`, `.k-input`, `DataTable` | `I3` | Cierra `VA-04`, `VA-08` |
+| Búsqueda, diálogos de documentos, carga (FB-17), Drive, transferencias, PDF | `.k-input`, `Dialog`, `Field` | `I3` | La biblioteca ya usa `extensions/library.css` |
 | Chat (FB-18), `SafeMarkdown` (FB-19), citas, `AgentRunPanel`, Studio, `SettingsAI` | Extensiones dominio + `k-card`/`k-badge` | `I4` | Cierra `VA-06` |
-| `LoginPage`, `AdminPage`, `AuditLogsPage`, `ProfilePage` | OIDC PKCE + `Select`/`DataTable`/`Avatar` | `I6` | Cierra `VA-09` tras cutover KronIAM |
 | Selectores legados en `global.css` / `tokens.css` / `chat.css` | Activar `@layer krondocs-legacy` y purgar | `I7` | Solo tras migrar todas las vistas |
 
 ### Hallazgos visuales abiertos (`VA-*`)
 
-- **VA-04 (Media · `I3`):** exceso de contenedores anidados/sombras en Documentos.
 - **VA-06 (Media · `I4`):** textos técnicos expuestos (`studio.artifacts`, `Plantilla P0`, `snake_case`).
-- **VA-08 (Media · `I3`):** 4 estilos de botón en la misma fila de cabecera en Documentos.
-- **VA-09 (Baja · `I6`):** `<select>` nativo sin estilo coherente en Admin móvil.
 
 ---
 
@@ -68,8 +64,8 @@ Solo propuestas genéricas del ecosistema KRON (las piezas documentales —citas
 | `FB-11` | A11Y | `prefers-reduced-transparency` y `prefers-contrast: more` | `I7` |
 | `FB-12` | INT | Equivalente React de `data-k-tip` | Extensión `Tooltip.tsx` |
 | `FB-13` | CMP | `k-menu` (APG Menu Button) | Extensión `ActionMenu.tsx` |
-| `FB-14` | CMP | Tabla responsive + `aria-sort` | `DataTable` listo; orden en `I6` |
-| `FB-15` | CMP | `k-stat` (KPI con `tabular-nums`) | `I3` |
+| `FB-14` | CMP | Tabla responsive + `aria-sort` | Extensión `DataTable` (`Table.tsx`), con `sort` por columna |
+| `FB-15` | CMP | `k-stat` (KPI con `tabular-nums`) | Extensión `Stat.tsx` y `extensions/stat.css` |
 | `FB-16` | CMP | Barra de progreso determinada/indeterminada | Extensión `Progress.tsx` |
 | `FB-17` | CMP | Zona de carga de archivos | `I3` |
 | `FB-18` | CMP | Burbujas de conversación | `I4` |

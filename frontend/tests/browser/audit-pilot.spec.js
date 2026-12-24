@@ -36,6 +36,8 @@ for (const theme of ["light", "dark"]) {
     ).toHaveCount(0);
     const filter = page.getByRole("textbox", { name: "Filtrar acción" });
     await filter.focus();
+    await page.keyboard.press("Tab");
+    await expect(page.getByLabel("Orden")).toBeFocused();
     for (const name of ["Exportar CSV", "Actualizar"]) {
       await page.keyboard.press("Tab");
       await expect(page.getByRole("button", { name })).toBeFocused();
@@ -150,9 +152,39 @@ test("auditoría pagina, filtra desde cero, exporta la página y permite reinten
   await expect(page.getByRole("alert")).toBeVisible();
   await expect(button("Exportar CSV")).toBeDisabled();
   fail = false;
-  await button("Actualizar").click();
+  await button("Reintentar").click();
   await expect(page.getByRole("table")).toBeVisible();
   await filter.fill("empty");
   await expect(page.getByText(/Sin eventos registrados/)).toBeVisible();
   await expect(button("Exportar CSV")).toBeDisabled();
+});
+
+test("auditoría ordena por fecha en el servidor y vuelve a la primera página", async ({
+  page,
+}) => {
+  await attachApiMocks(page);
+  const queries = [];
+  await page.route("**/api/audit-logs/**", (route) => {
+    const query = new URL(route.request().url()).searchParams;
+    queries.push([query.get("order"), query.get("offset")]);
+    const items = Array.from({ length: 50 }, (_, i) => ({
+      audit_id: String(i),
+      created_at: "2026-12-15T12:00:00Z",
+      action: `${query.get("order") ?? "desc"}_${i}`,
+      resource_type: "demo",
+      metadata: {},
+    }));
+    return route.fulfill({
+      json: { items, offset: Number(query.get("offset")), total: 120, limit: 50 },
+    });
+  });
+  await page.goto("/admin/audit");
+  const date = page.getByRole("columnheader", { name: "Fecha UTC" });
+  await expect(date).toHaveAttribute("aria-sort", "descending");
+  await page.getByRole("button", { name: "Siguiente" }).click();
+  await expect(page.getByText("Mostrando 51–100 de 120")).toBeVisible();
+  await page.getByLabel("Orden").selectOption("asc");
+  await expect(date).toHaveAttribute("aria-sort", "ascending");
+  await expect(page.getByRole("cell", { name: "asc_0", exact: true })).toBeVisible();
+  expect(queries.at(-1)).toEqual(["asc", "0"]);
 });

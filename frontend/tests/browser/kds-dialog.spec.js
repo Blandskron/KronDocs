@@ -12,7 +12,7 @@ for (const theme of ["light", "dark"]) {
     await attachApiMocks(page, { theme });
     await page.goto("/documents");
     await page.getByRole("button", { name: `Acciones de ${file}` }).click();
-    await page.getByRole("button", { name: "Eliminar", exact: true }).click();
+    await page.getByRole("menuitem", { name: "Eliminar", exact: true }).click();
 
     const dialog = page.getByRole("dialog", { name: "Confirmar eliminación" });
     await expect(dialog).toBeVisible();

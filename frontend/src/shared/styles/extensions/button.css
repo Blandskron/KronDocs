@@ -5,6 +5,11 @@
   border-color: color-mix(in srgb, var(--kron-error) 55%, var(--kron-control));
 }
 
+/* El color de los enlaces en hover no debe ganar al de un enlace con forma de botón. */
+.kron a.k-button:is(:hover, :active) {
+  color: var(--kron-button-text);
+}
+
 /* FB-02 · Botón cuadrado solo-icono. Conserva el área táctil de --kron-size. */
 .kron .k-button[data-shape="square"] {
   flex: none;

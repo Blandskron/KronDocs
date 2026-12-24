@@ -6,7 +6,8 @@ from app.infrastructure.extractors.image_ocr_extractor import ImageOcrExtractor
 
 def test_native_ocr_preserves_raster_support(tmp_path):
     target = tmp_path / "synthetic.png"
-    image = Image.new("RGB", (1200, 180), "white")
-    ImageDraw.Draw(image).text((30, 45), "CONTRATO 97 DIAS", fill="black", font=ImageFont.load_default(size=64))
-    image.save(target)
+    # The bundled bitmap font, enlarged: the service does not need FreeType.
+    image = Image.new("L", (130, 26), 255)
+    ImageDraw.Draw(image).text((10, 7), "CONTRATO 97 DIAS", fill=0, font=ImageFont.load_default_imagefont())
+    image.resize((1040, 208), Image.Resampling.LANCZOS).convert("RGB").save(target)
     assert "97" in ImageOcrExtractor().extract(str(target))

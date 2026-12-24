@@ -37,6 +37,8 @@ import { Button, IconButton } from "@/shared/ui/kds/Button.tsx";
 - Hover (D-06): los botones de texto mantienen el subrayado de KDS. El botón cuadrado no tiene texto que subrayar, así que cambia fondo y borde. FB-03 sigue abierta para otros casos.
 - Las reglas legadas sin capa de un contenedor (por ejemplo `.assign-document-form footer button`) siguen teniendo prioridad sobre `.k-button` hasta E09. `.ui-button--sm` es una clase de consumidor que se retira al migrar AgentRunPanel.
 
+`ButtonLink` es un enlace con aspecto de botón primario. Úsalo para ir a otra página o sitio; para una acción, usa `Button`.
+
 ## Field, TextInput y Textarea
 
 [Field](Field.tsx) etiqueta un único control y lo vincula con su ayuda y su error. [TextInput y Textarea](TextInput.tsx) aplican `.k-input` y conservan la referencia DOM.
@@ -120,6 +122,10 @@ import { Card, Inset } from "@/shared/ui/kds/Card.tsx";
 - No anides tarjetas: dentro de una Card, la zona destacada es `Inset` (fondo de superficie, sin borde).
 - Card no es interactiva. No la envuelvas en un enlace ni pongas enlaces que contengan otros controles: coloca el enlace en el título y las acciones como botones.
 - Las tarjetas de dominio (documento, KPI, perfil, flashcard) migran en sus etapas y se apoyan en Card.
+
+## Avatar
+
+[Avatar](Avatar.tsx) muestra una imagen o, si falta, hasta dos iniciales sobre `.k-avatar`. `size="large"` mide 5,5rem. Las iniciales son decorativas; con imagen, `alt` queda vacío si el nombre ya se lee al lado.
 
 ## Badge
 
@@ -270,7 +276,12 @@ const columns: DataTableColumn<Evento>[] = [
 - `caption` nombra la tabla. Usa `hideCaption` solo si la página ya muestra un título equivalente.
 - `layout="scroll"` (por defecto) desplaza en horizontal. Solo cuando el contenido desborda, el contenedor pasa a ser una región con el nombre del caption y entra en el orden de tabulación: las flechas desplazan y Tab o Mayús + Tab salen.
 - `layout="stack"` convierte cada fila en una ficha con todas sus columnas cuando el contenedor mide menos de 40rem (consulta de contenedor, no de viewport). Declara los roles de tabla para que los lectores de pantalla sigan anunciando filas y encabezados, y la etiqueta visual no se lee dos veces.
-- Anchos, alineación y tipografía de una columna van en su `className`, bajo un selector del consumidor. No hay orden por columnas: se añadirá con `aria-sort` en E07-C08.
+- Anchos, alineación y tipografía de una columna van en su `className`, bajo un selector del consumidor.
+- `sort` (`"ascending"` o `"descending"`) publica `aria-sort` en el encabezado de la columna que manda el orden. Solo lo indica: la página aporta el control y pide los datos ya ordenados al servidor, porque ordenar una página suelta mentiría. En Auditoría es un `Select` «Orden».
+
+## Stat
+
+[StatGroup y Stat](../Stat.tsx) muestran cifras en una sola superficie separada por líneas (extensión FB-15 en [stat.css](../../styles/extensions/stat.css)). El grupo necesita `label`; cada cifra, `label`, `value` y un `hint` breve opcional. No pongas cada cifra en su propia tarjeta.
 
 ## Tipografía
 
@@ -381,6 +392,7 @@ import { SegmentedControl } from "@/shared/ui/SegmentedControl.tsx";
 ```
 
 - Es un grupo de botones con `aria-pressed`. En un formulario que se envía usa `RadioGroup`; con más de cuatro opciones, `Select`.
+- Con `iconOnly` solo se ve el icono; `label` queda como nombre accesible y título.
 
 ## PageHeader
 

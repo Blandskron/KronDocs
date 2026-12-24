@@ -1,4 +1,7 @@
 import type { AuthUser } from "@/entities/auth/model/types.ts";
+import { Badge } from "@/shared/ui/kds/Badge.tsx";
+import { Card } from "@/shared/ui/kds/Card.tsx";
+
 export function ProfilePermissions({ user }: { user: AuthUser }) {
   const membership = user?.tenantMemberships?.find(
     (item) => String(item.tenant_id) === String(user.activeTenantId),
@@ -9,53 +12,44 @@ export function ProfilePermissions({ user }: { user: AuthUser }) {
     ),
   ].sort();
   return (
-    <section
-      className="profile-card profile-permissions"
+    <Card
+      className="profile-permissions"
       aria-labelledby="profile-permissions-title"
     >
-      <div className="profile-card-header">
-        <h3 id="profile-permissions-title">Permisos efectivos de la sesión</h3>
-        <p>
-          Auth determina estos permisos para el tenant activo. Los servicios
-          comprueban cada operación.
-        </p>
-      </div>
+      <h2 id="profile-permissions-title">Permisos efectivos de la sesión</h2>
+      <p>
+        Quien administra tu empresa decide estos permisos en KronDocs. Cada
+        servicio los comprueba en cada operación.
+      </p>
       <dl>
-        <dt>Tenant activo</dt>
+        <dt>Empresa activa</dt>
         <dd>
           {membership?.tenant_name ||
             user?.activeTenantId ||
-            "Sin tenant activo"}
+            "Sin empresa activa"}
         </dd>
-        <dt>Rol activo</dt>
+        <dt>Rol</dt>
         <dd>{user?.activeTenantRole || "Sin rol asignado"}</dd>
-        <dt>Grupos del tenant activo</dt>
+        <dt>Grupos</dt>
         <dd>{membership?.groups?.join(", ") || "Sin grupos asignados"}</dd>
       </dl>
       {user?.isSuperuser && (
-        <p>
-          Superusuario del sistema. El alcance sigue sujeto a cada servicio.
-        </p>
+        <p>Administras la plataforma: tienes acceso a todas las empresas.</p>
       )}
       {permissions.length ? (
         <ul aria-label="Permisos efectivos">
           {permissions.map((permission) => (
             <li key={permission}>
-              <code>
-                {permission === "*"
-                  ? "* (todos los permisos de Auth)"
-                  : permission}
-              </code>
+              <Badge>
+                {permission === "*" ? "Todos los permisos" : permission}
+              </Badge>
             </li>
           ))}
         </ul>
       ) : (
         <p>No hay permisos efectivos asignados en esta sesión.</p>
       )}
-      <p>
-        Staff y los grupos globales no conceden por sí solos permisos del
-        tenant. Los cambios se consultan de nuevo al renovar la sesión.
-      </p>
-    </section>
+      <p>Los cambios se aplican al renovar la sesión.</p>
+    </Card>
   );
 }

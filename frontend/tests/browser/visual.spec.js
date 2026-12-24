@@ -13,6 +13,7 @@ const routes = {
   "knowledge-studio-study": "/studio?artifact=art-001",
   "audit-logs": "/admin/audit",
   "admin-panel": "/admin",
+  profile: "/profile",
   "applications-drive": "/applications",
 };
 

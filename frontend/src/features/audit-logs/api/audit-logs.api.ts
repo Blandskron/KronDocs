@@ -20,17 +20,22 @@ export interface AuditLogPage {
   items: AuditLogEntry[];
 }
 
+export type AuditLogOrder = "desc" | "asc";
+
 export async function fetchAuditLogs(
   authClient: MaybeClient,
   {
     action,
     resourceType,
+    order = "desc",
     limit = 25,
     offset = 0,
     signal,
   }: {
     action?: string;
     resourceType?: string;
+    /** Por fecha: primero lo más reciente (`desc`) o lo más antiguo (`asc`). */
+    order?: AuditLogOrder;
     limit?: number;
     offset?: number;
     signal?: AbortSignal;
@@ -42,6 +47,7 @@ export async function fetchAuditLogs(
   });
   if (action) params.set("action", action);
   if (resourceType) params.set("resource_type", resourceType);
+  if (order === "asc") params.set("order", order);
   const raw = await requireClient(authClient)<AuditLogPage>(
     `/api/audit-logs/?${params.toString()}`,
     { method: "GET", ...(signal ? { signal } : {}) },

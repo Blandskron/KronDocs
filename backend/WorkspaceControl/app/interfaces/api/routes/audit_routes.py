@@ -1,3 +1,5 @@
+from typing import Literal
+
 from fastapi import APIRouter, Depends, Query, Response
 from sqlalchemy.orm import Session
 
@@ -21,6 +23,7 @@ def get_audit_logs(
     response: Response,
     action: str = Query(default=""),
     resource_type: str = Query(default=""),
+    order: Literal["asc", "desc"] = Query(default="desc"),
     limit: str | None = Query(default=None),
     offset: str | None = Query(default=None),
     principal: PrincipalContext = Depends(get_current_principal),
@@ -34,6 +37,7 @@ def get_audit_logs(
         principal,
         action_filter=action,
         resource_type_filter=resource_type,
+        oldest_first=order == "asc",
         limit=parsed_limit,
         offset=parsed_offset,
     )

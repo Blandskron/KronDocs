@@ -175,16 +175,16 @@
   gap: 12px;
 }
 
-.admin-form input,
-.admin-form select,
-.admin-tenant-bar select {
+.admin-form .k-input,
+.admin-tenant-bar .k-input,
+.admin-members .k-input {
   width: 100%;
-  min-height: 40px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  color: var(--foreground);
-  padding: 0 12px;
+  font-weight: 400;
+}
+
+.admin-members .k-input {
+  padding-inline: 10px;
+  font-size: 13px;
 }
 
 .admin-input-with-icon {
@@ -204,17 +204,6 @@
   padding-left: 38px;
 }
 
-.admin-form input::placeholder {
-  color: var(--foreground-subtle);
-}
-
-.admin-form input:focus,
-.admin-form select:focus,
-.admin-tenant-bar select:focus {
-  border-color: var(--accent);
-  background: var(--surface);
-}
-
 .admin-form-actions {
   display: flex;
   justify-content: flex-end;
@@ -225,6 +214,7 @@
 }
 
 .admin-panel.featured .admin-form-actions {
+  grid-column: 1 / -1;
   border-top: 0;
   padding-top: 0;
   margin-top: 0;
@@ -314,18 +304,6 @@
 .admin-members span {
   color: var(--foreground-muted);
   font-size: 12px;
-}
-
-.admin-members select {
-  width: 100%;
-  font: inherit;
-  font-size: 13px;
-  min-height: 40px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  color: var(--foreground);
-  padding: 0 10px;
 }
 
 .admin-empty {
