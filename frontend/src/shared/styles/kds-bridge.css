@@ -19,7 +19,6 @@ html.kron[data-brand="krondocs"] {
   --focus: var(--accent);
 }
 
-.brand-wordmark,
 .login-product-slogan {
   --font-display: "Sora", var(--font-sans);
 }

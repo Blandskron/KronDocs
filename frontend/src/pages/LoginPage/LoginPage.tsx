@@ -11,7 +11,7 @@ export function LoginPage() {
     <main className="login-shell" id="main-content">
       <div className="login-window">
         <div className="login-identity">
-          <Brand className="login-brand" showDescriptor showSignature />
+          <Brand showDescriptor />
           <div className="login-art" aria-hidden="true">
             <div className="login-art-layer login-art-layer--rear">
               <Layers3 size={30} />
@@ -31,7 +31,9 @@ export function LoginPage() {
               Organiza conocimiento, consulta con RAG híbrido y verifica cada
               respuesta con citas trazables.
             </p>
-            <p className="login-signature">Open Source</p>
+            <p className="login-signature">
+              Un producto de Blandskron · Open Source
+            </p>
           </div>
         </div>
 

@@ -85,7 +85,7 @@ export function AuthenticatedLayout({
           >
             <Icon icon={Menu} />
           </IconButton>
-          <Brand variant="compact" />
+          <Brand />
         </header>
       ) : (
         sidebar

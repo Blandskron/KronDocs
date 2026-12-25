@@ -155,7 +155,7 @@ async function setupKronDocsMocks(page, { theme = null } = {}) {
   return errors;
 }
 
-test("KronDocs follows a dark system by default, loads SVG brand isotipo, switches themes, and supports editorial reading mode", async ({
+test("KronDocs follows a dark system by default, loads the KronDocs logo, switches themes, and supports editorial reading mode", async ({
   page,
 }) => {
   await page.emulateMedia({ colorScheme: "dark" });
@@ -170,7 +170,7 @@ test("KronDocs follows a dark system by default, loads SVG brand isotipo, switch
   await expect(page).toHaveTitle(/KronDocs$/);
 
   const brandLoaded = await page
-    .locator(".sidebar .brand-symbol-img")
+    .locator(".sidebar .brand-logo:visible")
     .evaluate((img) => img.complete && img.naturalWidth > 0);
   expect(brandLoaded).toBe(true);
 
@@ -361,7 +361,7 @@ test("KDS loads Latin fonts once and keeps extended glyphs local", async ({
       fonts.push(new URL(response.url()).pathname);
   });
   await page.goto("/");
-  await expect(page.locator(".sidebar .brand-symbol-img")).toBeVisible();
+  await expect(page.locator(".sidebar .brand-logo:visible")).toBeVisible();
   async function loadSample(sample) {
     return page.evaluate(async (text) => {
       const families = await Promise.all(
@@ -489,7 +489,7 @@ test("saved dark palette is present before React loads on reload", async ({ page
   await page.emulateMedia({ colorScheme: "light" });
   await setupKronDocsMocks(page, { theme: "dark" });
   await page.goto("/");
-  await expect(page.locator(".sidebar .brand-symbol-img")).toBeVisible();
+  await expect(page.locator(".sidebar .brand-logo:visible")).toBeVisible();
   await page.route("**/assets/*.js", (route) => route.abort());
   await page.reload();
   await expect(page.locator("#root")).toBeEmpty();
@@ -503,7 +503,7 @@ test("system preference follows live palette changes", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "light" });
   await setupKronDocsMocks(page);
   await page.goto("/");
-  await expect(page.locator(".sidebar .brand-symbol-img")).toBeVisible();
+  await expect(page.locator(".sidebar .brand-logo:visible")).toBeVisible();
   const root = page.locator("html");
   await expect(root).toHaveAttribute("data-theme", "light");
   await page.emulateMedia({ colorScheme: "dark" });
@@ -544,10 +544,10 @@ for (const [stored, density, size] of [
     await setupKronDocsMocks(page);
     await page.goto("/");
     const root = page.locator("html");
-    await expect(page.locator(".sidebar .brand-symbol-img")).toBeVisible();
+    await expect(page.locator(".sidebar .brand-logo:visible")).toBeVisible();
     await page.evaluate(value => localStorage.setItem("krondocs:density", value), stored);
     await page.reload();
-    await expect(page.locator(".sidebar .brand-symbol-img")).toBeVisible();
+    await expect(page.locator(".sidebar .brand-logo:visible")).toBeVisible();
     await expect(root).toHaveAttribute("data-density", density);
     await expect(root).toHaveCSS("--kron-size", size);
     await page.getByRole("button", { name: "Oscuro", exact: true }).click();
