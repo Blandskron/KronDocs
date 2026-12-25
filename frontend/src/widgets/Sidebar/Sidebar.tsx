@@ -165,7 +165,7 @@ export function Sidebar({
       className={`sidebar blandskron-sidebar ${collapsed ? "collapsed" : ""}`}
     >
       <div className="sidebar-top">
-        <Brand variant={collapsed ? "isotipo" : "compact"} showSignature />
+        <Brand variant={collapsed ? "symbol" : "logo"} />
         <IconButton
           onClick={collapsed ? onOpen : onClose}
           aria-label={collapsed ? "Abrir menú" : "Cerrar menú"}

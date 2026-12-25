@@ -3,7 +3,7 @@ import type {
   Conversation,
 } from "@/entities/conversation/model/types.ts";
 import type { useExports } from "@/features/document-export/useExports.ts";
-import { brandSymbolUrl } from "@/shared/components/Brand/Brand.tsx";
+import { BrandSymbol } from "@/shared/components/Brand/Brand.tsx";
 import {
   ArrowUpRight,
   FileSearch,
@@ -80,7 +80,7 @@ export function ChatMessages({
       {isStarterState && (
         <div className="blandskron-home-grid">
           <div className="chat-brand-symbol" aria-hidden="true">
-            <img src={brandSymbolUrl} alt="" />
+            <BrandSymbol />
           </div>
           <p className="kd-eyebrow">
             <span className="kd-eyebrow-dot" aria-hidden="true" />
@@ -156,7 +156,7 @@ export function ChatMessages({
       {isBusy && (
         <article className="message assistant">
           <div className="avatar" aria-hidden="true">
-            <img src={brandSymbolUrl} alt="" />
+            <BrandSymbol />
           </div>
           <div className="bubble typing" role="status">
             <Loader2 size={18} />

@@ -1,10 +1,15 @@
-# KronDocs — Document Intelligence
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="frontend/public/brand/krondocs-logo-white.webp" />
+  <img src="frontend/public/brand/krondocs-logo-black.webp" alt="KronDocs" width="320" />
+</picture>
 
-> **Turn Documents into Intelligence.** · *Open Source · By BLANDSKRON*  
+# KronDocs by Blandskron — Document Intelligence
+
+> **KronDocs es un producto de Blandskron.** · *Turn Documents into Intelligence* · Open Source  
 > **Landing oficial (GitHub Pages):** [https://blandskron.github.io/KronDocs/](https://blandskron.github.io/KronDocs/) · **Código fuente de la landing:** [index.html](index.html)  
 > **Guía de marca y Design System:** [BRAND_GUIDELINES.md](docs/BRAND_GUIDELINES.md) · [KDS Adaptadores](frontend/src/shared/ui/kds/README.md) · [ROADMAP.md](docs/ROADMAP.md)
 
-Plataforma de código abierto para inteligencia y gestión documental, desarrollada por **BLANDSKRON** (anteriormente denominada *AgenteIADocumental* / *Blandskron Documental*). Permite cargar y organizar documentos, buscar por contenido (vectorial + texto completo) y hacer preguntas con respuestas que citan sus fuentes verificables. Desde la interfaz puedes revisar fragmentos recuperados, activar el modo de lectura editorial (`Source Serif 4`), guardar conversaciones, exportar respuestas a PDF y elegir entre **Groq** (nube) u **Ollama local** sin editar código ni reiniciar contenedores.
+Plataforma de código abierto para inteligencia y gestión documental, desarrollada por **Blandskron** (anteriormente denominada *AgenteIADocumental* / *Blandskron Documental*). Permite cargar y organizar documentos, buscar por contenido (vectorial + texto completo) y hacer preguntas con respuestas que citan sus fuentes verificables. Desde la interfaz puedes revisar fragmentos recuperados, activar el modo de lectura editorial (`Source Serif 4`), guardar conversaciones, exportar respuestas a PDF y elegir entre **Groq** (nube) u **Ollama local** sin editar código ni reiniciar contenedores.
 
 La web usa React y TypeScript. [KronIAM](docs/identidad.md) administra la identidad y once servicios de aplicación cubren el espacio de trabajo y el recorrido documental (más los módulos opcionales `KnowledgeStudio`, `AgentOrchestrator` y `CodeSandboxRunner`). La ingesta y el chat calculan embeddings en CPU (`intfloat/multilingual-e5-small`). PostgreSQL 16 con `pgvector` almacena los vectores y el control de acceso se aplica en el servidor antes de construir el contexto.
 

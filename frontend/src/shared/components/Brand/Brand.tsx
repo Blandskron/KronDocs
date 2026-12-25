@@ -1,77 +1,80 @@
-export const brandSymbolUrl = "/brand/krondocs-isotipo.svg";
+/** Versión negra para el tema claro y blanca para el oscuro. */
+const THEMES = [
+  { theme: "light", tone: "black" },
+  { theme: "dark", tone: "white" },
+] as const;
 
-/** Logotipo oficial de Blandskron en sus dos versiones monocromas. */
-export const blandskronLogoUrls = {
-  light: "/brand/blandskron-logo-black.webp",
-  dark: "/brand/blandskron-logo-white.webp",
-} as const;
+type Asset = "krondocs-logo" | "krondocs-symbol" | "blandskron-logo";
 
-/** Firma «by Blandskron». Cada tema muestra solo la versión que contrasta. */
-export function BrandSignature({ className = "" }: { className?: string }) {
+const SIZES: Record<Asset, { width: number; height: number }> = {
+  "krondocs-logo": { width: 2000, height: 500 },
+  "krondocs-symbol": { width: 256, height: 256 },
+  "blandskron-logo": { width: 2000, height: 414 },
+};
+
+/** Logotipo original en sus dos versiones; cada tema muestra la que contrasta. */
+function BrandImage({
+  asset,
+  alt,
+  className,
+}: {
+  asset: Asset;
+  alt: string;
+  className?: string;
+}) {
+  return THEMES.map(({ theme, tone }) => (
+    <img
+      key={theme}
+      src={`/brand/${asset}-${tone}.webp`}
+      alt={alt}
+      {...SIZES[asset]}
+      decoding="async"
+      data-brand-theme={theme}
+      className={className}
+    />
+  ));
+}
+
+/** Símbolo de KronDocs, decorativo salvo que reciba `alt`. */
+export function BrandSymbol({ alt = "" }: { alt?: string }) {
   return (
-    <span className={`brand-signature ${className}`.trim()}>
-      <span className="brand-signature-by">by</span>
-      {(["light", "dark"] as const).map((theme) => (
-        <img
-          key={theme}
-          src={blandskronLogoUrls[theme]}
-          alt="Blandskron"
-          width="2000"
-          height="414"
-          decoding="async"
-          className={`brand-signature-logo brand-signature-logo--${theme}`}
-        />
-      ))}
-    </span>
+    <BrandImage asset="krondocs-symbol" alt={alt} className="brand-symbol" />
   );
 }
 
-export interface BrandProps {
-  className?: string;
-  variant?: "wordmark" | "compact" | "isotipo";
-  showDescriptor?: boolean;
-  showSignature?: boolean;
-}
-
+/**
+ * Marca «KronDocs by Blandskron»: KronDocs es un producto de Blandskron y la
+ * firma acompaña siempre al logotipo. Solo el símbolo aislado va sin ella.
+ */
 export function Brand({
   className = "",
-  variant = "wordmark",
+  variant = "logo",
   showDescriptor = false,
-  showSignature = false,
-}: BrandProps) {
-  if (variant === "isotipo") {
+}: {
+  className?: string;
+  variant?: "logo" | "symbol";
+  showDescriptor?: boolean;
+}) {
+  if (variant === "symbol")
     return (
-      <div className={`brand brand--isotipo ${className}`.trim()}>
-        <img
-          src={brandSymbolUrl}
-          alt="KronDocs"
-          width="36"
-          height="36"
-          className="brand-symbol-img"
-        />
+      <div className={`brand ${className}`.trim()}>
+        <BrandSymbol alt="KronDocs" />
       </div>
     );
-  }
-
   return (
-    <div className={`brand brand--${variant} ${className}`.trim()}>
-      <img
-        src={brandSymbolUrl}
-        alt=""
-        aria-hidden="true"
-        width={variant === "compact" ? "28" : "36"}
-        height={variant === "compact" ? "28" : "36"}
-        className="brand-symbol-img"
-      />
-      <div className="brand-wordmark-group">
-        <span className="brand-wordmark">
-          Kron<span className="brand-wordmark-accent">Docs</span>
-        </span>
-        {showDescriptor && (
-          <span className="brand-descriptor">Document Intelligence</span>
-        )}
-        {showSignature && <BrandSignature />}
-      </div>
+    <div className={`brand ${className}`.trim()}>
+      <BrandImage asset="krondocs-logo" alt="KronDocs" className="brand-logo" />
+      <span className="brand-signature">
+        <span>by</span>
+        <BrandImage
+          asset="blandskron-logo"
+          alt="Blandskron"
+          className="brand-signature-logo"
+        />
+      </span>
+      {showDescriptor && (
+        <span className="brand-descriptor">Document Intelligence</span>
+      )}
     </div>
   );
 }

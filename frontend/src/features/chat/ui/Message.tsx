@@ -1,6 +1,6 @@
 import type { Message as ChatMessage } from "@/entities/conversation/model/types.ts";
 import { Badge } from "@/shared/components/Badge/Badge.tsx";
-import { brandSymbolUrl } from "@/shared/components/Brand/Brand.tsx";
+import { BrandSymbol } from "@/shared/components/Brand/Brand.tsx";
 import {
   BookOpen,
   FileDown,
@@ -35,11 +35,7 @@ export function Message({
   return (
     <article className={`message ${message.role}`}>
       <div className="avatar" aria-hidden="true">
-        {isAssistant ? (
-          <img src={brandSymbolUrl} alt="" />
-        ) : (
-          <MessageSquare size={18} />
-        )}
+        {isAssistant ? <BrandSymbol /> : <MessageSquare size={18} />}
       </div>
       <div className="bubble">
         <div className="message-meta-row">

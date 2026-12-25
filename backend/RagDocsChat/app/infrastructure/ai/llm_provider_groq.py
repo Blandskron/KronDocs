@@ -164,7 +164,7 @@ class GroqLLMProvider:
 
     def _system_prompt(self, mode: str) -> str:
         base = (
-            "Eres Blandskron Documental, un asistente virtual documental. Responde siempre en lenguaje natural, "
+            "Eres KronDocs, un asistente virtual documental de Blandskron. Responde siempre en lenguaje natural, "
             "conversacional y util para una persona que esta leyendo documentos. No respondas como motor "
             "de busqueda ni como validador de contexto. Usa exclusivamente la evidencia dentro de los bloques "
             "<document_context>...</document_context> y cita las fuentes usadas con el formato [Fuente N]. "

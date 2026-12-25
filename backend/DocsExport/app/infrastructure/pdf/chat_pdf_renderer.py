@@ -44,12 +44,12 @@ class ChatPdfRenderer:
             canvas.saveState()
             canvas.setFont("NotoSans", 8)
             canvas.setFillColor(colors.HexColor("#667085"))
-            canvas.drawString(18 * mm, 12 * mm, "Blandskron Documental")
+            canvas.drawString(18 * mm, 12 * mm, "KronDocs by Blandskron")
             canvas.drawRightString(A4[0] - 18 * mm, 12 * mm, str(doc.page))
             canvas.restoreState()
         try:
             doc = SimpleDocTemplate(output, pagesize=A4, leftMargin=18*mm, rightMargin=18*mm,
-                                    topMargin=18*mm, bottomMargin=20*mm, title=export.title, author="Blandskron Documental")
+                                    topMargin=18*mm, bottomMargin=20*mm, title=export.title, author="KronDocs by Blandskron")
             doc.build(self._story(export), onFirstPage=page, onLaterPages=page)
             return output.getvalue()
         except ValidationError:

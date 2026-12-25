@@ -31,49 +31,37 @@
   display: none;
 }
 
-/* Brand Lockup */
+/* Marca «KronDocs by Blandskron» */
 .brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
+  display: inline-grid;
+  gap: 5px;
   min-width: 0;
+  --brand-height: 28px;
 }
 
-.brand-symbol-img {
+.brand img {
   display: block;
-  flex-shrink: 0;
+  width: auto;
 }
 
-.brand-wordmark-group {
-  display: grid;
-  min-width: 0;
-  line-height: 1.1;
+.brand-logo {
+  height: var(--brand-height);
 }
 
-.brand-wordmark {
-  font-family: var(--font-display);
-  font-size: 1.18rem;
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  color: var(--foreground);
-  white-space: nowrap;
+.brand .brand-symbol {
+  width: 36px;
+  height: 36px;
 }
 
-.brand-wordmark-accent {
-  color: var(--accent);
+[data-theme="light"] [data-brand-theme="dark"],
+[data-theme="dark"] [data-brand-theme="light"] {
+  display: none;
 }
 
-.brand--compact .brand-wordmark {
-  font-size: 1.05rem;
-}
-
+/* La firma arranca donde empieza la palabra: a 1,2 altos del logotipo. */
+.brand-signature,
 .brand-descriptor {
-  margin-top: 2px;
-  font-family: var(--font-mono);
-  font-size: 9.5px;
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  margin-left: calc(var(--brand-height) * 1.2);
   color: var(--foreground-muted);
 }
 
@@ -81,25 +69,29 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  margin-top: 4px;
   font-size: 11px;
   line-height: 1;
-  color: var(--foreground-muted);
 }
 
 .brand-signature-logo {
-  display: block;
-  width: auto;
   height: 14px;
 }
 
-[data-theme="light"] .brand-signature-logo--dark,
-[data-theme="dark"] .brand-signature-logo--light {
-  display: none;
+.brand-descriptor {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.login-identity .brand {
+  gap: 8px;
+  --brand-height: 44px;
 }
 
 .login-identity .brand-signature-logo {
-  height: 16px;
+  height: 18px;
 }
 
 @media (forced-colors: active) {
@@ -162,19 +154,6 @@
   background: var(--navigation);
 }
 
-.login-identity .brand-wordmark {
-  color: var(--foreground);
-  font-size: 1.35rem;
-}
-
-.login-identity .brand-wordmark-accent {
-  color: var(--accent);
-}
-
-.login-identity .brand-descriptor {
-  color: var(--foreground-muted);
-}
-
 .login-art {
   position: relative;
   width: min(100%, 310px);
@@ -227,6 +206,10 @@
   margin: 0;
 }
 
+.login-product p + p {
+  margin-top: 12px;
+}
+
 .login-product-slogan {
   font-family: var(--font-display);
   font-size: clamp(1.45rem, 2.7vw, 2rem);
@@ -237,14 +220,12 @@
 }
 
 .login-product-sub {
-  margin-top: 10px;
   max-width: 34ch;
   color: var(--foreground-muted);
   font-size: 13.5px;
 }
 
 .login-signature {
-  margin-top: 14px;
   font-family: var(--font-mono);
   font-size: 11px;
   letter-spacing: 0.08em;

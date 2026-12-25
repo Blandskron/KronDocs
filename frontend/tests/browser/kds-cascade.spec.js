@@ -243,15 +243,16 @@ for (const theme of ["light", "dark"]) {
     await page.setViewportSize({ width: 1280, height: 800 });
     await attachApiMocks(page, { theme });
     await page.goto("/");
+    const tone = theme === "light" ? "black" : "white";
+    const logo = page.locator(".sidebar-top").getByRole("img", { name: "KronDocs" });
+    await expect(logo).toHaveCount(1);
+    await expect(logo).toHaveAttribute("src", `/brand/krondocs-logo-${tone}.webp`);
+    expect(await logo.evaluate((image) => image.complete && image.naturalWidth)).toBe(2000);
     const signature = page.locator(".sidebar-top .brand-signature");
     await expect(signature).toBeVisible();
     const visible = signature.getByRole("img", { name: "Blandskron" });
     await expect(visible).toHaveCount(1);
-    const file =
-      theme === "light"
-        ? "/brand/blandskron-logo-black.webp"
-        : "/brand/blandskron-logo-white.webp";
-    await expect(visible).toHaveAttribute("src", file);
+    await expect(visible).toHaveAttribute("src", `/brand/blandskron-logo-${tone}.webp`);
     await expect(visible).toHaveCSS("height", "14px");
     expect(
       await visible.evaluate((image) => image.complete && image.naturalWidth),
@@ -260,6 +261,7 @@ for (const theme of ["light", "dark"]) {
 
     await page.getByRole("button", { name: "Cerrar menú" }).click();
     await expect(page.locator(".sidebar .brand-signature")).toHaveCount(0);
+    await expect(logo).toHaveAttribute("src", `/brand/krondocs-symbol-${tone}.webp`);
   });
 }
 
