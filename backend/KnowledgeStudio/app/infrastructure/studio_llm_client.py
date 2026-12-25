@@ -130,7 +130,7 @@ class StudioLlmClient:
             else ""
         )
         system_prompt = (
-            "Eres el motor de Knowledge Studio de Blandskron Documental. "
+            "Eres el motor de Knowledge Studio de KronDocs. "
             "Responde EXCLUSIVAMENTE con un objeto JSON válido compatible con ArtifactContent: "
             '{"template_id": "...", "title": "...", "body_md": "...", "claims": [{"statement": "...", '
             '"citations": [{"document_id": "...", "chunk_index": 0, "quote_text": "cita literal exacta"}]}]}. '
