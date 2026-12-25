@@ -35,5 +35,16 @@ def is_admin_user(user: dict) -> bool:
     return is_superadmin_user(user) or is_tenant_admin(user)
 
 
+def active_area_id(user: dict) -> str | None:
+    """Area of the caller's membership in the active tenant; an inconsistent profile grants none."""
+    tenant_id, area_id = user.get("active_tenant_id"), user.get("active_area_id")
+    if tenant_id and area_id and any(
+        membership.get("tenant_id") == tenant_id and membership.get("area_id") == area_id
+        for membership in tenant_memberships(user)
+    ):
+        return str(area_id)
+    return None
+
+
 def user_groups(user: dict) -> list[str]:
     return list(user.get("groups") or [])

@@ -213,3 +213,94 @@ def test_private_folder_creation_and_association_positive_paths(records):
     assert session.scalars(text("SELECT folder_id FROM document_folder_items WHERE document_id=:id AND owner_user_id='42'"), {"id": identifier}).all() == [folders["empty"]]
     assert client.delete(f"/api/v1/folders/{folders['empty']}", headers=headers).json() == {"deleted": True}
     assert session.scalar(text("SELECT count(*) FROM documents WHERE document_id=:id"), {"id": identifier}) == 1
+
+
+@pytest.fixture
+def areas(records):
+    _, session, _, _, tenant, foreign = records
+    identifiers = {"legal": uuid4().hex, "sales": uuid4().hex, "foreign": uuid4().hex}
+    session.execute(text("INSERT INTO tenant_areas (area_id, tenant_id, name) VALUES (:id, :tenant, :name)"), [
+        {"id": identifier, "tenant": foreign if name == "foreign" else tenant, "name": name}
+        for name, identifier in identifiers.items()
+    ])
+    return identifiers
+
+
+def member(user_id, tenant, area, **claims):
+    """Profile as WorkspaceControl sends it: no top-level groups, the area comes from the membership."""
+    return bearer(user_id, **{
+        "active_tenant_id": tenant, "active_area_id": area, "groups": [],
+        "tenant_memberships": [{"tenant_id": tenant, "role": "USER", "area_id": area}], **claims,
+    })
+
+
+def test_area_folder_is_listed_only_for_the_same_area_of_the_same_tenant(records, areas):
+    client, session, _, _, tenant, foreign = records
+    legal = areas["legal"]
+    created = client.post("/api/v1/folders", json={"name": "Shared", "visibility": "area", "area_id": legal},
+                          headers=member("50", tenant, legal))
+    assert created.status_code == 201
+    assert (created.json()["area_id"], created.json()["metadata"]["tenant_id"]) == (legal, tenant)
+    identifier = created.json()["folder_id"]
+
+    def sees(headers):
+        response = client.get("/api/v1/folders?limit=100", headers=headers)
+        assert response.status_code == 200
+        return identifier in {row["folder_id"] for row in response.json()["items"]}
+
+    assert sees(member("51", tenant, legal))
+    assert not sees(member("51", tenant, areas["sales"]))
+    assert not sees(member("51", tenant, None))
+    assert not sees(member("51", foreign, areas["foreign"]))
+    # Inconsistent profiles never widen access.
+    assert not sees(member("51", foreign, legal))
+    assert not sees(member("51", tenant, areas["sales"], active_area_id=legal))
+    assert not sees(member("51", tenant, legal, tenant_memberships=[]))
+    assert not sees(member("51", tenant, legal, active_tenant_id=foreign))
+    assert not sees(member("51", tenant, areas["sales"], groups=[legal]))
+    # Listing a shared folder does not grant its content or its administration.
+    reader = member("51", tenant, legal)
+    assert client.get(f"/api/v1/folders/{identifier}/documents", headers=reader).status_code == 404
+    assert client.patch(f"/api/v1/folders/{identifier}", json={"name": "Taken"}, headers=reader).status_code == 404
+    # The database clears area_id when the area is deleted.
+    session.execute(text("DELETE FROM tenant_areas WHERE area_id = :id"), {"id": legal})
+    session.expire_all()
+    assert not sees(reader)
+    assert sees(member("50", tenant, None))
+
+
+def test_company_folder_stays_visible_across_areas_but_not_tenants(records, areas):
+    client, _, _, _, tenant, foreign = records
+    created = client.post("/api/v1/folders", json={"name": "Company", "visibility": "company"},
+                          headers=member("50", tenant, areas["legal"]))
+    identifier = created.json()["folder_id"]
+    for headers, expected in ((member("51", tenant, areas["sales"]), True), (member("51", tenant, None), True),
+                              (member("51", foreign, areas["foreign"]), False)):
+        rows = client.get("/api/v1/folders", headers=headers).json()["items"]
+        assert (identifier in {row["folder_id"] for row in rows}) is expected
+
+
+@pytest.mark.parametrize("own,requested", [("legal", "sales"), ("legal", "foreign"), ("legal", None), (None, "legal")])
+def test_a_folder_can_only_be_shared_with_the_active_area(records, areas, own, requested):
+    client, session, _, _, tenant, _ = records
+    headers = member("50", tenant, areas.get(own))
+    sharing = {"visibility": "area", "area_id": areas.get(requested)}
+    assert client.post("/api/v1/folders", json={"name": "Rejected", **sharing}, headers=headers).status_code == 400
+    folder = client.post("/api/v1/folders", json={"name": "Mine"}, headers=headers).json()["folder_id"]
+    session.commit()
+    assert client.patch(f"/api/v1/folders/{folder}", json=sharing, headers=headers).status_code == 400
+    session.rollback()
+    rows = client.get("/api/v1/folders", headers=headers).json()["items"]
+    assert [(row["name"], row["visibility"], row["area_id"]) for row in rows] == [("Mine", "private", None)]
+
+
+def test_an_owned_folder_can_be_shared_later_with_the_active_area(records, areas):
+    client, _, _, _, tenant, _ = records
+    legal = areas["legal"]
+    owner, reader = member("50", tenant, legal), member("51", tenant, legal)
+    folder = client.post("/api/v1/folders", json={"name": "Later"}, headers=owner).json()["folder_id"]
+    path = f"/api/v1/folders/{folder}"
+    assert client.patch(path, json={"visibility": "area", "area_id": legal}, headers=owner).status_code == 200
+    assert [row["folder_id"] for row in client.get("/api/v1/folders", headers=reader).json()["items"]] == [folder]
+    assert client.patch(path, json={"visibility": "private"}, headers=owner).json()["area_id"] is None
+    assert client.get("/api/v1/folders", headers=reader).json()["items"] == []
