@@ -1,6 +1,6 @@
 # Roadmap de KronDocs — Document Intelligence
 
-> **Marca oficial:** **KronDocs — Document Intelligence** (*Turn Documents into Intelligence* · *Open Source · By BLANDSKRON*)  
+> **Marca oficial:** **KronDocs by Blandskron** — Document Intelligence (*Turn Documents into Intelligence* · un producto de Blandskron)  
 > **Principio de documentación viva:** este roadmap describe únicamente el trabajo pendiente. Al cerrar cada incremento se actualizan las cifras y se retira toda documentación temporal que deje de aportar valor operativo; el histórico permanece en Git.
 
 ## Anexos vigentes

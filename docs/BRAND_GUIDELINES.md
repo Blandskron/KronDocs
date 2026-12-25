@@ -1,9 +1,9 @@
 # Guía de Marca y Design System — KronDocs: Document Intelligence
 
-> **Marca:** KronDocs  
+> **Marca:** KronDocs by Blandskron. **KronDocs es un producto de Blandskron.**  
 > **Descriptor:** Document Intelligence  
 > **Eslogan:** *Turn Documents into Intelligence.*  
-> **Firma:** *Open Source · by BLANDSKRON*  
+> **Licencia:** open source (MIT), © 2026 Blandskron  
 > **Repositorio oficial:** `https://github.com/Blandskron/KronDocs`
 
 ---
@@ -17,17 +17,28 @@
   - **Modo Claro:** lienzo `#ffffff` / `#f6f6f5`, texto `#111111`, bordes `#e4e4e2`, acción primaria `#111111` sobre `#ffffff`, acento KronDocs `#2563eb`.
 - **Tipografía local-first (SIL OFL 1.1, sin CDN):**
   - **Inter** para interfaz y encabezados.
-  - **Sora** para el wordmark `KronDocs` y la firma de marca.
+  - **Sora** para el eslogan del acceso. El nombre KronDocs nunca se compone con una tipografía: se usa el logotipo.
   - **Source Serif 4** para el modo de lectura editorial en chat documental.
   - **JetBrains Mono** para código, etiquetas técnicas y citas `[Fuente N]`.
 
 ## 2. Recursos Oficiales de Marca
 
-Todos los activos SVG/WebP residen en `frontend/public/brand/` y son compartidos por la aplicación React y la landing [index.html](../index.html):
+Los logotipos son los archivos originales, sin redibujar, en `frontend/public/brand/`. Los comparten la aplicación, la landing [index.html](../index.html) y el README.
 
-- **Isotipo:** `frontend/public/brand/krondocs-isotipo.svg` (y variantes monocromas `krondocs-isotipo-mono-dark.svg` / `krondocs-isotipo-mono-light.svg`).
-- **Logotipos completos:** `krondocs-logo-dark.svg` / `krondocs-logo-light.svg`.
-- **Firma oficial `by Blandskron`:** `blandskron-logo-white.webp` (modo oscuro) y `blandskron-logo-black.webp` (modo claro), renderizados por `frontend/src/shared/components/Brand/Brand.tsx`.
+| Recurso | Tema claro | Tema oscuro |
+| --- | --- | --- |
+| Logotipo KronDocs | `krondocs-logo-black.webp` | `krondocs-logo-white.webp` |
+| Símbolo (recorte del logotipo) | `krondocs-symbol-black.webp` | `krondocs-symbol-white.webp` |
+| Logotipo Blandskron | `blandskron-logo-black.webp` | `blandskron-logo-white.webp` |
+
+El icono de pestaña es `frontend/public/favicon.png`: el símbolo negro con el trazo blanco opaco, legible en ambos temas.
+
+**Reglas de uso**
+
+- El logotipo de KronDocs va siempre con la firma «by» y el logotipo de Blandskron. En el README la firma va en el título. En React usa `Brand` de [Brand.tsx](../frontend/src/shared/components/Brand/Brand.tsx), que elige la versión de cada tema.
+- Usa el símbolo solo donde no cabe el logotipo: barra lateral plegada, avatar del asistente, bienvenida del chat y pestaña.
+- En texto corrido escribe «KronDocs, un producto de Blandskron» o «KronDocs by Blandskron». No uses el nombre anterior «Blandskron Documental».
+- No recolorees, deformes ni redibujes los logotipos.
 
 ## 3. Guía Técnica de Componentes y Adaptadores KDS
 

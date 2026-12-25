@@ -29,5 +29,5 @@ El reporte de pantallas capturadas u omitidas se guarda en `.release-reports/SCR
 ## Publicación en GitHub Pages
 
 1. En **Settings → Pages** del repositorio en GitHub, selecciona **Deploy from a branch** → rama `main`, carpeta **`/ (root)`**.
-2. La landing `/index.html` usa exclusivamente rutas relativas (`docs/assets/landing.css`, `docs/assets/landing.js`, `frontend/public/brand/krondocs-isotipo.svg`, `frontend/public/favicon.svg`, `docs/assets/screenshots/*.webp`), por lo que funciona directamente bajo `https://blandskron.github.io/KronDocs/`.
+2. La landing `/index.html` usa exclusivamente rutas relativas (`docs/assets/landing.css`, `docs/assets/landing.js`, `frontend/public/brand/*.webp`, `frontend/public/favicon.png`, `docs/assets/screenshots/*.webp`), por lo que funciona directamente bajo `https://blandskron.github.io/KronDocs/`.
 
