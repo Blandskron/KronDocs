@@ -1,5 +1,8 @@
-import type { DialogHTMLAttributes, RefObject } from "react";
+import { X } from "lucide-react";
+import type { DialogHTMLAttributes, ReactNode, RefObject } from "react";
 import { useEffect, useRef } from "react";
+import { IconButton } from "./Button.tsx";
+import { Icon } from "./Icon.tsx";
 
 export type DialogProps = Omit<
   DialogHTMLAttributes<HTMLDialogElement>,
@@ -9,6 +12,11 @@ export type DialogProps = Omit<
   onClose: () => void;
   /** Control que recibe el foco al abrir. Sin él, se usa autofocus o el primero. */
   initialFocusRef?: RefObject<HTMLElement | null>;
+  /**
+   * Ancho del panel: 560, 850 o 1100 px. Con `size`, compón el contenido con
+   * DialogHeader, DialogBody y DialogFooter, que aportan el relleno.
+   */
+  size?: "medium" | "wide" | "full";
 };
 
 const focusable =
@@ -24,6 +32,7 @@ export function Dialog({
   children,
   onClick,
   initialFocusRef,
+  size,
   className,
   ...props
 }: DialogProps) {
@@ -49,6 +58,7 @@ export function Dialog({
     <dialog
       {...props}
       ref={dialog}
+      data-size={size}
       className={["k-dialog", className].filter(Boolean).join(" ")}
       onCancel={(event) => {
         // React propaga el evento al diálogo que lo contiene: solo cierra este.
@@ -92,4 +102,58 @@ export function Dialog({
       {children}
     </dialog>
   );
+}
+
+export type DialogHeaderProps = {
+  title: ReactNode;
+  /** Id del encabezado: úsalo en `aria-labelledby` del Dialog. */
+  titleId: string;
+  /** Línea breve sobre el título que sitúa la acción. */
+  eyebrow?: ReactNode;
+  /** Botones junto al de cerrar, como descargar. */
+  actions?: ReactNode;
+  onClose: () => void;
+  closeLabel?: string;
+  /** Impide cerrar mientras se guarda. */
+  busy?: boolean;
+};
+
+/** Cabecera fija de un diálogo con `size`: título, acciones y cierre. */
+export function DialogHeader({
+  title,
+  titleId,
+  eyebrow,
+  actions,
+  onClose,
+  closeLabel = "Cerrar",
+  busy,
+}: DialogHeaderProps) {
+  return (
+    <header className="dialog-header">
+      <div className="dialog-heading">
+        {eyebrow && <p>{eyebrow}</p>}
+        <h2 id={titleId}>{title}</h2>
+      </div>
+      <div className="dialog-header-actions">
+        {actions}
+        <IconButton
+          variant="ghost"
+          aria-label={closeLabel}
+          disabled={busy}
+          onClick={onClose}
+        >
+          <Icon icon={X} />
+        </IconButton>
+      </div>
+    </header>
+  );
+}
+
+export function DialogBody({ children }: { children: ReactNode }) {
+  return <div className="dialog-body">{children}</div>;
+}
+
+/** Acciones finales, con la principal al final. */
+export function DialogFooter({ children }: { children: ReactNode }) {
+  return <footer className="dialog-footer">{children}</footer>;
 }

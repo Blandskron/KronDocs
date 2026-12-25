@@ -17,6 +17,7 @@ export interface Folder {
   name: string;
   parentFolderId: string | null;
   ownerUserId: string;
+  visibility?: "private" | "area" | "company";
   metadata: Metadata;
   documentCount: number;
   createdAt: string;

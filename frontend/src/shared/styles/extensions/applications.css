@@ -1,0 +1,78 @@
+@layer krondocs-extensions {
+  .applications-page {
+    block-size: 100dvh;
+    overflow: auto;
+  }
+  .applications-content {
+    display: flex;
+    flex-direction: column;
+    gap: var(--kron-space-4);
+    inline-size: min(1280px, 100%);
+    margin-inline: auto;
+    padding: 28px 32px 44px;
+  }
+  .kron .applications-content .k-card > .k-button {
+    align-self: start;
+  }
+  .applications-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(22.5rem, 100%), 1fr));
+    gap: var(--kron-space-4);
+    align-items: start;
+  }
+  .application-heading {
+    display: flex;
+    gap: var(--kron-space-4);
+    align-items: start;
+  }
+  .kron .applications-content :is(.application-heading, .k-card) > :is(h2, p),
+  .kron .application-heading > div > * {
+    margin: 0;
+  }
+  .kron .applications-content h2 {
+    font-size: 1.125rem;
+  }
+  .kron .application-heading p {
+    margin-block-start: var(--kron-space-1);
+    color: var(--kron-secondary);
+  }
+  .application-icon {
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: 2.75rem;
+    block-size: 2.75rem;
+    border-radius: var(--kron-radius);
+    background: var(--kron-brand-subtle);
+    color: var(--kron-brand-foreground);
+  }
+  .application-breadcrumb {
+    display: flex;
+    gap: var(--kron-space-1);
+    align-items: center;
+    color: var(--kron-secondary);
+  }
+  .batch-import-form {
+    display: grid;
+    gap: var(--kron-space-3);
+    justify-items: start;
+  }
+  .batch-import-form > .kd-dropzone {
+    inline-size: 100%;
+  }
+  .kron .batch-import .k-alert p {
+    margin: 0;
+  }
+  .batch-import-issues {
+    max-block-size: 12rem;
+    margin: var(--kron-space-2) 0 0;
+    padding-inline-start: 1.1rem;
+    overflow-y: auto;
+    overflow-wrap: anywhere;
+  }
+  @media (max-width: 760px) {
+    .applications-content {
+      padding: 20px 16px;
+    }
+  }
+}

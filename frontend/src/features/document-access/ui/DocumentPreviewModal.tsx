@@ -1,82 +1,82 @@
 import type { DocumentPreview } from "@/entities/document/model/types.ts";
-import { ModalDialog } from "@/shared/components/ModalDialog.tsx";
-import { Download, X } from "lucide-react";
+import { EmptyState } from "@/shared/ui/EmptyState.tsx";
+import { InlineAlert } from "@/shared/ui/kds/Alert.tsx";
+import { Button, IconButton } from "@/shared/ui/kds/Button.tsx";
+import { Dialog, DialogHeader } from "@/shared/ui/kds/Dialog.tsx";
+import { Icon } from "@/shared/ui/kds/Icon.tsx";
+import { Download, FileText } from "lucide-react";
+
+/** Formatos de imagen que los navegadores muestran; TIFF, por ejemplo, no. */
+const IMAGE_TYPES = /^image\/(png|jpeg|gif|webp)$/;
 
 export function DocumentPreviewModal({
   preview,
   onClose,
   onDownload,
 }: {
-  preview: DocumentPreview | null;
+  preview: DocumentPreview;
   onClose: () => void;
-  onDownload: () => void;
+  /** Sin permiso de descarga se omite y no se ofrece. */
+  onDownload?: () => void;
 }) {
-  if (!preview) return null;
-
-  const isPdf = preview.contentType.includes("pdf");
-  const canEmbed = isPdf || preview.contentType.startsWith("image/");
-  const embedSrc =
-    isPdf && preview.page && preview.page > 0
-      ? `${preview.url.split("#")[0]}#page=${preview.page}`
-      : preview.url;
-
+  const { contentType, filename, highlightText, page, section, url } = preview;
+  const isPdf = contentType === "application/pdf";
   return (
-    <div className="document-preview-backdrop" role="presentation">
-      <ModalDialog
-        className="document-preview-modal"
-        aria-label="Vista previa"
+    <Dialog
+      size="full"
+      className="document-preview"
+      aria-labelledby="document-preview-title"
+      onClose={onClose}
+    >
+      <DialogHeader
+        titleId="document-preview-title"
+        eyebrow={["Vista previa", page && `Página ${page}`, section]
+          .filter(Boolean)
+          .join(" · ")}
+        title={filename}
+        closeLabel="Cerrar vista previa"
         onClose={onClose}
-      >
-        <header className="document-preview-header">
-          <div>
-            <p>
-              Vista previa
-              {preview.page ? ` · Página ${preview.page}` : ""}
-              {preview.section ? ` · ${preview.section}` : ""}
-            </p>
-            <h3>{preview.filename}</h3>
-          </div>
-          <div className="document-preview-actions">
-            <button
-              className="icon-action-button"
+        actions={
+          onDownload && (
+            <IconButton
+              variant="ghost"
               onClick={onDownload}
               aria-label="Descargar documento"
             >
-              <Download size={18} />
-            </button>
-            <button
-              className="icon-action-button"
-              onClick={onClose}
-              aria-label="Cerrar vista previa"
-            >
-              <X size={18} />
-            </button>
-          </div>
-        </header>
-
-        {preview.highlightText ? (
-          <aside
-            className="document-preview-citation"
-            aria-label="Fragmento citado"
-          >
-            <strong>Fragmento citado:</strong> {preview.highlightText}
-          </aside>
-        ) : null}
-
-        {canEmbed ? (
-          <iframe
-            sandbox=""
-            className="document-preview-frame"
-            src={embedSrc}
-            title={preview.filename}
-          />
-        ) : (
-          <div className="document-preview-empty">
-            Este formato no se puede previsualizar directamente. Puedes
-            descargarlo para abrirlo localmente.
-          </div>
-        )}
-      </ModalDialog>
-    </div>
+              <Icon icon={Download} />
+            </IconButton>
+          )
+        }
+      />
+      {highlightText && (
+        <InlineAlert title="Fragmento citado">{highlightText}</InlineAlert>
+      )}
+      {isPdf ? (
+        // Sin sandbox: Chromium no abre su lector de PDF dentro de uno.
+        <iframe
+          src={page ? `${url.split("#")[0]}#page=${page}` : url}
+          title={filename}
+        />
+      ) : IMAGE_TYPES.test(contentType) ? (
+        <div className="document-preview-image">
+          <img src={url} alt={`Vista previa de ${filename}`} />
+        </div>
+      ) : (
+        <EmptyState
+          as="div"
+          headingLevel="h3"
+          icon={FileText}
+          title="Este formato no se puede previsualizar"
+          description={onDownload && "Descárgalo para abrirlo en tu equipo."}
+          action={
+            onDownload && (
+              <Button variant="primary" onClick={onDownload}>
+                Descargar
+              </Button>
+            )
+          }
+        />
+      )}
+    </Dialog>
   );
 }

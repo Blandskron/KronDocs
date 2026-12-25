@@ -5,9 +5,13 @@ import {
 } from "@/features/documents/lib/upload-policy.ts";
 import type { MaybeClient } from "@/shared/api/types.ts";
 import { requireClient } from "@/shared/api/types.ts";
-import { Button } from "@/shared/components/Button/Button.tsx";
+import { FileDropzone } from "@/shared/ui/FileDropzone.tsx";
 import { InlineAlert } from "@/shared/ui/kds/Alert.tsx";
-import { FileArchive, Upload } from "lucide-react";
+import { Button } from "@/shared/ui/kds/Button.tsx";
+import { Card } from "@/shared/ui/kds/Card.tsx";
+import { Icon } from "@/shared/ui/kds/Icon.tsx";
+import { Progress } from "@/shared/ui/kds/Progress.tsx";
+import { FileArchive } from "lucide-react";
 import { useState } from "react";
 
 export interface MarkdownBatchItem {
@@ -71,8 +75,6 @@ export function MarkdownBatchImportCard({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [summary, setSummary] = useState<MarkdownBatchSummary | null>(null);
-  // Cambiar la clave vacía el selector nativo tras importar.
-  const [inputKey, setInputKey] = useState(0);
   const selectionProblem = files.length
     ? describeBatchSelectionProblem(files)
     : null;
@@ -90,7 +92,6 @@ export function MarkdownBatchImportCard({
       const result = await importMarkdownBatchFiles(documentClient, files);
       setSummary(result);
       setFiles([]);
-      setInputKey((key) => key + 1);
     } catch (caught) {
       setError(
         caught instanceof Error
@@ -103,45 +104,47 @@ export function MarkdownBatchImportCard({
   }
 
   return (
-    <section
-      className="application-row ui-batch-card"
+    <Card
+      className="batch-import"
       aria-labelledby="markdown-batch-heading"
       aria-busy={busy}
     >
-      <div className="ui-batch-card-header">
-        <FileArchive size={22} aria-hidden="true" />
-        <span>
-          <strong id="markdown-batch-heading">Importar Markdown / ZIP</strong>
-          <small id="markdown-batch-help">
-            Un ZIP de hasta 25 MiB o hasta 100 notas .md o .txt de 5 MiB cada
-            una (Obsidian, Logseq o repositorios de documentación). Las notas
-            repetidas se reutilizan.
-          </small>
+      <div className="application-heading">
+        <span className="application-icon" aria-hidden="true">
+          <Icon icon={FileArchive} />
         </span>
+        <div>
+          <h2 id="markdown-batch-heading">Importar Markdown / ZIP</h2>
+          <p>
+            Trae notas de Obsidian, Logseq o repositorios de documentación. Las
+            repetidas se reutilizan.
+          </p>
+        </div>
       </div>
 
       {canUpload ? (
-        <form onSubmit={handleImport} className="ui-toolbar-row">
-          <input
-            key={inputKey}
-            type="file"
+        <form onSubmit={handleImport} className="batch-import-form">
+          <FileDropzone
+            label="Seleccionar archivo ZIP o notas Markdown"
+            title="Arrastra un ZIP o tus notas, o haz clic para elegirlos"
+            hint="Un ZIP de hasta 25 MiB o hasta 100 notas .md o .txt de 5 MiB cada una."
             accept={BATCH_ACCEPT}
+            files={files}
             multiple
-            aria-label="Seleccionar archivo ZIP o notas Markdown"
-            aria-describedby="markdown-batch-help"
-            aria-invalid={selectionProblem ? true : undefined}
-            onChange={(event) => {
-              setFiles(Array.from(event.target.files || []));
-              setError(null);
-            }}
             disabled={busy}
+            invalid={Boolean(selectionProblem)}
+            onFiles={(chosen) => {
+              setFiles(chosen);
+              setError(null);
+              setSummary(null);
+            }}
           />
           <Button
             type="submit"
             variant="primary"
-            disabled={busy || files.length === 0 || Boolean(selectionProblem)}
+            busy={busy}
+            disabled={files.length === 0 || Boolean(selectionProblem)}
           >
-            <Upload size={15} aria-hidden="true" />
             {busy ? "Importando…" : "Importar lote"}
           </Button>
         </form>
@@ -152,9 +155,12 @@ export function MarkdownBatchImportCard({
       )}
 
       {busy && (
-        <p role="status" className="settings-ai-meta">
-          Importando e indexando el lote. Puede tardar unos minutos.
-        </p>
+        <>
+          <p role="status">
+            Importando e indexando el lote. Puede tardar unos minutos.
+          </p>
+          <Progress label="Importación del lote" />
+        </>
       )}
 
       {(selectionProblem || error) && (
@@ -170,10 +176,10 @@ export function MarkdownBatchImportCard({
         >
           <p>{describeBatchSummary(summary)}.</p>
           {issues && issues.length > 0 && (
-            <ul className="ui-batch-issues">
+            <ul className="batch-import-issues">
               {issues.map((item) => (
                 <li key={`${item.status}:${item.path_rel}`}>
-                  <span className="ui-batch-path">{item.path_rel}</span>:{" "}
+                  <code>{item.path_rel}</code>:{" "}
                   {describeBatchReason(item.reason)}
                 </li>
               ))}
@@ -181,6 +187,6 @@ export function MarkdownBatchImportCard({
           )}
         </InlineAlert>
       )}
-    </section>
+    </Card>
   );
 }

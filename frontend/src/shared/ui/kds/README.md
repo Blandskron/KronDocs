@@ -35,7 +35,7 @@ import { Button, IconButton } from "@/shared/ui/kds/Button.tsx";
 - `danger` y la forma cuadrada (`data-shape="square"`) son extensiones de KronDocs (FB-02) en [button.css](../../styles/extensions/button.css). Se retiran cuando KDS las incorpore.
 - `IconButton` exige `aria-label` o `aria-labelledby` por tipos y mide `--kron-size` (44 px por defecto) en ambos lados.
 - Hover (D-06): los botones de texto mantienen el subrayado de KDS. El botón cuadrado no tiene texto que subrayar, así que cambia fondo y borde. FB-03 sigue abierta para otros casos.
-- Las reglas legadas sin capa de un contenedor (por ejemplo `.assign-document-form footer button`) siguen teniendo prioridad sobre `.k-button` hasta E09. `.ui-button--sm` es una clase de consumidor que se retira al migrar AgentRunPanel.
+- Las reglas legadas sin capa de un contenedor siguen teniendo prioridad sobre `.k-button` hasta I7. `.ui-button--sm` es una clase de consumidor que se retira al migrar AgentRunPanel.
 
 `ButtonLink` es un enlace con aspecto de botón primario. Úsalo para ir a otra página o sitio; para una acción, usa `Button`.
 
@@ -59,7 +59,7 @@ import { TextInput } from "@/shared/ui/kds/TextInput.tsx";
 
 - Field genera el id si el control no lo trae y une `htmlFor`, `aria-describedby` (ayuda y error, sin borrar referencias propias) y `aria-invalid`. Un error vacío no marca el campo.
 - El error es texto visible y borde de 2 px: no depende solo del color. Muéstralo tras validar y mueve el foco al primer campo inválido al enviar.
-- `TextInput` acepta tipos de una línea (`text`, `email`, `password`, `search`, `tel`, `url`). Números, fechas, casillas y selectores tienen su propia tarea.
+- `TextInput` acepta tipos de una línea (`text`, `email`, `password`, `search`, `tel`, `url`). También `datetime-local`, para fecha y hora. Casillas y selectores tienen su propio adaptador.
 - La altura sigue la densidad de KDS (`--kron-size`, `data-density` en un contenedor `.kron`). Textarea parte del doble y se redimensiona en vertical.
 - `.k-input` queda fuera de la regla legada de `global.css`, por lo que usa borde, fondo y relleno de KDS. El tamaño de letra sigue heredado hasta E09-C01.
 
@@ -232,8 +232,10 @@ import { Dialog } from "@/shared/ui/kds/Dialog.tsx";
 - Dale nombre con `aria-labelledby` o `aria-label`. El foco inicial va a `initialFocusRef`, al control con `autoFocus` o al primero enfocable. En confirmaciones destructivas enfoca la acción segura.
 - Se puede abrir un Dialog dentro de otro (por ejemplo, el historial dentro de la importación de Google Drive): Escape y el ciclo de Tab solo afectan al diálogo superior.
 - Todos los `<dialog>` de la app usan Dialog; no crees `<dialog>` propios.
-- El consumidor fija ancho y relleno con su clase. [dialog.css](../../styles/extensions/dialog.css) sustituye el límite de 32rem de KDS por el margen de pantalla.
-- Los `<dialog>` propios de Google Drive siguen con el estilo legado (`dialog:where(:not(.k-dialog))`) hasta E02-C10-T002.
+- `size` fija el ancho: `medium` (560 px), `wide` (850 px) o `full` (1100 px y toda la altura, para visores). Sin `size`, lo fija la clase del consumidor. Los estilos están en [dialog.css](../../styles/extensions/dialog.css).
+- Con `size`, compón `DialogHeader` (título, antetítulo, acciones y botón de cierre), `DialogBody` (la parte que se desplaza) y `DialogFooter` (acciones, con la principal al final).
+- Muestra el fallo de una acción dentro del diálogo con `InlineAlert` y conserva lo escrito para reintentar. Fuera quedaría inerte.
+- Las filas de archivos o procesos usan `record-list` y `record`, compartidas por transferencias, PDF e historial de Drive.
 
 ## Patrón validado en Auditoría
 
@@ -375,6 +377,26 @@ import { Progress } from "@/shared/ui/kds/Progress.tsx";
 
 - `label` es obligatorio e incluye el objeto. Sin un `value` numérico la barra es indeterminada: no inventes un porcentaje.
 - Es para tareas que avanzan. Las métricas y los gráficos de Studio no son progreso.
+
+## FileDropzone
+
+[FileDropzone](../FileDropzone.tsx) elige archivos con clic, teclado o arrastre (extensión FB-17 en [dropzone.css](../../styles/extensions/dropzone.css)).
+
+```tsx
+import { FileDropzone } from "@/shared/ui/FileDropzone.tsx";
+
+<FileDropzone
+  label="Seleccionar documento"
+  title="Arrastra un archivo o haz clic para elegirlo"
+  hint="PDF o Word, hasta 20 MiB."
+  accept=".pdf,.docx"
+  files={files}
+  onFiles={setFiles}
+/>;
+```
+
+- El `<input type="file">` nativo ocupa toda la zona: el navegador aporta el arrastre, el foco y el teclado.
+- `accept` no limita lo que se arrastra. Valida en `onFiles`, marca `invalid` y explica el motivo con `InlineAlert`.
 
 ## SegmentedControl
 

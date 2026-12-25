@@ -1,41 +1,52 @@
 import type { PageProps } from "@/app/router/useAppRouter.ts";
 import type {
   DocumentItem,
-  DocumentPreview,
   Folder as FolderItem,
 } from "@/entities/document/model/types.ts";
-import type {
-  Assignment,
-  Notification,
-} from "@/features/document-access/api/document-access.api.ts";
 import {
-  AssignDocumentModal,
-  AssignmentWorkflowList,
-} from "@/features/document-access/ui/AssignmentWorkflow.tsx";
-import { CreateFolderDialog } from "@/features/document-library/ui/CreateFolderDialog.tsx";
+  hasTenantPermission,
+  isTenantAdmin,
+} from "@/entities/auth/model/auth.user.ts";
+import { useAuthContext } from "@/app/providers/AuthProvider.tsx";
+import { useConversationsContext } from "@/app/providers/ConversationsProvider.tsx";
+import { appRoutes } from "@/app/router/routes.ts";
+import { useAssignments } from "@/features/document-access/hooks/useAssignments.ts";
+import { useDocumentActions } from "@/features/document-access/hooks/useDocumentActions.ts";
+import { AssignDocumentModal } from "@/features/document-access/ui/AssignDocumentModal.tsx";
+import { AssignmentWorkflowList } from "@/features/document-access/ui/AssignmentWorkflow.tsx";
+import { DocumentPreviewModal } from "@/features/document-access/ui/DocumentPreviewModal.tsx";
 import { NotificationList } from "@/features/document-access/ui/NotificationList.tsx";
+import { useDocumentLibrary } from "@/features/document-library/hooks/useDocumentLibrary.ts";
+import { CreateFolderDialog } from "@/features/document-library/ui/CreateFolderDialog.tsx";
 import { FolderBrowser } from "@/features/document-library/ui/FolderBrowser.tsx";
+import { LibraryPagination } from "@/features/document-library/ui/LibraryPagination.tsx";
 import { LibraryTabs } from "@/features/document-library/ui/LibraryTabs.tsx";
 import { MoveDocumentModal } from "@/features/document-library/ui/MoveDocumentModal.tsx";
 import { SectionHeading } from "@/features/document-library/ui/SectionHeading.tsx";
-import { DriveHistory } from "@/features/google-drive-import/DriveHistory.tsx";
+import { useDocumentSearch } from "@/features/document-search/hooks/useDocumentSearch.ts";
+import { useSendToChat } from "@/features/document-search/hooks/useSendToChat.ts";
+import { DocumentResultCard } from "@/features/document-search/ui/DocumentResultCard.tsx";
+import { DocumentSearchBar } from "@/features/document-search/ui/DocumentSearchBar.tsx";
+import { useLibraryUpload } from "@/features/documents/hooks/useLibraryUpload.ts";
+import { UploadDialog } from "@/features/documents/ui/UploadDialog.tsx";
+import { UploadNotice } from "@/features/documents/ui/UploadNotice.tsx";
 import { GoogleDriveImportModal } from "@/features/google-drive-import/GoogleDriveImportModal.tsx";
-import type {
-  DriveFile,
-  DriveInput,
-} from "@/features/google-drive-import/types.ts";
-import type { ImportEvent } from "@/features/google-drive-import/ui-types.ts";
-import { useDriveImport } from "@/features/google-drive-import/useDriveImport.ts";
-import { toError } from "@/shared/lib/errors.ts";
-import { Button } from "@/shared/ui/kds/Button.tsx";
+import { useDriveForm } from "@/features/google-drive-import/useDriveForm.ts";
+import { useTransfers } from "@/features/transfers/hooks/useTransfers.ts";
+import { ConfirmModal } from "@/shared/components/ConfirmModal/ConfirmModal.tsx";
+import { PageHeader } from "@/shared/components/PageHeader/PageHeader.tsx";
+import { TransferModal } from "@/shared/components/TransferModal/TransferModal.tsx";
+import { TransferWarning } from "@/shared/components/TransferModal/TransferWarning.tsx";
 import { EmptyState } from "@/shared/ui/EmptyState.tsx";
+import { InlineAlert } from "@/shared/ui/kds/Alert.tsx";
+import { Button } from "@/shared/ui/kds/Button.tsx";
+import { Icon } from "@/shared/ui/kds/Icon.tsx";
+import { Pagination } from "@/shared/ui/kds/Pagination.tsx";
 import {
   SegmentedControl,
   type SegmentedOption,
 } from "@/shared/ui/SegmentedControl.tsx";
 import { Stat, StatGroup } from "@/shared/ui/Stat.tsx";
-import { InlineAlert } from "@/shared/ui/kds/Alert.tsx";
-import { Icon } from "@/shared/ui/kds/Icon.tsx";
 import {
   ArrowUpDown,
   Cloud,
@@ -46,61 +57,15 @@ import {
   RefreshCw,
   Upload,
 } from "lucide-react";
-import { PageHeader } from "@/shared/components/PageHeader/PageHeader.tsx";
-import type { ChangeEvent, FormEvent } from "react";
-import { useEffect, useRef, useState } from "react";
-
-import { env } from "@/app/config/env.ts";
-import { useAuthContext } from "@/app/providers/AuthProvider.tsx";
-import { appRoutes } from "@/app/router/routes.ts";
-import { useConversationsContext } from "@/app/providers/ConversationsProvider.tsx";
-import {
-  acceptAssignment,
-  assignDocument,
-  cancelAssignment,
-  deleteDocument,
-  downloadDocument,
-  getDocumentPreview,
-  listAssignedToMe,
-  listManagedByMe,
-  listNotifications,
-  markNotificationRead,
-  rejectAssignment,
-  signAssignment,
-} from "@/features/document-access/api/document-access.api";
-import { useWorkflowList } from "@/features/document-access/hooks/useWorkflowList.ts";
-import { DocumentPreviewModal } from "@/features/document-access/ui/DocumentPreviewModal.tsx";
-import { useDocumentLibrary } from "@/features/document-library/hooks/useDocumentLibrary.ts";
-import { buildChatSelection } from "@/features/document-search/api/document-search.api";
-import { useDocumentSearch } from "@/features/document-search/hooks/useDocumentSearch.ts";
-import { DocumentResultCard } from "@/features/document-search/ui/DocumentResultCard.tsx";
-import { DocumentSearchBar } from "@/features/document-search/ui/DocumentSearchBar.tsx";
-import {
-  runDocumentDownload,
-  runDocumentUpload,
-} from "@/features/transfers/document-transfer-flows.ts";
-import { useTransfers } from "@/features/transfers/hooks/useTransfers.ts";
-import { ConfirmModal } from "@/shared/components/ConfirmModal/ConfirmModal.tsx";
-import { TransferModal } from "@/shared/components/TransferModal/TransferModal.tsx";
-import { TransferWarning } from "@/shared/components/TransferModal/TransferWarning.tsx";
-
-// Nuevos importadores para gestión de carga y mapeo de carpetas
-import {
-  hasTenantPermission,
-  isTenantAdmin,
-} from "@/entities/auth/model/auth.user";
-import { listTenantMemberships } from "@/features/tenant-admin/api/tenant-admin.api";
-import { Pagination } from "@/shared/ui/kds/Pagination.tsx";
-import { LibraryPagination } from "@/features/document-library/ui/LibraryPagination.tsx";
-import { waitForDocumentProcessed } from "@/features/documents/api/document-status.poller";
-import { uploadDocument } from "@/features/documents/api/document.api";
-import { DOCUMENT_ACCEPT } from "@/features/documents/lib/upload-policy.ts";
-import { isDocumentProcessed } from "@/features/documents/lib/document-status.ts";
+import { useEffect, useState } from "react";
 import "@/shared/styles/extensions/library.css";
-import { openGoogleDrivePicker } from "@/features/google-drive-import/google-picker.ts";
-import { useDriveConnection } from "@/features/google-drive-import/useDriveConnection.ts";
 
 type ViewMode = "grid" | "list";
+
+/** Diálogo abierto: solo puede haber uno. */
+type OpenDialog =
+  | { kind: "transfers" | "folder" | "drive" | "upload" }
+  | { kind: "delete" | "move" | "assign"; document: DocumentItem };
 
 const VIEW_MODES = [
   { value: "grid", label: "Vista cuadrícula", icon: LayoutGrid },
@@ -124,387 +89,94 @@ export function DocumentSearchPage({
   } = useAuthContext();
   const { activeConversation, addMessage, setSelectedDocuments } =
     useConversationsContext();
-  const search = useDocumentSearch(documentSearchClient);
-  const library = useDocumentLibrary(documentLibraryClient, search.documents);
-  const [transfersOpen, setTransfersOpen] = useState(false);
-  const transfers = useTransfers(documentTransferClient, {
-    visible: transfersOpen,
-  });
-  const [preview, setPreview] = useState<
-    (DocumentPreview & { document: DocumentItem }) | null
-  >(null);
+  const [dialog, setDialog] = useState<OpenDialog | null>(null);
   const [actionError, setActionError] = useState("");
-  const [deleteModal, setDeleteModal] = useState<{
-    open: boolean;
-    document: DocumentItem | null;
-  }>({ open: false, document: null });
-  const [moveModal, setMoveModal] = useState<{
-    open: boolean;
-    document: DocumentItem | null;
-  }>({ open: false, document: null });
-  const [createFolderModalOpen, setCreateFolderModalOpen] = useState(false);
-  const [assignmentModal, setAssignmentModal] = useState<{
-    open: boolean;
-    document: DocumentItem | null;
-  }>({ open: false, document: null });
-  const [assignmentForm, setAssignmentForm] = useState({
-    userId: "",
-    allowDownload: true,
-    dueAt: "",
-  });
-  const [tenantUsers, setTenantUsers] = useState<
-    Awaited<ReturnType<typeof listTenantMemberships>>
-  >([]);
-  const assigned = useWorkflowList(documentAccessClient, listAssignedToMe);
-  const managed = useWorkflowList(documentAccessClient, listManagedByMe);
-  const notificationList = useWorkflowList(
-    documentAccessClient,
-    listNotifications,
-  );
-  const assignedDocuments = assigned.items;
-  const managedDocuments = managed.items;
-  const notifications = notificationList.items;
+  const [deleting, setDeleting] = useState(false);
   const [viewMode, setViewMode] = useState<ViewMode>("grid");
   const [showRecent, setShowRecent] = useState(false);
-  const [driveModalOpen, setDriveModalOpen] = useState(false);
-  const drive = useDriveConnection(googleDriveImportClient, profileSessionKey);
-  const driveConnection = drive.connection;
-  const [driveFileIds, setDriveFileIds] = useState("");
-  const [selectedDriveFiles, setSelectedDriveFiles] = useState<DriveFile[]>([]);
-  const importing = useDriveImport(
-    googleDriveImportClient,
-    profileSessionKey,
-    driveConnection,
-    drive.busy,
-  );
-  const driveImportBusy = importing.busy;
-  useEffect(() => {
-    setSelectedDriveFiles([]);
-    setDriveFileIds("");
-  }, [googleDriveImportClient, driveConnection.providerAccountId]);
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const canAssignDocuments =
-    isTenantAdmin(currentUser) ||
-    hasTenantPermission(currentUser, "assign_documents");
-  const canUploadDocuments =
-    isTenantAdmin(currentUser) ||
-    hasTenantPermission(currentUser, "upload_documents");
-  const canDownloadDocuments =
-    isTenantAdmin(currentUser) ||
-    hasTenantPermission(currentUser, "download_documents");
-  const canManageDocuments =
-    isTenantAdmin(currentUser) ||
-    hasTenantPermission(currentUser, "manage_documents");
 
-  useEffect(() => {
-    return () => {
-      if (preview?.url) URL.revokeObjectURL(preview.url);
-    };
-  }, [preview?.url]);
+  const can = (permission: string) =>
+    isTenantAdmin(currentUser) || hasTenantPermission(currentUser, permission);
+  const canAssign = can("assign_documents");
+  const canDownload = can("download_documents");
 
-  useEffect(() => {
-    if (!canAssignDocuments) return;
-    listTenantMemberships(workspaceControlClient)
-      .then((members) =>
-        setTenantUsers(members.filter((member) => member.status === "ACTIVE")),
-      )
-      .catch(() => setTenantUsers([]));
-  }, [workspaceControlClient, canAssignDocuments]);
+  const search = useDocumentSearch(documentSearchClient);
+  const library = useDocumentLibrary(documentLibraryClient, search.documents);
+  const transfers = useTransfers(documentTransferClient, {
+    visible: dialog?.kind === "transfers",
+  });
+  const actions = useDocumentActions({
+    client: documentAccessClient,
+    transfers,
+    onError: setActionError,
+  });
+  const workflow = useAssignments({
+    client: documentAccessClient,
+    workspaceClient: workspaceControlClient,
+    canAssign,
+    onError: setActionError,
+  });
+  const { assigned, managed, notifications } = workflow;
+  const upload = useLibraryUpload({
+    client: documentClient,
+    transfers,
+    onUploaded: refresh,
+  });
+  const drive = useDriveForm({
+    client: googleDriveImportClient,
+    scope: profileSessionKey,
+    destination: {
+      folderId: library.selectedFolder?.folderId || null,
+      metadata: { imported_from_ui: true },
+    },
+    onImported: async (current) => {
+      closeDialog();
+      await search.runSearch();
+      if (current()) await library.refreshLibrary();
+    },
+  });
+  const sendToChat = useSendToChat({
+    client: documentSearchClient,
+    conversationId: activeConversation?.id,
+    view: activeView,
+    onError: setActionError,
+    onSelected: (documents, { filename }) => {
+      const content = `Documento seleccionado: ${filename}. Ya puedes pedirme que lo analice.`;
+      setSelectedDocuments(documents);
+      if (!activeConversation?.messages?.some((m) => m.content === content))
+        addMessage({ role: "assistant", content, sources: [] });
+      onNavigate?.(appRoutes.chat);
+    },
+  });
 
   const closeFolder = library.closeFolder;
   useEffect(() => {
-    if (activeView !== appRoutes.documentFolders) {
-      closeFolder();
-    }
+    if (activeView !== appRoutes.documentFolders) closeFolder();
   }, [activeView, closeFolder]);
 
-  const handleTriggerUpload = () => {
-    if (!canUploadDocuments) {
-      setActionError("No tienes permiso para subir documentos.");
-      return;
-    }
-    fileInputRef.current?.click();
-  };
+  async function refresh() {
+    await search.runSearch();
+    await library.refreshLibrary();
+  }
 
-  const handleOpenDriveModal = async () => {
-    setDriveModalOpen(true);
+  function openDialog(next: OpenDialog) {
     setActionError("");
-    await drive.refresh();
-  };
+    setDialog(next);
+  }
 
-  const handleConnectDrive = drive.connect;
+  function closeDialog() {
+    setDialog(null);
+  }
 
-  const handleImportDriveFiles = (
-    event: ImportEvent,
-    previousInput: DriveInput | null = null,
-  ) => {
-    event.preventDefault();
-    const files = selectedDriveFiles.length
-      ? selectedDriveFiles
-      : driveFileIds
-          .split(/[\n,]/)
-          .map((v) => v.trim())
-          .filter(Boolean)
-          .map((fileId) => ({ fileId }));
-    return importing.controller.import(
-      previousInput || {
-        files,
-        folderId: library.selectedFolder?.folderId || null,
-        metadata: { imported_from_ui: true },
-      },
-      driveConnection.version,
-      async (_result, current) => {
-        if (!previousInput) {
-          setDriveFileIds("");
-          setSelectedDriveFiles([]);
-        }
-        setDriveModalOpen(false);
-        await search.runSearch();
-        if (current()) await library.refreshLibrary();
-      },
-      drive.refresh,
-    );
-  };
-  const handleOpenGooglePicker = () =>
-    importing.controller.picker(
-      (signal) =>
-        openGoogleDrivePicker({
-          connection: driveConnection,
-          signal,
-          appId: env.googlePickerAppId,
-          clientId: env.googleClientId,
-          developerKey: env.googlePickerApiKey,
-        }),
-      (files) => {
-        setSelectedDriveFiles(files);
-        setDriveFileIds(files.map((file) => file.fileId).join("\n"));
-      },
-    );
-
-  const handleUploadFile = async (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-    setActionError("");
+  async function confirmDelete(document: DocumentItem) {
+    setDeleting(true);
     try {
-      await runDocumentUpload({
-        transfers,
-        file,
-        upload: () => uploadDocument(documentClient, { file }),
-        poll: (id) => waitForDocumentProcessed(documentClient, id),
-        isProcessed: isDocumentProcessed,
-      });
-      await search.runSearch();
-      await library.refreshLibrary();
-    } catch (caughtError) {
-      const err = toError(caughtError);
-      setActionError(err.message);
+      if (!(await actions.remove(document))) return;
+      closeDialog();
+      await refresh();
     } finally {
-      if (fileInputRef.current) fileInputRef.current.value = "";
+      setDeleting(false);
     }
-  };
-
-  const selectionVersion = useRef(0);
-  useEffect(
-    () => () => {
-      selectionVersion.current += 1;
-    },
-    [documentSearchClient, activeConversation?.id, activeView],
-  );
-
-  async function sendToChat(document: DocumentItem) {
-    if (!activeConversation?.id) {
-      setActionError("Abre una conversación antes de enviar el documento.");
-      return;
-    }
-    const version = ++selectionVersion.current;
-    setActionError("");
-    try {
-      const selection = await buildChatSelection(documentSearchClient, {
-        documentIds: [document.documentId],
-        sessionId: activeConversation.id,
-      });
-      if (version !== selectionVersion.current) return;
-      if (
-        selection.documents[0]?.documentId !== document.documentId ||
-        selection.sessionId !== activeConversation.id
-      ) {
-        throw new Error(
-          "No se pudo confirmar la selección. Vuelve a intentarlo.",
-        );
-      }
-      const message = `Documento seleccionado: ${document.filename}. Ya puedes pedirme que lo analice.`;
-      setSelectedDocuments(selection.documents);
-      if (
-        !activeConversation.messages?.some((item) => item.content === message)
-      ) {
-        addMessage({ role: "assistant", content: message, sources: [] });
-      }
-      onNavigate?.(appRoutes.chat);
-    } catch (caught) {
-      if (version === selectionVersion.current)
-        setActionError(toError(caught).message);
-    }
-  }
-
-  async function previewDocument(document: DocumentItem) {
-    setActionError("");
-    if (preview?.url) URL.revokeObjectURL(preview.url);
-    try {
-      setPreview({
-        ...(await getDocumentPreview(documentAccessClient, document)),
-        document,
-      });
-    } catch (caughtError) {
-      const requestError = toError(caughtError);
-      setActionError(requestError.message);
-    }
-  }
-
-  async function downloadSelectedDocument(document: DocumentItem) {
-    setActionError("");
-    try {
-      await runDocumentDownload({
-        transfers,
-        document,
-        download: () => downloadDocument(documentAccessClient, document),
-      });
-    } catch (caughtError) {
-      const requestError = toError(caughtError);
-      setActionError(requestError.message);
-    }
-  }
-
-  function openDeleteModal(document: DocumentItem) {
-    setDeleteModal({ open: true, document });
-  }
-
-  function closeDeleteModal() {
-    setDeleteModal({ open: false, document: null });
-  }
-
-  function openMoveModal(document: DocumentItem) {
-    setMoveModal({ open: true, document });
-  }
-
-  function openAssignmentModal(document: DocumentItem) {
-    setAssignmentModal({ open: true, document });
-    setAssignmentForm({ userId: "", allowDownload: true, dueAt: "" });
-  }
-
-  function closeMoveModal() {
-    setMoveModal({ open: false, document: null });
-  }
-
-  async function confirmDeleteDocument() {
-    if (!deleteModal.document) return;
-    setActionError("");
-    try {
-      await deleteDocument(
-        documentAccessClient,
-        deleteModal.document.documentId,
-      );
-      await search.runSearch();
-      await library.refreshLibrary();
-      closeDeleteModal();
-    } catch (caughtError) {
-      const requestError = toError(caughtError);
-      setActionError(requestError.message);
-    }
-  }
-
-  async function moveSelectedDocument(folderId: string | null = null) {
-    if (!moveModal.document) return;
-    setActionError("");
-    const moved = await library.moveDocument(moveModal.document, folderId);
-    if (moved) {
-      await search.runSearch();
-      closeMoveModal();
-    }
-  }
-
-  async function submitAssignment(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!assignmentModal.document || !assignmentForm.userId) return;
-    setActionError("");
-    try {
-      await assignDocument(
-        documentAccessClient,
-        assignmentModal.document.documentId,
-        assignmentForm,
-      );
-      setAssignmentModal({ open: false, document: null });
-      await managed.reload();
-    } catch (caughtError) {
-      const requestError = toError(caughtError);
-      setActionError(requestError.message);
-    }
-  }
-
-  async function updateAssignment(
-    assignment: Assignment,
-    action: string,
-    detail = "",
-  ) {
-    setActionError("");
-    try {
-      if (action === "accept")
-        await acceptAssignment(documentAccessClient, assignment.assignmentId);
-      if (action === "reject")
-        await rejectAssignment(
-          documentAccessClient,
-          assignment.assignmentId,
-          detail,
-        );
-      if (action === "sign")
-        await signAssignment(
-          documentAccessClient,
-          assignment.assignmentId,
-          detail,
-        );
-      if (action === "cancel")
-        await cancelAssignment(documentAccessClient, assignment.assignmentId);
-      await Promise.all([
-        assigned.reload(),
-        managed.reload(),
-        notificationList.reload(),
-      ]);
-      return true;
-    } catch (caughtError) {
-      const requestError = toError(caughtError);
-      setActionError(requestError.message);
-      if (requestError.status === 409) {
-        await Promise.all([
-          assigned.reload(),
-          managed.reload(),
-          notificationList.reload(),
-        ]);
-      }
-      return false;
-    }
-  }
-
-  const [readingId, setReadingId] = useState("");
-  async function readNotification(notification: Notification) {
-    if (readingId) return;
-    setReadingId(notification.notificationId);
-    setActionError("");
-    try {
-      await markNotificationRead(
-        documentAccessClient,
-        notification.notificationId,
-      );
-      await notificationList.reload();
-    } catch (caughtError) {
-      const requestError = toError(caughtError);
-      setActionError(requestError.message);
-    } finally {
-      setReadingId("");
-    }
-  }
-
-  function closePreview() {
-    if (preview?.url) URL.revokeObjectURL(preview.url);
-    setPreview(null);
   }
 
   const isFoldersView = activeView === appRoutes.documentFolders;
@@ -529,9 +201,9 @@ export function DocumentSearchPage({
         ? "recent"
         : null;
   const displayedDocumentCount = isAssignmentsView
-    ? assignedDocuments.length
+    ? assigned.items.length
     : isManagedView
-      ? managedDocuments.length
+      ? managed.items.length
       : isNotificationsView || (isFoldersView && !library.selectedFolder)
         ? 0
         : activeDocuments.length;
@@ -543,12 +215,11 @@ export function DocumentSearchPage({
 
   const combinedError =
     (isSearchView ? search.error : "") ||
-    drive.error ||
-    importing.error ||
+    (dialog?.kind !== "drive" && drive.error) ||
     actionError ||
     (isAssignmentsView && assigned.error) ||
     (isManagedView && managed.error) ||
-    (isNotificationsView && notificationList.error) ||
+    (isNotificationsView && notifications.error) ||
     library.error;
 
   return (
@@ -557,14 +228,6 @@ export function DocumentSearchPage({
       tabIndex={-1}
       className="document-search-page blandskron-screen"
     >
-      <input
-        type="file"
-        ref={fileInputRef}
-        accept={DOCUMENT_ACCEPT}
-        onChange={handleUploadFile}
-        style={{ display: "none" }}
-      />
-
       <section className="document-search-content">
         <PageHeader
           eyebrow="KronDocs · Biblioteca"
@@ -574,7 +237,13 @@ export function DocumentSearchPage({
           actions={
             <div className="library-header-actions">
               {hasTenantPermission(currentUser, "use_google_drive") && (
-                <Button disabled={drive.busy} onClick={handleOpenDriveModal}>
+                <Button
+                  disabled={drive.connecting}
+                  onClick={() => {
+                    openDialog({ kind: "drive" });
+                    void drive.refresh();
+                  }}
+                >
                   <Icon icon={Cloud} size="compact" /> Google Drive
                 </Button>
               )}
@@ -586,16 +255,16 @@ export function DocumentSearchPage({
               >
                 <Icon icon={RefreshCw} size="compact" /> Actualizar biblioteca
               </Button>
-              <Button onClick={() => setTransfersOpen(true)}>
+              <Button onClick={() => openDialog({ kind: "transfers" })}>
                 <Icon icon={ArrowUpDown} size="compact" /> Cargas y descargas
               </Button>
-              <Button onClick={() => setCreateFolderModalOpen(true)}>
+              <Button onClick={() => openDialog({ kind: "folder" })}>
                 <Icon icon={Plus} size="compact" /> Nueva Carpeta
               </Button>
               <Button
                 variant="primary"
-                onClick={handleTriggerUpload}
-                disabled={!canUploadDocuments}
+                onClick={() => openDialog({ kind: "upload" })}
+                disabled={!can("upload_documents")}
               >
                 <Icon icon={Upload} size="compact" /> Subir Archivo
               </Button>
@@ -622,10 +291,9 @@ export function DocumentSearchPage({
           <Stat
             label="Pendientes cargados"
             value={
-              assignedDocuments.filter((item) => item.status === "PENDING")
-                .length
+              assigned.items.filter((item) => item.status === "PENDING").length
             }
-            hint={`${notifications.filter((item) => item.status === "UNREAD").length} alertas`}
+            hint={`${notifications.items.filter((item) => item.status === "UNREAD").length} alertas`}
           />
         </StatGroup>
 
@@ -664,17 +332,25 @@ export function DocumentSearchPage({
           </InlineAlert>
         )}
 
+        {dialog?.kind !== "drive" && drive.success && (
+          <InlineAlert status="success">{drive.success}</InlineAlert>
+        )}
+        {dialog?.kind !== "upload" && (
+          <UploadNotice
+            upload={upload}
+            onOpen={() => openDialog({ kind: "upload" })}
+          />
+        )}
+
         {(isAssignmentsView || isManagedView) && (
           <AssignmentWorkflowList
             key={activeView}
-            assignments={
-              isAssignmentsView ? assignedDocuments : managedDocuments
-            }
+            assignments={isAssignmentsView ? assigned.items : managed.items}
             pagination={isAssignmentsView ? assigned : managed}
             mode={isAssignmentsView ? "assigned" : "managed"}
-            onAction={updateAssignment}
+            onAction={workflow.act}
             onDownload={(assignment) =>
-              downloadSelectedDocument({
+              actions.download({
                 documentId: assignment.documentId,
                 filename: `documento-${assignment.documentId}`,
                 status: "PROCESSED",
@@ -685,10 +361,10 @@ export function DocumentSearchPage({
 
         {isNotificationsView && (
           <NotificationList
-            notifications={notifications}
-            page={notificationList}
-            readingId={readingId}
-            onRead={readNotification}
+            notifications={notifications.items}
+            page={notifications}
+            readingId={workflow.readingId}
+            onRead={workflow.read}
           />
         )}
 
@@ -720,17 +396,23 @@ export function DocumentSearchPage({
                       folderName={
                         isFoldersView ? library.selectedFolder?.name : undefined
                       }
-                      onDelete={openDeleteModal}
-                      onAssign={openAssignmentModal}
-                      onDownload={downloadSelectedDocument}
-                      onMoveToFolder={openMoveModal}
-                      onPreview={previewDocument}
+                      onDelete={(target) =>
+                        openDialog({ kind: "delete", document: target })
+                      }
+                      onAssign={(target) =>
+                        openDialog({ kind: "assign", document: target })
+                      }
+                      onDownload={actions.download}
+                      onMoveToFolder={(target) =>
+                        openDialog({ kind: "move", document: target })
+                      }
+                      onPreview={actions.openPreview}
                       onSendToChat={sendToChat}
                       onToggleFavorite={library.toggleFavorite}
                       permissions={{
-                        assign: canAssignDocuments,
-                        delete: canManageDocuments,
-                        download: canDownloadDocuments,
+                        assign: canAssign,
+                        delete: can("manage_documents"),
+                        download: canDownload,
                       }}
                     />
                   ))}
@@ -790,7 +472,7 @@ export function DocumentSearchPage({
       <TransferWarning
         warning={transfers.warning}
         onDismiss={transfers.dismissWarning}
-        onOpenHistory={() => setTransfersOpen(true)}
+        onOpenHistory={() => openDialog({ kind: "transfers" })}
       />
       <TransferModal
         error={transfers.error}
@@ -800,81 +482,82 @@ export function DocumentSearchPage({
         onLoadMore={transfers.loadMore}
         onRefresh={transfers.refreshTransfers}
         isLoading={transfers.isLoading}
-        isOpen={transfersOpen}
+        isOpen={dialog?.kind === "transfers"}
         onClearHistory={transfers.clearHistory}
-        onClose={() => setTransfersOpen(false)}
+        onClose={closeDialog}
         transfers={transfers.transfers}
       />
-      <DocumentPreviewModal
-        preview={preview}
-        onClose={closePreview}
-        onDownload={() =>
-          preview?.document && downloadSelectedDocument(preview.document)
-        }
-      />
-      <ConfirmModal
-        isOpen={deleteModal.open}
-        title="Confirmar eliminación"
-        message={`¿Seguro que deseas eliminar "${deleteModal.document?.filename || "este documento"}"? Esta acción no se puede deshacer.`}
-        onCancel={closeDeleteModal}
-        onConfirm={confirmDeleteDocument}
-      />
-      <MoveDocumentModal
-        document={moveModal.document}
-        folders={library.folders}
-        page={library.pages.folders}
-        error={library.error}
-        onLoadMore={() => library.loadMore("folders")}
-        isOpen={moveModal.open}
-        onClose={closeMoveModal}
-        onMove={moveSelectedDocument}
-      />
-      <AssignDocumentModal
-        document={assignmentModal.document}
-        form={assignmentForm}
-        isOpen={assignmentModal.open}
-        users={tenantUsers}
-        onChange={setAssignmentForm}
-        onClose={() => setAssignmentModal({ open: false, document: null })}
-        onSubmit={submitAssignment}
-      />
-      <GoogleDriveImportModal
-        history={
-          <DriveHistory
-            client={googleDriveImportClient}
-            scope={profileSessionKey}
-          />
-        }
-        onCancel={() => importing.controller.cancel()}
-        error={drive.error || importing.error}
-        operationScope={profileSessionKey}
-        connection={driveConnection}
-        fileIds={driveFileIds}
-        isBusy={driveImportBusy || drive.busy}
-        isOpen={driveModalOpen}
-        pickerConfigured={Boolean(env.googleClientId && env.googlePickerApiKey)}
-        selectedFiles={selectedDriveFiles}
-        onClose={() => {
-          importing.controller.cancel(false);
-          setDriveModalOpen(false);
-        }}
-        onConnect={handleConnectDrive}
-        onRefresh={drive.refresh}
-        onDisconnect={drive.disconnect}
-        onFileIdsChange={(value) => {
-          setDriveFileIds(value);
-          setSelectedDriveFiles([]);
-        }}
-        onImport={handleImportDriveFiles}
-        onOpenPicker={handleOpenGooglePicker}
-      />
-
-      {createFolderModalOpen && (
+      {actions.preview && (
+        <DocumentPreviewModal
+          preview={actions.preview}
+          onClose={actions.closePreview}
+          onDownload={
+            canDownload
+              ? () =>
+                  actions.preview && actions.download(actions.preview.document)
+              : undefined
+          }
+        />
+      )}
+      {dialog?.kind === "delete" && (
+        <ConfirmModal
+          isOpen
+          title="Confirmar eliminación"
+          message={`¿Seguro que deseas eliminar "${dialog.document.filename}"? Esta acción no se puede deshacer.`}
+          error={actionError}
+          busy={deleting}
+          onCancel={closeDialog}
+          onConfirm={() => confirmDelete(dialog.document)}
+        />
+      )}
+      {dialog?.kind === "move" && (
+        <MoveDocumentModal
+          document={dialog.document}
+          folders={library.folders}
+          page={library.pages.folders}
+          error={library.error}
+          onLoadMore={() => library.loadMore("folders")}
+          onClose={closeDialog}
+          onMove={async (folderId) => {
+            const moved = await library.moveDocument(dialog.document, folderId);
+            if (moved) await search.runSearch();
+            return moved;
+          }}
+        />
+      )}
+      {dialog?.kind === "assign" && (
+        <AssignDocumentModal
+          document={dialog.document}
+          users={workflow.users}
+          error={actionError}
+          onClose={closeDialog}
+          onAssign={(form) => workflow.assign(dialog.document, form)}
+        />
+      )}
+      {dialog?.kind === "drive" && (
+        <GoogleDriveImportModal
+          drive={drive}
+          onClose={() => {
+            drive.cancel(false);
+            closeDialog();
+          }}
+        />
+      )}
+      {dialog?.kind === "upload" && (
+        <UploadDialog
+          upload={upload}
+          onClose={() => {
+            upload.reset();
+            closeDialog();
+          }}
+        />
+      )}
+      {dialog?.kind === "folder" && (
         <CreateFolderDialog
           error={library.error}
-          onClose={() => setCreateFolderModalOpen(false)}
-          onCreate={async (name) => {
-            const folder = await library.addFolder(name);
+          onClose={closeDialog}
+          onCreate={async (name, visibility) => {
+            const folder = await library.addFolder(name, visibility);
             if (!folder) return false;
             await library.openFolder(folder);
             return true;

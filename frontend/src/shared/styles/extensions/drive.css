@@ -1,0 +1,46 @@
+/* Google Drive: lo comparten el diálogo de Documentos y su página en Aplicaciones. */
+@layer krondocs-extensions {
+  .drive-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--kron-space-2);
+  }
+  .drive-account {
+    display: flex;
+    flex: 1 1 14rem;
+    flex-wrap: wrap;
+    gap: var(--kron-space-2);
+    align-items: center;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+  .drive-import-form {
+    display: grid;
+    gap: var(--kron-space-4);
+    justify-items: start;
+  }
+  .drive-import-form > :is(.k-field, .drive-files) {
+    inline-size: 100%;
+  }
+  .drive-note {
+    margin: 0;
+    color: var(--kron-secondary);
+  }
+  .drive-files {
+    display: grid;
+    gap: var(--kron-space-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .drive-files > li {
+    display: flex;
+    gap: var(--kron-space-2);
+    align-items: center;
+    justify-content: space-between;
+    padding-inline-start: var(--kron-space-3);
+    border: 1px solid var(--kron-divider);
+    border-radius: var(--kron-radius);
+    overflow-wrap: anywhere;
+  }
+}

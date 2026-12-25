@@ -3,7 +3,7 @@ import { ActionMenu } from "@/shared/ui/ActionMenu.tsx";
 import { IconButton } from "@/shared/ui/kds/Button.tsx";
 import { Card } from "@/shared/ui/kds/Card.tsx";
 import { Icon } from "@/shared/ui/kds/Icon.tsx";
-import { formatDate } from "@/shared/utils/format.ts";
+import { formatBytes, formatDate } from "@/shared/utils/format.ts";
 import {
   Download,
   Eye,
@@ -138,13 +138,4 @@ function fileIcon(filename: string) {
   if (/\.(xlsx?|csv)$/i.test(filename)) return FileSpreadsheet;
   if (/\.(zip|rar|7z|tar|gz)$/i.test(filename)) return FileArchive;
   return FileText;
-}
-
-function formatBytes(bytes: number) {
-  const units = ["Bytes", "KB", "MB", "GB"];
-  const unit = Math.min(
-    Math.floor(Math.log(bytes) / Math.log(1024)),
-    units.length - 1,
-  );
-  return `${parseFloat((bytes / 1024 ** unit).toFixed(1))} ${units[unit]}`;
 }

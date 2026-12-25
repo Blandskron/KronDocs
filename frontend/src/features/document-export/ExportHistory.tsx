@@ -1,6 +1,24 @@
-import { ModalDialog } from "@/shared/components/ModalDialog.tsx";
+import { EmptyState } from "@/shared/ui/EmptyState.tsx";
+import { InlineAlert } from "@/shared/ui/kds/Alert.tsx";
+import { Badge, type BadgeVariant } from "@/shared/ui/kds/Badge.tsx";
+import { Button } from "@/shared/ui/kds/Button.tsx";
+import {
+  Dialog,
+  DialogBody,
+  DialogFooter,
+  DialogHeader,
+} from "@/shared/ui/kds/Dialog.tsx";
+import { Icon } from "@/shared/ui/kds/Icon.tsx";
+import { formatBytes } from "@/shared/utils/format.ts";
+import { FileText } from "lucide-react";
 import { useId } from "react";
 import type { useExports } from "./useExports.ts";
+
+const STATUS: Record<string, { label: string; variant: BadgeVariant }> = {
+  COMPLETED: { label: "Disponible", variant: "success" },
+  EXPIRED: { label: "Expirado", variant: "neutral" },
+  MIGRATION_REQUIRED: { label: "Requiere revisión", variant: "warning" },
+};
 
 export function ExportHistory({
   isOpen,
@@ -13,89 +31,102 @@ export function ExportHistory({
 }) {
   const title = useId();
   if (!isOpen) return null;
-  const labels: Record<string, string> = {
-    COMPLETED: "Disponible",
-    EXPIRED: "Expirado",
-    MIGRATION_REQUIRED: "Requiere revisión",
-  };
+  const { items, loading, controller } = exports;
+  const busy = Boolean(exports.busyKey);
   return (
-    <ModalDialog
+    <Dialog
+      size="medium"
       className="export-history"
       aria-labelledby={title}
       onClose={onClose}
     >
-      <h2 id={title}>Mis PDFs</h2>
-      <button
-        type="button"
-        onClick={onClose}
-        autoFocus
-        aria-label="Cerrar historial PDF"
-      >
-        Cerrar
-      </button>
-      <p>
-        Se conservan durante 30 días. Eliminar libera espacio; los archivos
-        heredados se conservan para revisión.
-      </p>
-      {exports.error && <p role="alert">{exports.error}</p>}
-      {exports.success && <p role="status">{exports.success}</p>}
-      {exports.loading && <p role="status">Cargando PDFs...</p>}
-      {!exports.loading && exports.items.length === 0 && (
-        <p>No hay PDFs guardados.</p>
-      )}
-      <ul>
-        {exports.items.map((row) => (
-          <li key={row.exportId}>
-            <strong>{row.title}</strong>{" "}
-            <span>
-              {labels[row.status] || "No disponible"} ·{" "}
-              {Math.ceil(row.fileSizeBytes / 1024)} KiB
-            </span>
-            <div>
-              <button
-                type="button"
-                disabled={
-                  Boolean(exports.busyKey) || row.status !== "COMPLETED"
-                }
-                onClick={() => exports.controller.download(row)}
-                aria-label={`Descargar ${row.title}`}
-              >
-                Descargar PDF
-              </button>
-              <button
-                type="button"
-                disabled={Boolean(exports.busyKey)}
-                onClick={() => exports.controller.remove(row)}
-                aria-label={`Eliminar ${row.title}`}
-              >
-                Eliminar PDF
-              </button>
-            </div>
-          </li>
-        ))}
-      </ul>
-      <p>{exports.items.length} PDFs cargados</p>
-      <button
-        type="button"
-        disabled={exports.loading}
-        onClick={exports.controller.refresh}
-      >
-        Actualizar PDFs
-      </button>
-      {exports.nextCursor && (
-        <button
-          type="button"
-          disabled={exports.loading}
-          onClick={exports.controller.loadMore}
-        >
-          Cargar más PDFs
-        </button>
-      )}
-      {exports.busyKey && (
-        <button type="button" onClick={exports.controller.cancelPending}>
-          Cancelar operación PDF
-        </button>
-      )}
-    </ModalDialog>
+      <DialogHeader
+        titleId={title}
+        title="Mis PDFs"
+        closeLabel="Cerrar historial PDF"
+        onClose={onClose}
+      />
+      <DialogBody>
+        <p className="dialog-note">
+          Se conservan durante 30 días. Eliminar libera espacio; los archivos
+          heredados se conservan para revisión.
+        </p>
+        {exports.error && (
+          <InlineAlert status="error" urgent>
+            {exports.error}
+          </InlineAlert>
+        )}
+        {exports.success && (
+          <InlineAlert status="success">{exports.success}</InlineAlert>
+        )}
+        {!loading && !exports.error && items.length === 0 && (
+          <EmptyState
+            as="div"
+            compact
+            headingLevel="h3"
+            icon={FileText}
+            title="No hay PDFs guardados."
+          />
+        )}
+        <ul className="record-list">
+          {items.map((row) => {
+            const { label, variant } = STATUS[row.status] ?? {
+              label: "No disponible",
+            };
+            return (
+              <li key={row.exportId}>
+                <div className="record">
+                  <Icon icon={FileText} />
+                  <div className="record-body">
+                    <strong>{row.title}</strong>
+                    <small>{formatBytes(row.fileSizeBytes)}</small>
+                  </div>
+                  <Badge variant={variant}>{label}</Badge>
+                </div>
+                <div className="record-actions">
+                  <Button
+                    disabled={busy || row.status !== "COMPLETED"}
+                    onClick={() => controller.download(row)}
+                    aria-label={`Descargar ${row.title}`}
+                  >
+                    Descargar
+                  </Button>
+                  <Button
+                    variant="danger"
+                    disabled={busy}
+                    onClick={() => controller.remove(row)}
+                    aria-label={`Eliminar ${row.title}`}
+                  >
+                    Eliminar
+                  </Button>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+        <p className="dialog-note" role="status">
+          {loading
+            ? "Cargando PDFs…"
+            : items.length === 1
+              ? "1 PDF cargado"
+              : `${items.length} PDFs cargados`}
+        </p>
+      </DialogBody>
+      <DialogFooter>
+        {busy && (
+          <Button onClick={controller.cancelPending}>
+            Cancelar operación PDF
+          </Button>
+        )}
+        {exports.nextCursor && (
+          <Button disabled={loading} onClick={controller.loadMore}>
+            Cargar más PDFs
+          </Button>
+        )}
+        <Button disabled={loading} onClick={controller.refresh}>
+          Actualizar PDFs
+        </Button>
+      </DialogFooter>
+    </Dialog>
   );
 }

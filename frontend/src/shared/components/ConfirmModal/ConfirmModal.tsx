@@ -1,3 +1,4 @@
+import { InlineAlert } from "@/shared/ui/kds/Alert.tsx";
 import { Button } from "@/shared/ui/kds/Button.tsx";
 import { Dialog } from "@/shared/ui/kds/Dialog.tsx";
 import type { ReactNode } from "react";
@@ -9,6 +10,8 @@ export function ConfirmModal({
   message,
   confirmText = "Eliminar",
   cancelText = "Cancelar",
+  error,
+  busy = false,
   onConfirm,
   onCancel,
 }: {
@@ -17,6 +20,9 @@ export function ConfirmModal({
   message: ReactNode;
   confirmText?: string;
   cancelText?: string;
+  /** Motivo por el que falló la acción; el diálogo sigue abierto para reintentar. */
+  error?: string;
+  busy?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
 }) {
@@ -32,12 +38,17 @@ export function ConfirmModal({
     >
       <h3 id={titleId}>{title}</h3>
       <p id={messageId}>{message}</p>
+      {error && (
+        <InlineAlert status="error" urgent>
+          {error}
+        </InlineAlert>
+      )}
       <div className="confirm-modal-actions">
         {/* La acción segura recibe el foco inicial en una confirmación destructiva. */}
         <Button autoFocus onClick={onCancel}>
           {cancelText}
         </Button>
-        <Button variant="danger" onClick={onConfirm}>
+        <Button variant="danger" busy={busy} onClick={onConfirm}>
           {confirmText}
         </Button>
       </div>

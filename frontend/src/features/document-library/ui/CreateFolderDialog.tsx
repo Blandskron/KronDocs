@@ -1,117 +1,104 @@
-import { Button } from "@/shared/components/Button/Button.tsx";
-import { ModalDialog } from "@/shared/components/ModalDialog.tsx";
-import { X } from "lucide-react";
+import { InlineAlert } from "@/shared/ui/kds/Alert.tsx";
+import { Button } from "@/shared/ui/kds/Button.tsx";
+import {
+  Dialog,
+  DialogBody,
+  DialogFooter,
+  DialogHeader,
+} from "@/shared/ui/kds/Dialog.tsx";
+import { Field } from "@/shared/ui/kds/Field.tsx";
+import { Select } from "@/shared/ui/kds/Select.tsx";
+import { TextInput } from "@/shared/ui/kds/TextInput.tsx";
 import type { FormEvent } from "react";
 import { useRef, useState } from "react";
+import type { FolderVisibility } from "../library-controller.ts";
 
 export function CreateFolderDialog({
   onCreate,
   onClose,
   error,
 }: {
-  onCreate: (
-    name: string,
-    options?: {
-      visibility?: "private" | "area" | "company";
-      areaId?: string | null;
-    },
-  ) => Promise<boolean>;
+  onCreate: (name: string, visibility: FolderVisibility) => Promise<boolean>;
   onClose: () => void;
   error: string;
 }) {
   const [name, setName] = useState("");
-  const [visibility, setVisibility] = useState<"private" | "area" | "company">(
-    "private",
-  );
-  const [areaId, setAreaId] = useState("");
+  const [visibility, setVisibility] = useState<FolderVisibility>("private");
   const [busy, setBusy] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const pending = useRef(false);
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (pending.current || !name.trim()) return;
-    if (visibility === "area" && !areaId.trim()) return;
     pending.current = true;
     setBusy(true);
     try {
-      if (
-        await onCreate(name.trim(), {
-          visibility,
-          areaId: visibility === "area" ? areaId.trim() : null,
-        })
-      )
-        onClose();
+      if (await onCreate(name.trim(), visibility)) onClose();
     } finally {
       pending.current = false;
       setBusy(false);
     }
   }
   return (
-    <ModalDialog
-      className="move-document-modal"
+    <Dialog
+      size="medium"
       aria-labelledby="create-folder-title"
       onClose={onClose}
       initialFocusRef={input}
     >
-      <header>
-        <div>
-          <p>Organiza tu biblioteca</p>
-          <h2 id="create-folder-title">Nueva Carpeta</h2>
-        </div>
-        <Button variant="ghost" onClick={onClose} aria-label="Cerrar">
-          <X size={18} />
-        </Button>
-      </header>
-      <form onSubmit={submit} className="assign-document-form" aria-busy={busy}>
-        {error && <p role="alert">{error}</p>}
-        <label>
-          Nombre de carpeta
-          <input
-            ref={input}
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-            maxLength={255}
-            required
-          />
-        </label>
-        <label>
-          Visibilidad
-          <select
-            value={visibility}
-            onChange={(event) =>
-              setVisibility(
-                event.target.value as "private" | "area" | "company",
-              )
+      <DialogHeader
+        titleId="create-folder-title"
+        eyebrow="Organiza tu biblioteca"
+        title="Nueva Carpeta"
+        onClose={onClose}
+      />
+      <form onSubmit={submit} aria-busy={busy}>
+        <DialogBody>
+          {error && (
+            <InlineAlert status="error" urgent>
+              {error}
+            </InlineAlert>
+          )}
+          <Field label="Nombre de carpeta" required>
+            <TextInput
+              ref={input}
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              maxLength={255}
+              autoComplete="off"
+            />
+          </Field>
+          <Field
+            label="Visibilidad"
+            hint={
+              visibility === "company"
+                ? "Las personas de tu empresa verán la carpeta. El acceso a cada documento no cambia."
+                : "Solo tú verás la carpeta."
             }
           >
-            <option value="private">Privada</option>
-            <option value="area">Compartida por área</option>
-            <option value="company">Compartida por empresa</option>
-          </select>
-        </label>
-        {visibility === "area" && (
-          <label>
-            ID de área
-            <input
-              value={areaId}
-              onChange={(event) => setAreaId(event.target.value)}
-              maxLength={128}
-              required
-            />
-          </label>
-        )}
-        <footer>
+            <Select
+              value={visibility}
+              onChange={(event) =>
+                setVisibility(event.target.value as FolderVisibility)
+              }
+            >
+              <option value="private">Privada</option>
+              <option value="company">Compartida con la empresa</option>
+            </Select>
+          </Field>
+        </DialogBody>
+        <DialogFooter>
           <Button onClick={onClose}>Cancelar</Button>
           <Button
             type="submit"
             variant="primary"
             busy={busy}
-            disabled={!name.trim() || (visibility === "area" && !areaId.trim())}
+            disabled={!name.trim()}
           >
             {busy ? "Creando…" : "Crear"}
           </Button>
-        </footer>
+        </DialogFooter>
       </form>
-    </ModalDialog>
+    </Dialog>
   );
 }

@@ -242,3 +242,19 @@ test("retry uses the failed offset and preserves earlier rows", async () => {
   assert.deepEqual(offsets, [0, 0, 1, 1]);
   controller.dispose();
 });
+
+test("addFolder sends the chosen visibility and defaults to private", async () => {
+  const bodies = [];
+  const controller = createLibraryController(async (path, options) => {
+    if (options?.method !== "POST" || !path.endsWith("/folders")) return emptyApi(path);
+    bodies.push(JSON.parse(options.body));
+    return { folder_id: "f", name: bodies.at(-1).name };
+  });
+  await controller.start();
+  await controller.addFolder(" Equipo ", "company");
+  await controller.addFolder("Propia");
+  assert.deepEqual(bodies.map(({ name, visibility, area_id }) => [name, visibility, area_id]), [
+    ["Equipo", "company", null],
+    ["Propia", "private", null],
+  ]);
+});

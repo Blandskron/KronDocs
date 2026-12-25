@@ -29,7 +29,7 @@ export const KdsButton = forwardRef<HTMLButtonElement, KdsButtonProps>(
 
 /** Tipos de texto de una línea. Casillas, radios y selectores tienen su adaptador. */
 export type KdsTextInputType =
-  "text" | "email" | "password" | "search" | "tel" | "url";
+  "text" | "email" | "password" | "search" | "tel" | "url" | "datetime-local";
 
 export type KdsTextInputProps = Omit<
   ComponentPropsWithoutRef<"input">,

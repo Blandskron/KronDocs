@@ -1,19 +1,12 @@
-import type { Folder as FolderItem } from "@/entities/document/model/types.ts";
 import { EmptyState } from "@/shared/ui/EmptyState.tsx";
 import { Button } from "@/shared/ui/kds/Button.tsx";
 import { Icon } from "@/shared/ui/kds/Icon.tsx";
 import { Inset } from "@/shared/ui/kds/Card.tsx";
-import { formatDate } from "@/shared/utils/format.ts";
 import { Folder, X } from "lucide-react";
 import type { useDocumentLibrary } from "../hooks/useDocumentLibrary.ts";
+import { FolderTile } from "./FolderTile.tsx";
 import { LibraryPagination } from "./LibraryPagination.tsx";
-import { formatFolderCount } from "./MoveDocumentModal.tsx";
 import { SectionHeading } from "./SectionHeading.tsx";
-
-const filesIn = (folder: FolderItem) => {
-  const count = formatFolderCount(folder);
-  return `${count} ${count === 1 ? "archivo" : "archivos"}`;
-};
 
 /** Carpetas raíz y, si hay una abierta, su cabecera. */
 export function FolderBrowser({
@@ -32,21 +25,12 @@ export function FolderBrowser({
       {folders.length > 0 && (
         <div className="library-folders">
           {folders.map((folder) => (
-            <button
-              className="folder-tile"
+            <FolderTile
               key={folder.folderId}
-              type="button"
-              aria-pressed={selectedFolder?.folderId === folder.folderId}
-              onClick={() => library.openFolder(folder)}
-            >
-              <Icon icon={Folder} />
-              <span>
-                <strong>{folder.name}</strong>
-                <small>
-                  {filesIn(folder)} · {formatDate(folder.updatedAt)}
-                </small>
-              </span>
-            </button>
+              folder={folder}
+              selected={selectedFolder?.folderId === folder.folderId}
+              onSelect={library.openFolder}
+            />
           ))}
         </div>
       )}

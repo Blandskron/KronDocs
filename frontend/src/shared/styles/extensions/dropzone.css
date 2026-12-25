@@ -1,0 +1,57 @@
+/* FB-17 · Zona de carga. El input nativo cubre la zona: aporta clic, teclado y soltar. */
+@layer krondocs-extensions {
+  .kron .kd-dropzone {
+    position: relative;
+    display: grid;
+    gap: var(--kron-space-2);
+    justify-items: center;
+    padding: var(--kron-space-6) var(--kron-space-4);
+    border: 1px dashed var(--kron-control);
+    border-radius: var(--kron-radius);
+    background: var(--kron-surface);
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+  .kron .kd-dropzone > svg {
+    color: var(--kron-brand-foreground);
+  }
+  .kron .kd-dropzone > p {
+    max-inline-size: 60ch;
+    margin: 0;
+  }
+  .kron .kd-dropzone-title {
+    font-weight: var(--kron-bold);
+  }
+  .kron .kd-dropzone-hint {
+    color: var(--kron-secondary);
+    font-size: var(--kron-small);
+  }
+  .kron .kd-dropzone > input {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .kron .kd-dropzone > input:disabled {
+    cursor: not-allowed;
+  }
+  .kron .kd-dropzone:is(:hover, [data-dragging]) {
+    border-color: var(--kron-brand-foreground);
+  }
+  .kron .kd-dropzone[data-dragging] {
+    border-style: solid;
+    background: var(--kron-brand-selected);
+  }
+  .kron .kd-dropzone[data-invalid] {
+    border-color: var(--kron-error);
+  }
+  .kron .kd-dropzone:has(:disabled) {
+    opacity: var(--kron-disabled);
+  }
+  .kron .kd-dropzone:has(:focus-visible) {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+  }
+}
