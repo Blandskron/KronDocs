@@ -2,7 +2,11 @@
 
 El código de verificación vive en [`scripts/release/`](../../scripts/release). Para arrancar y actualizar el stack, consulta la [guía de operación](../operations.md).
 
-## Evidencia del 10 de noviembre de 2026
+## Evidencia histórica
+
+La [validación de KronIAM del 22 de diciembre de 2026](https://github.com/Blandskron/KronDocs/blob/8eb2d2c/docs/validacion-kroniam-1.0.0.md) corresponde a la etapa de migración. Para la instalación actual consulta [identidad y acceso](../identidad.md).
+
+### 10 de noviembre de 2026
 
 Los enlaces de esta tabla apuntan al historial de Git. Los reportes generados se escriben en .release-reports/ local, excluido de Git. CI conserva sus reportes en el artefacto release-verification de la ejecución correspondiente.
 

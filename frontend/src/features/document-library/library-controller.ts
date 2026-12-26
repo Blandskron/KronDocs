@@ -13,7 +13,7 @@ import {
   removeFavoriteDocument,
 } from "./api/document-library.api.ts";
 /** Visibilidades que la biblioteca ofrece al crear una carpeta. */
-export type FolderVisibility = "private" | "company";
+export type FolderVisibility = "private" | "area" | "company";
 export interface LibraryPage<T> {
   items: T[];
   hasMore: boolean;
@@ -208,6 +208,7 @@ export function createLibraryController(apiClient: MaybeClient) {
   async function addFolder(
     name: string,
     visibility: FolderVisibility = "private",
+    areaId: string | null = null,
   ) {
     if (!apiClient || !active || !name.trim()) return null;
     const operation = epoch;
@@ -216,6 +217,7 @@ export function createLibraryController(apiClient: MaybeClient) {
       const folder = await createFolder(apiClient, {
         name: name.trim(),
         visibility,
+        areaId,
       });
       if (!active || operation !== epoch) return null;
       await refreshLibrary(true);

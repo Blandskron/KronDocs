@@ -26,6 +26,8 @@ Los servicios no guardan la respuesta en caché, no siguen redirecciones con el 
 
 Los identificadores de persona son texto. Cada documento, conversación compartida o resultado se limita al espacio activo, también para quien administra la plataforma. Los documentos sin espacio solo se ven en una sesión sin espacio activo. Los roles de KronIAM nunca conceden permisos en KronDocs.
 
+`groups` llega siempre vacío: los grupos del espacio conceden permisos, no comparten documentos. El área de la persona es `active_area_id`, la de su membresía en el espacio activo. Una carpeta compartida por área muestra su nombre a esa misma área del mismo espacio; el acceso a cada documento no cambia.
+
 ## Primer administrador
 
 La instalación crea en KronIAM una cuenta propietaria con `INITIAL_ADMIN_EMAIL` (por defecto `admin@krondocs.local`). La primera persona que entra con ese correo recibe la administración de la plataforma y el espacio `INITIAL_TENANT_NAME`. Ocurre una sola vez.

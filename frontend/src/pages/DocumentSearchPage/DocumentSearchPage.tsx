@@ -554,10 +554,15 @@ export function DocumentSearchPage({
       )}
       {dialog?.kind === "folder" && (
         <CreateFolderDialog
+          canShareWithArea={Boolean(currentUser?.activeAreaId)}
           error={library.error}
           onClose={closeDialog}
           onCreate={async (name, visibility) => {
-            const folder = await library.addFolder(name, visibility);
+            const folder = await library.addFolder(
+              name,
+              visibility,
+              currentUser?.activeAreaId,
+            );
             if (!folder) return false;
             await library.openFolder(folder);
             return true;

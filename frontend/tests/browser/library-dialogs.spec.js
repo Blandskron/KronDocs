@@ -78,6 +78,52 @@ test("a folder shared with the company keeps that visibility", async ({ page }) 
   ]);
 });
 
+/** Perfil tal como lo envía WorkspaceControl: el área sale de la membresía activa. */
+async function profileWithArea(page, areaId) {
+  await page.route("**/api/workspace/me/", (route) =>
+    route.fulfill({
+      json: {
+        id: "person-1",
+        display_name: "Persona Sintética",
+        groups: [],
+        active_tenant_id: "tenant-demo",
+        active_area_id: areaId,
+        active_role: "TENANT_ADMIN",
+        active_permissions: ["*"],
+        tenant_memberships: [{ tenant_id: "tenant-demo", role: "TENANT_ADMIN", area_id: areaId }],
+      },
+    }));
+}
+
+test("a person with an active area can share a folder with it", async ({ page }) => {
+  await attachApiMocks(page);
+  await profileWithArea(page, "area-1");
+  const bodies = await reply(page, "**/api/v1/folders", {
+    status: 201,
+    json: { folder_id: "f-new", name: "Legal", visibility: "area", area_id: "area-1" },
+  });
+  await page.goto("/documents");
+  await page.getByRole("button", { name: "Nueva Carpeta" }).click();
+  const dialog = page.getByRole("dialog", { name: "Nueva Carpeta" });
+  await dialog.getByLabel("Nombre de carpeta").fill("Legal");
+  await dialog.getByLabel("Visibilidad").selectOption({ label: "Compartida por área" });
+  await expect(dialog.getByText(/personas de tu área verán/)).toBeVisible();
+  await dialog.getByRole("button", { name: "Crear", exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+  expect(bodies).toEqual([
+    { name: "Legal", parent_folder_id: null, metadata: {}, visibility: "area", area_id: "area-1" },
+  ]);
+});
+
+test("without an active area the folder dialog does not offer it", async ({ page }) => {
+  await attachApiMocks(page);
+  await profileWithArea(page, null);
+  await page.goto("/documents");
+  await page.getByRole("button", { name: "Nueva Carpeta" }).click();
+  const options = page.getByRole("dialog", { name: "Nueva Carpeta" }).getByLabel("Visibilidad").locator("option");
+  await expect(options).toHaveText(["Privada", "Compartida con la empresa"]);
+});
+
 test("assigning explains the failure inside the dialog and allows a retry", async ({ page }) => {
   await open(page);
   const bodies = await reply(page, "**/api/v1/documents/doc-001/assignments", failure, {
