@@ -1,5 +1,11 @@
 # Adaptadores React de Kron Design System
 
+## Integración y cascada
+
+Fija la versión exacta de `@blandskron/design-system`. Usa los colores de contraste de KronDocs y recursos locales, sin CDN. Inter se usa en la interfaz, Sora en la marca, Source Serif 4 en lectura y JetBrains Mono en código.
+
+Comprueba el [orden de estilos](../../styles/index.css) y las tablas Markdown antes de cambiar la prioridad de las capas. Consulta los [controles visuales y presupuestos](../../../../../docs/BENCHMARK.md) y el [roadmap](../../../../../docs/ROADMAP.md) para las tareas pendientes.
+
 La plantilla ejecutable es [KdsButton](index.ts). Para añadir un control, parte del elemento HTML que aporta su semántica y conserva sus atributos, eventos y referencia DOM con `ComponentPropsWithoutRef` y `forwardRef`. Los controles nativos se exportan desde el índice. Los adaptadores JSX se importan desde su módulo.
 
 ```tsx

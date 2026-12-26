@@ -31,7 +31,7 @@ Recorrido narrado completo (`04:00 min`, `1280×800 HD`, audio AAC en español +
 
 | Tiempo | Capítulo | Ruta | Qué explica la locución (Modo Claro → Modo Oscuro) |
 | --- | --- | --- | --- |
-| `00:00 – 00:21` | **1. Acceso seguro y Bootstrap inicial** | `/login` | Configuración inicial transaccional de la primera cuenta administradora, JWT RS256, diseño *Floating Glass* y Google OIDC opcional. |
+| `00:00 – 00:21` | **1. Acceso seguro y Bootstrap inicial** | `/login` | Grabación previa a la migración. El acceso actual se realiza mediante [KronIAM](docs/identidad.md). |
 | `00:21 – 00:43` | **2. Biblioteca documental e ingesta E5** | `/documents` | Carga PDF/DOCX/TXT/MD/OCR, embeddings locales `multilingual-e5-small` (384 dims) en CPU, carpetas, favoritos y búsqueda FTS + trigram. |
 | `00:43 – 01:01` | **3. Google Drive OAuth PKCE y lotes ZIP/MD** | `/applications` | Conexión OAuth PKCE S256 e importación masiva de colecciones Obsidian/Logseq con deduplicación SHA-256 y protección anti zip-bomb. |
 | `01:01 – 01:22` | **4. Chat documental RAG híbrido con citas** | `/` | Fusión `pgvector` HNSW + FTS con Reciprocal Rank Fusion (RRF), `SafeMarkdown` anti-XSS, citas `[Fuente N]` y exportación PDF. |
@@ -81,7 +81,8 @@ Recorrido narrado completo (`04:00 min`, `1280×800 HD`, audio AAC en español +
 | [Backend](backend/README.md) | Inventario y documentación de los microservicios. |
 | [Base de datos](scripts/database/README.md) | Esquema, roles de privilegios mínimos, preflight y migraciones. |
 | [Extensibilidad LLM y MCP](docs/ADR_EXTENSIBILITY_LLM_MCP.md) | Proveedores Groq/Ollama/OpenAI-compatible y servidor MCP JSON-RPC 2.0 de solo lectura. |
-| [Skills y documentación](docs/maintainers.md) | Convenciones y rutas de trabajo para colaboradores y agentes. |
+| [Benchmark y presupuestos](docs/BENCHMARK.md) | Cómo medir latencia, tamaño inicial y accesibilidad. |
+| [Skills y documentación](CONTRIBUTING.md#mantenimiento-y-skills) | Convenciones y rutas de trabajo para colaboradores y agentes. |
 | [Capturas automatizadas](scripts/screenshots/README.md) | Script Playwright para generar capturas reales y publicación en GitHub Pages. |
 | [Frontend](frontend/README.md) | Estructura, convenciones, diseño y pruebas de la interfaz. |
 

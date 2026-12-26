@@ -41,7 +41,7 @@ docker compose --env-file .env -f docker/docker-compose.yml exec postgres psql -
 3. Revisa las migraciones aplicables. La migración de embeddings de 1536 a 384 dimensiones retira los vectores heredados y conserva los originales. Reindexa antes de habilitar chat. Si vienes de una versión con Auth, lee [qué ocurre con sus cuentas](identidad.md#instalaciones-anteriores-con-auth). Para PDFs heredados, sigue la migración revisada de Exportación.
 4. Actualiza esquema, API y web de forma coordinada. Revisa los healthchecks y prueba con datos sintéticos.
 
-[Esquema y preflight](../scripts/database/README.md) · [Integridad de carpetas](../backend/DocsLibrary/docs/REFERENCE.md#integridad-y-migración-de-carpetas) · [Migración de PDF](../backend/DocsExport/docs/REFERENCE.md#migración-revisada-de-pdfs-heredados)
+[Esquema y preflight](../scripts/database/README.md) · [Integridad de carpetas](../backend/DocsLibrary/README.md#integridad-y-migración-de-carpetas) · [Migración de PDF](../backend/DocsExport/README.md#migración-revisada-de-pdfs-heredados)
 
 ## Migrar la imagen de PostgreSQL
 
@@ -100,4 +100,4 @@ Para desarrollar sin Compose, consulta el README del servicio y configura el rol
 - **Desinstalación sin pérdida accidental de datos:**
   - `docker compose down` detiene y elimina contenedores conservando los volúmenes `postgres_data`, `runtime_secrets`, `kroniam_data`, `kroniam_secrets`, `ollama_models` y la carpeta `./documents`.
   - Solo usa `docker compose down -v` si deseas borrar permanentemente la base de datos y los secretos locales.
-- **Medición de latencias en ejecución real:** con el stack activo, ejecuta `python3 scripts/eval/benchmark_local_budget.py` para registrar mediciones reales en `.release-reports/PERFORMANCE_BUDGET.json`.
+- [Benchmark y criterios de interpretación](BENCHMARK.md).
